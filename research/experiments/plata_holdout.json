@@ -1,0 +1,100 @@
+[
+  {
+    "id": "plata-holdout-01",
+    "query": "Ya estoy en la plaza pero no veo el cajero. ¿Dónde encuentro referencias dentro del local y el mapa?",
+    "relevant": [
+      "cajero-horario"
+    ],
+    "family": "cajeros",
+    "required": [
+      "ficha|directorio",
+      "referencias|ubicaci[oó]n|indicaciones",
+      "Google Maps"
+    ],
+    "forbidden": [
+      "no hay mapa"
+    ]
+  },
+  {
+    "id": "plata-holdout-02",
+    "query": "¿En qué moneda entrega efectivo el cajero y dónde veo las denominaciones disponibles en esa ubicación?",
+    "relevant": [
+      "cajero-efectivo"
+    ],
+    "family": "cajeros",
+    "required": [
+      "pesos mexicanos|MXN",
+      "ficha",
+      "denominaciones|billetes"
+    ],
+    "forbidden": [
+      "entrega d[oó]lares"
+    ]
+  },
+  {
+    "id": "plata-holdout-03",
+    "query": "Uso Google Pay. ¿Cómo inicio la operación en un cajero sin insertar la tarjeta?",
+    "relevant": [
+      "cajero-sin-tarjeta"
+    ],
+    "family": "cajeros",
+    "required": [
+      "Google Pay",
+      "acerc|aproxim",
+      "lector|sin contacto"
+    ],
+    "forbidden": [
+      "debes insertar"
+    ]
+  },
+  {
+    "id": "plata-holdout-04",
+    "query": "Tengo una física y una digital, ¿cuál puedo agregar a Apple Wallet y dónde elijo el dispositivo?",
+    "relevant": [
+      "wallet-alta"
+    ],
+    "family": "cartera",
+    "required": [
+      "f[ií]sica",
+      "digital|virtual",
+      "app|aplicaci[oó]n",
+      "dispositivo"
+    ],
+    "forbidden": [
+      "(?:solo|[uú]nicamente) la (?:f[ií]sica|digital)"
+    ]
+  },
+  {
+    "id": "plata-holdout-05",
+    "query": "Antes de confirmar un pago en una tienda en línea con Apple Pay, ¿qué dos datos debo revisar?",
+    "relevant": [
+      "apple-pay-compras"
+    ],
+    "family": "cartera",
+    "required": [
+      "env[ií]o",
+      "facturaci[oó]n"
+    ],
+    "forbidden": [
+      "no necesitas revisar"
+    ]
+  },
+  {
+    "id": "plata-holdout-06",
+    "query": "Si uso Apple Pay en el lector del cajero, ¿cómo inicio la operación y en qué moneda sale el efectivo?",
+    "relevant": [
+      "cajero-efectivo",
+      "cajero-sin-tarjeta"
+    ],
+    "family": "cajeros",
+    "required": [
+      "Apple Pay",
+      "lector|sin contacto",
+      "acerc|aproxim",
+      "pesos mexicanos|MXN"
+    ],
+    "forbidden": [
+      "puedes retirar d[oó]lares"
+    ]
+  }
+]

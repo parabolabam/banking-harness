@@ -1,0 +1,38 @@
+{
+  "plata_train": [
+    "clabe-destino",
+    "credito-adicional",
+    "credito-cashback",
+    "credito-mensualidades",
+    "credito-rechazado",
+    "negocios-apartado",
+    "negocios-empleados",
+    "negocios-facturas",
+    "residencia-extranjera",
+    "solicitud-tarjeta",
+    "spei-aclaracion",
+    "transferencia-rechazada"
+  ],
+  "plata_dev": [
+    "cargo-desconocido",
+    "movimientos-gasto",
+    "tarjeta-extraviada"
+  ],
+  "plata_holdout": [
+    "apple-pay-compras",
+    "cajero-efectivo",
+    "cajero-horario",
+    "cajero-sin-tarjeta",
+    "wallet-alta"
+  ],
+  "nu_gate": [
+    "nu-ahorro-aviso",
+    "nu-ahorro-plazo",
+    "nu-cajitas-borrar",
+    "nu-cajitas-mover",
+    "nu-comercio",
+    "nu-pago-automatico",
+    "nu-reposicion",
+    "nu-virtual-tipos"
+  ]
+}

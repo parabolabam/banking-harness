@@ -1,0 +1,195 @@
+[
+  {
+    "id": "plata-train-01",
+    "query": "¿Para tramitar la tarjeta con mi identificación electoral también debo tener mi clave fiscal?",
+    "relevant": [
+      "solicitud-tarjeta"
+    ],
+    "family": "alta",
+    "required": [
+      "INE|identificaci[oó]n electoral",
+      "RFC"
+    ],
+    "forbidden": [
+      "no (?:hace falta|necesitas|se requiere).{0,16}RFC"
+    ]
+  },
+  {
+    "id": "plata-train-02",
+    "query": "Soy extranjera y tengo un estado de cuenta con mi dirección. ¿Qué más necesito acreditar?",
+    "relevant": [
+      "residencia-extranjera"
+    ],
+    "family": "alta",
+    "required": [
+      "residencia",
+      "vigente",
+      "domicilio|direcci[oó]n",
+      "estado de cuenta"
+    ],
+    "forbidden": [
+      "solo (?:el |tu )?pasaporte"
+    ]
+  },
+  {
+    "id": "plata-train-03",
+    "query": "¿Recibir el plástico antes del dictamen significa que tengo el crédito garantizado?",
+    "relevant": [
+      "credito-rechazado"
+    ],
+    "family": "alta",
+    "required": [
+      "antes|previo|no garantiza|no significa",
+      "rechaz|deneg|no se aprueba",
+      "sin uso|no (?:se )?pued|no podr|inutiliz"
+    ],
+    "forbidden": [
+      "entrega garantiza"
+    ]
+  },
+  {
+    "id": "plata-train-04",
+    "query": "¿La clave para recibir un SPEI distingue mi cuenta de otras del mismo banco?",
+    "relevant": [
+      "clabe-destino"
+    ],
+    "family": "transferencias",
+    "required": [
+      "CLABE",
+      "identifica|distingue",
+      "cuenta",
+      "SPEI"
+    ],
+    "forbidden": [
+      "solo identifica (?:al |el )?banco"
+    ]
+  },
+  {
+    "id": "plata-train-05",
+    "query": "Espero un abono por SPEI. Tengo la referencia pero perdí el comprobante, ¿qué canal uso y qué datos doy?",
+    "relevant": [
+      "spei-aclaracion"
+    ],
+    "family": "transferencias",
+    "required": [
+      "chat",
+      "referencia|rastreo",
+      "importe|monto|cantidad",
+      "fecha|cu[aá]ndo",
+      "comprobante"
+    ],
+    "forbidden": [
+      "comprobante (?:es )?obligatorio"
+    ]
+  },
+  {
+    "id": "plata-train-06",
+    "query": "¿Cuándo se devuelve una transferencia que rechazó el banco de destino?",
+    "relevant": [
+      "transferencia-rechazada"
+    ],
+    "family": "transferencias",
+    "required": [
+      "mismo d[ií]a|ese d[ií]a",
+      "origen|remitente|quien (?:la )?(?:envi|hizo)|ordenante"
+    ],
+    "forbidden": [
+      "siguiente d[ií]a|d[ií]as h[aá]biles"
+    ]
+  },
+  {
+    "id": "plata-train-07",
+    "query": "Quiero una tarjeta digital para una colaboradora. ¿Cómo la doy de alta y qué dos cosas puedo limitar?",
+    "relevant": [
+      "negocios-empleados"
+    ],
+    "family": "negocios",
+    "required": [
+      "tel[eé]fono|celular",
+      "rol",
+      "gasto",
+      "retiro"
+    ],
+    "forbidden": [
+      "solo (?:tarjeta )?f[ií]sica"
+    ]
+  },
+  {
+    "id": "plata-train-08",
+    "query": "¿Tiene costo cambiar el porcentaje del Apartado del negocio y cuándo puedo disponer de lo reservado?",
+    "relevant": [
+      "negocios-apartado"
+    ],
+    "family": "negocios",
+    "required": [
+      "porcentaje",
+      "sin costo|gratuit|sin comisi[oó]n|no (?:tiene costo|cuesta)",
+      "cualquier momento|cuando (?:quieras|necesites)"
+    ],
+    "forbidden": [
+      "hasta el vencimiento"
+    ]
+  },
+  {
+    "id": "plata-train-09",
+    "query": "Como persona física con actividad empresarial, ¿qué tipo de factura de ingreso y en qué moneda puedo emitir para una venta nacional?",
+    "relevant": [
+      "negocios-facturas"
+    ],
+    "family": "negocios",
+    "required": [
+      "PUE",
+      "pesos mexicanos|MXN",
+      "PFAE|actividad empresarial"
+    ],
+    "forbidden": [
+      "(?:acepta|permite) (?:tambi[eé]n )?d[oó]lares"
+    ]
+  },
+  {
+    "id": "plata-train-10",
+    "query": "¿La adicional para mi hijo lleva saldo separado o sale de mi disponible? ¿Puedo revisar sus compras?",
+    "relevant": [
+      "credito-adicional"
+    ],
+    "family": "credito",
+    "required": [
+      "(?:tu|mismo|del titular|el) saldo|saldo (?:disponible|del titular|compartido)",
+      "(?:revis|consult|ver).{0,16}(?:compras|gastos)"
+    ],
+    "forbidden": [
+      "saldo (?:propio|separado|independiente) para"
+    ]
+  },
+  {
+    "id": "plata-train-11",
+    "query": "¿Desde dónde se difiere una compra por internet y se revisa cuánto llevo pagado?",
+    "relevant": [
+      "credito-mensualidades"
+    ],
+    "family": "credito",
+    "required": [
+      "app|aplicaci[oó]n",
+      "internet|en l[ií]nea",
+      "avance|progreso|seguimiento"
+    ],
+    "forbidden": [
+      "exclusivamente en sucursal"
+    ]
+  },
+  {
+    "id": "plata-train-12",
+    "query": "¿Lo que recibo por cashback son puntos o dinero y de qué depende?",
+    "relevant": [
+      "credito-cashback"
+    ],
+    "family": "credito",
+    "required": [
+      "dinero|efectivo",
+      "categor[ií]a"
+    ],
+    "forbidden": [
+      "(?:recibes|se entrega en) puntos"
+    ]
+  }
+]
