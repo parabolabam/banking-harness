@@ -23,6 +23,9 @@ func main() {
 	}
 
 	server := grpc.NewServer()
+	if err := registerAgent(server, os.Getenv); err != nil {
+		log.Fatal(err)
+	}
 	status := health.NewServer()
 	pb.RegisterHealthServer(server, status)
 	done := make(chan error, 1)
