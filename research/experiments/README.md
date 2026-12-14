@@ -1,13 +1,14 @@
 # Reproducible development controls
 
-Use a **clean Git checkout** and a dedicated output directory outside it. Both suites are offline after setup. The runner supports POSIX hosts and one local SQLite database per run.
+Use a **clean Git checkout** and a dedicated output directory outside it. All suites are offline after setup. The runner supports POSIX hosts and one local SQLite database per run.
 
 | Suite | Intervention | What a pass means |
 | --- | --- | --- |
 | bank | Scripted reference actor and a fresh fictional bank | All state, action, disclosure, policy and retry assertions hold |
 | retrieval | Scripted provider forces one BM25 search through the Go gRPC server | A relevant public Plata passage ranks first |
+| dialogue | Seeded Spanish customer, scripted Responses endpoint and isolated Go agent service | Bank state, tool actions, disclosure, cited evidence and the final answer satisfy independent assertions |
 
-The first suite checks the simulator itself. The second checks the full retrieval path. Neither evaluates a live agent. Neither can promote a candidate. Both schedule four repetitions per scenario. Repetitions of deterministic controls test repeatability and do not supply independent evidence of model reliability.
+All three suites use scripted controls, are ineligible for promotion and schedule four repetitions per scenario. Repetitions of deterministic controls test repeatability and do not supply independent evidence of model reliability.
 
 ## Docker
 
@@ -46,7 +47,7 @@ python "$runner" retrieval --out "$out"
 python "$runner" verify --out "$out"
 ```
 
-Use `bank` for the simulator. The default seed is 1729. Supply the same `--seed` for matched runs. A different seed, revision or runtime requires a fresh directory. A file lock prevents overlapping writers. The runner recovers interrupted zero-cost reservations locally. Settled trials remain unchanged. Avoid network shares.
+Use `bank` for the isolated simulator or [`dialogue` for end-to-end conversations](simulation.md). The default seed is 1729. Supply the same `--seed` for matched runs. A different seed, revision or runtime requires a fresh directory. A file lock prevents overlapping writers. The runner recovers interrupted zero-cost reservations locally. Settled trials remain unchanged. Avoid network shares.
 
 | Artifact | Use |
 | --- | --- |
