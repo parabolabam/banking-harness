@@ -149,12 +149,15 @@ func (s *Server) dispatch(ctx context.Context, t *turn, calls []FunctionCall) er
 		var wg sync.WaitGroup
 		for i, call := range calls[:n] {
 			execute := func() {
-				value, err := s.tools[call.Name].run(group, t.snapshot, call.Arguments)
+				callCtx, span := s.toolSpan(group, call.Name)
+				value, err := s.tools[call.Name].run(callbackContext(callCtx), t.snapshot, call.Arguments)
 				if err != nil {
+					endSpan(span, "tool_error")
 					failures[i] = err
 					cancel()
 					return
 				}
+				endSpan(span, "")
 				outputs[i] = toolResult(call.CallID, value)
 			}
 			if n == 1 {

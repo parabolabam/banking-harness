@@ -29,8 +29,12 @@ func (s *Server) Step(ctx context.Context, req *v1.StepRequest) (out *v1.StepRes
 	callCtx, cancel := context.WithTimeout(ctx, t.deadline.Sub(s.cfg.Now()))
 	defer cancel()
 
+	if s.cfg.Now().Before(t.deadline) {
+		callCtx = t.spans.resume(callCtx, s.cfg.Tracer, c.id)
+	}
 	reason := s.advance(callCtx, c, req, out)
 	if ctx.Err() != nil {
+		t.spans.finish("cancelled")
 		return nil, status.FromContextError(ctx.Err()).Err()
 	}
 	out.Usage = t.usage(s.cfg.Prices)
@@ -44,6 +48,7 @@ func (s *Server) Step(ctx context.Context, req *v1.StepRequest) (out *v1.StepRes
 	} else {
 		c.history = append(c.history, t.items...)
 	}
+	t.spans.finish(reason)
 	c.turn = nil
 	return out, nil
 }
@@ -57,7 +62,7 @@ func (s *Server) advance(ctx context.Context, c *session, req *v1.StepRequest, o
 		var data json.RawMessage
 		var err error
 		if s.cfg.ResolveContext != nil {
-			data, err = s.cfg.ResolveContext(ctx, c.id, t.id)
+			data, err = s.cfg.ResolveContext(callbackContext(ctx), c.id, t.id)
 			if err != nil {
 				return "context_error"
 			}
@@ -74,7 +79,7 @@ func (s *Server) advance(ctx context.Context, c *session, req *v1.StepRequest, o
 			return "deadline"
 		}
 		t.iterations++
-		reply, err := s.cfg.Provider.Generate(ctx, slices.Concat(c.history, t.items))
+		reply, err := s.generate(ctx, slices.Concat(c.history, t.items))
 		t.record(reply.Usage)
 		if err != nil {
 			return "provider_error"
@@ -100,6 +105,7 @@ func (s *Server) advance(ctx context.Context, c *session, req *v1.StepRequest, o
 		first := reply.Calls[0]
 		if s.tools[first.Name].Handler == nil {
 			// A registry with external tools accepts one call at a time.
+			_, t.spans.external = s.toolSpan(ctx, first.Name)
 			t.pending = first.CallID
 			out.Outcome = &v1.StepResponse_Call{Call: &v1.ToolCall{CallId: first.CallID, Name: first.Name, Arguments: first.Arguments}}
 			return ""
@@ -110,6 +116,7 @@ func (s *Server) advance(ctx context.Context, c *session, req *v1.StepRequest, o
 	}
 	return "iteration_limit"
 }
+
 func (t *turn) record(u *Tokens) {
 	if u == nil || u.Input < 0 || u.Output < 0 || t.tokens.Input > math.MaxInt64-u.Input || t.tokens.Output > math.MaxInt64-u.Output {
 		t.incomplete = true
@@ -121,11 +128,19 @@ func (t *turn) record(u *Tokens) {
 
 func (t *turn) usage(prices *Prices) *v1.Usage {
 	u := &v1.Usage{InputTokens: t.tokens.Input, OutputTokens: t.tokens.Output, Incomplete: t.incomplete}
-	if prices != nil && !t.incomplete {
-		usd := (float64(t.tokens.Input)*prices.Input + float64(t.tokens.Output)*prices.Output) / 1e6
-		if !math.IsInf(usd, 0) {
-			u.CostUsd = &usd
-		}
+	if !t.incomplete {
+		u.CostUsd = t.tokens.cost(prices)
 	}
 	return u
+}
+
+func (t Tokens) cost(prices *Prices) *float64 {
+	if prices == nil {
+		return nil
+	}
+	usd := (float64(t.Input)*prices.Input + float64(t.Output)*prices.Output) / 1e6
+	if math.IsInf(usd, 0) {
+		return nil
+	}
+	return &usd
 }
