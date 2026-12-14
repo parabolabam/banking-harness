@@ -52,9 +52,12 @@ func loadConfig(get func(string) string) (agent.Config, error) {
 
 	// Omitted limits inherit runtime defaults. Explicit zeros must never disable limits.
 	for key, dst := range map[string]*int{
-		"HARNESS_MAX_SESSIONS":   &cfg.MaxSessions,
-		"HARNESS_MAX_ITERATIONS": &cfg.MaxIterations,
-		"HARNESS_MAX_TOOL_CALLS": &cfg.MaxToolCalls,
+		"HARNESS_MAX_TOOL_CORRECTIONS": &cfg.MaxToolCorrections,
+		"HARNESS_MAX_OUTPUT_TOKENS":    &cfg.Provider.MaxOutputTokens,
+		"HARNESS_MAX_REQUEST_BYTES":    &cfg.Provider.MaxRequestBytes,
+		"HARNESS_MAX_SESSIONS":         &cfg.MaxSessions,
+		"HARNESS_MAX_ITERATIONS":       &cfg.MaxIterations,
+		"HARNESS_MAX_TOOL_CALLS":       &cfg.MaxToolCalls,
 	} {
 		if value := get(key); value != "" {
 			n, err := strconv.Atoi(value)

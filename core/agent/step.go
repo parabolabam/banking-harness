@@ -3,6 +3,7 @@ package agent
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"math"
 	"slices"
 
@@ -38,7 +39,7 @@ func (s *Server) Step(ctx context.Context, req *v1.StepRequest) (out *v1.StepRes
 		return nil, status.FromContextError(ctx.Err()).Err()
 	}
 	out.Usage = t.usage(s.cfg.Prices)
-	if callCtx.Err() != nil || !s.cfg.Now().Before(t.deadline) {
+	if reason != "outcome_unknown" && (callCtx.Err() != nil || !s.cfg.Now().Before(t.deadline)) {
 		reason = "deadline"
 	}
 	if reason != "" {
@@ -80,6 +81,9 @@ func (s *Server) advance(ctx context.Context, c *session, req *v1.StepRequest, o
 		}
 		t.iterations++
 		reply, err := s.generate(ctx, slices.Concat(c.history, t.items))
+		if errors.Is(err, ErrRequestLimit) {
+			return "request_limit"
+		}
 		t.record(reply.Usage)
 		if err != nil {
 			return "provider_error"
@@ -96,8 +100,16 @@ func (s *Server) advance(ctx context.Context, c *session, req *v1.StepRequest, o
 		if len(reply.Calls) > s.cfg.MaxToolCalls-len(t.calls) {
 			return "tool_limit"
 		}
-		if !s.prepareCalls(t, reply.Calls) {
-			return "invalid_tool"
+		reason := s.prepareCalls(ctx, t, reply.Calls)
+		if reason == "invalid_arguments" {
+			id := reply.Calls[0].CallID
+			t.calls[id] = true
+			t.corrections++
+			t.items = append(t.items, toolResult(id, `{"error":"invalid_arguments"}`))
+			continue
+		}
+		if reason != "" {
+			return reason
 		}
 		for _, call := range reply.Calls {
 			t.calls[call.CallID] = true
@@ -110,8 +122,8 @@ func (s *Server) advance(ctx context.Context, c *session, req *v1.StepRequest, o
 			out.Outcome = &v1.StepResponse_Call{Call: &v1.ToolCall{CallId: first.CallID, Name: first.Name, Arguments: first.Arguments}}
 			return ""
 		}
-		if err := s.dispatch(ctx, t, reply.Calls); err != nil {
-			return "tool_error"
+		if reason := s.dispatch(ctx, t, reply.Calls); reason != "" {
+			return reason
 		}
 	}
 	return "iteration_limit"
