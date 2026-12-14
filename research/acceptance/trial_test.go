@@ -1,0 +1,82 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	v1 "github.com/parabolabam/banking-harness/core/api/v1"
+)
+
+const fixture = `{
+ "instructions":"fixed policy",
+ "tools":[{"name":"lookup","description":"Get value","parameters":{"type":"object","additionalProperties":false}}],
+ "read_only_tools":["lookup"],
+ "history":[{"role":"assistant","content":"welcome"}]
+}`
+
+func writeConfig(t *testing.T, data string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "trial.json")
+	if err := os.WriteFile(path, []byte(data), 0600); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func TestToolBoundary(t *testing.T) {
+	for _, raw := range []string{
+		strings.Replace(fixture, `["lookup"]`, `[]`, 1),
+		strings.Replace(fixture, `"name":"lookup"`, `"name":"deposit"`, 1),
+		strings.Replace(fixture, `"name":"lookup"`, `"name":"lookup","effects":"read"`, 1),
+	} {
+		if _, err := trial(writeConfig(t, raw), "https://example.invalid/v1/responses", "synthetic", ""); err == nil {
+			t.Fatal("accepted unreviewed tool")
+		}
+	}
+}
+
+func TestTrial(t *testing.T) {
+	endpoint := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request struct {
+			Model, Instructions string
+			Tools               []struct{ Name string }
+			Input               []struct{ Role, Content, Output string }
+		}
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+			t.Error(err)
+			return
+		}
+		if request.Model != "synthetic" || request.Instructions != "fixed policy" || len(request.Tools) != 1 || request.Tools[0].Name != "lookup" || len(request.Input) < 2 || request.Input[0].Content != "welcome" || request.Input[1].Content != "question" {
+			t.Error("missing trial inputs")
+			return
+		}
+		if len(request.Input) == 2 {
+			fmt.Fprint(w, `{"output":[{"type":"function_call","call_id":"k","name":"lookup","arguments":"{}"}]}`)
+			return
+		}
+		if len(request.Input) != 4 || request.Input[3].Output != "value" {
+			t.Error("bad tool replay")
+			return
+		}
+		fmt.Fprint(w, `{"output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":"answer"}]}]}`)
+	}))
+	defer endpoint.Close()
+	svc, err := trial(writeConfig(t, fixture), endpoint.URL+"/v1/responses", "synthetic", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := svc.Step(t.Context(), &v1.StepRequest{Input: &v1.StepRequest_Message{Message: "question"}})
+	if err != nil || first.GetCall().GetCallId() != "k" {
+		t.Fatal(first, err)
+	}
+	last, err := svc.Step(t.Context(), &v1.StepRequest{ConversationId: first.ConversationId, ExecutionId: first.ExecutionId, Input: &v1.StepRequest_Result{Result: &v1.ToolResult{CallId: "k", Output: "value"}}})
+	if err != nil || last.GetAnswer() != "answer" {
+		t.Fatal(last, err)
+	}
+}
