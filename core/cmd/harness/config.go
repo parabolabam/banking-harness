@@ -14,9 +14,16 @@ import (
 // An unconfigured container retains the original health-only bootstrap.
 func registerAgent(s *grpc.Server, get func(string) string) error {
 	if get("HARNESS_MODEL") == "" {
+		if get("HARNESS_KNOWLEDGE_FILE") != "" || get("HARNESS_RETRIEVAL_MODE") != "" {
+			return errors.New("knowledge retrieval requires HARNESS_MODEL")
+		}
 		return nil
 	}
 	cfg, err := loadConfig(get)
+	if err != nil {
+		return err
+	}
+	cfg.Provider.Tools, err = knowledgeTools(get)
 	if err != nil {
 		return err
 	}

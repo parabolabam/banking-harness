@@ -53,6 +53,7 @@ Set `HARNESS_MODEL` and `HARNESS_ENDPOINT` together. The endpoint is the complet
 
 | Environment variables | Default |
 | --- | --- |
+| HARNESS_LISTEN | `:50051` |
 | HARNESS_API_KEY, HARNESS_INSTRUCTIONS | Empty |
 | HARNESS_MAX_SESSIONS, HARNESS_IDLE_TIMEOUT | 100 sessions, 30m |
 | HARNESS_MAX_ITERATIONS, HARNESS_MAX_TOOL_CALLS | 20 model calls and 50 tool calls per execution |
@@ -79,7 +80,7 @@ go test -v ./examples ./agent -run 'TestBankTools|TestMixedToolsPreservePrivateC
 ```
 
 1. Define an `agent.Tool` with a unique name, description, object JSON Schema and explicit `Effects`. Add a Go `Handler` for local execution. Leave the handler nil for an external read. Supply `Validate` only for additional business rules.
-2. Pass the definitions in `agent.Config.Provider.Tools` to `agent.New` in your own Go entry point. Register the resulting service with `v1.RegisterAgentServer`. The default binary includes no bank or demo tools.
+2. Pass the definitions in `agent.Config.Provider.Tools` to `agent.New` in your own Go entry point. Register the resulting service with `v1.RegisterAgentServer`. The default binary registers only the optional knowledge tool.
 3. Optionally supply `Config.ResolveContext` to derive trusted JSON from your authenticated caller. The resolver runs once per execution. Local handlers receive immutable IDs and a fresh copy from `Execution.Data()`. Return only model-safe output. The harness forwards successful tool outputs to the provider.
 
 Schemas compile at registration with external references disabled. The harness sends `strict: false` so optional fields remain optional and validates the entire batch locally before dispatch. Handlers receive normalized JSON. Do not use the original byte formatting as business identity. Resolution and handler failures stop the turn without leaking raw errors or retrying. Callbacks must honor context cancellation.
@@ -87,3 +88,20 @@ Schemas compile at registration with external references disabled. The harness s
 All tools are serial by default. Only local `ReadOnly` tools may opt into `Parallel`. Adjacent opted-in reads can overlap, with outputs replayed in request order. An external definition disables batching for the registry because Step carries a single pending call.
 
 Local `Mutating` tools require a synchronous `Idempotency` wrapper. It can return an existing result or invoke the supplied operation once. The bank must enforce authorization, durable deduplication and reconciliation of uncertain outcomes. A discarded turn cannot undo a completed operation.
+
+## Enable knowledge search
+
+Mount a JSON array of passages up to 4 MiB. Each needs a unique string `id`, a `title`, `text` and an HTTPS source `url`. The image contains no bank data. For a local BM25 index, export the model settings above and run from the repository root with an endpoint reachable from the container.
+
+```sh
+docker build -t banking-harness .
+docker run --rm -p 127.0.0.1:50051:50051 \
+  -e HARNESS_MODEL -e HARNESS_ENDPOINT -e HARNESS_API_KEY \
+  -v "$PWD/research/retrieval/plata.json:/knowledge.json:ro" \
+  -e HARNESS_KNOWLEDGE_FILE=/knowledge.json \
+  -e HARNESS_RETRIEVAL_MODE=bm25 banking-harness
+```
+
+With a snapshot mounted, omitting the mode selects `hybrid`. Both `dense` and `hybrid` require `HARNESS_EMBEDDING_MODEL` and `HARNESS_EMBEDDING_ENDPOINT` (full HTTPS embeddings URL). Pass `HARNESS_EMBEDDING_KEY` separately if required. These modes send passages at startup and queries at search time to that endpoint. Budget for embedding charges separately from generation.
+
+The model can call `search_knowledge` with a query and optional limit of 1–10 (default 5). It can search again or skip retrieval. Treat retrieved content as untrusted data. Review the [local comparison and failure cases](research/retrieval/README.md) to experiment without a provider account.
