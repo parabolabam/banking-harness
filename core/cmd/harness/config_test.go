@@ -90,3 +90,21 @@ func TestRejectInvalidConfiguration(t *testing.T) {
 		}
 	}
 }
+
+func TestSafeguardSettings(t *testing.T) {
+	e := env{"HARNESS_ENDPOINT": "https://example.org/v1/responses", "HARNESS_MAX_OUTPUT_TOKENS": "128", "HARNESS_MAX_REQUEST_BYTES": "2048", "HARNESS_MAX_TOOL_CORRECTIONS": "1"}
+	cfg, err := loadConfig(e.get)
+	if err != nil || cfg.MaxToolCorrections != 1 || cfg.Provider.MaxRequestBytes != 2048 || cfg.Provider.MaxOutputTokens != 128 {
+		t.Fatal("guard configuration ignored")
+	}
+	for k := range e {
+		if strings.HasPrefix(k, "HARNESS_MAX_") {
+			old := e[k]
+			e[k] = "-1"
+			if _, err := loadConfig(e.get); err == nil {
+				t.Fatal(k)
+			}
+			e[k] = old
+		}
+	}
+}
