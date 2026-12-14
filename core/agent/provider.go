@@ -15,20 +15,27 @@ type Provider struct {
 	Tools                                 []Tool
 }
 
-// Validate stays local. Only the schema and description cross the HTTP boundary.
+// Only the name, description and parameter schema reach the model.
 type Tool struct {
 	Name        string                      `json:"name"`
 	Description string                      `json:"description,omitempty"`
 	Parameters  json.RawMessage             `json:"parameters"`
 	Validate    func(json.RawMessage) error `json:"-"`
+	Effects     Effect                      `json:"-"`
+	Handler     Handler                     `json:"-"`
+	Idempotency Idempotency                 `json:"-"`
+	Parallel    bool                        `json:"-"`
 }
 
 type Tokens struct{ Input, Output int64 }
 
+type FunctionCall struct{ CallID, Name, Arguments string }
+
 type Reply struct {
-	Items                           []json.RawMessage
-	Answer, CallID, Name, Arguments string
-	Usage                           *Tokens
+	Items  []json.RawMessage
+	Answer string
+	Calls  []FunctionCall
+	Usage  *Tokens
 }
 
 var (
@@ -40,16 +47,22 @@ var (
 // propagate provider bodies, URLs or HTTP error details to callers.
 func (p Provider) Generate(ctx context.Context, input []json.RawMessage) (Reply, error) {
 	type function struct {
-		Type string `json:"type"`
+		Type   string `json:"type"`
+		Strict bool   `json:"strict"` // Keep optional fields optional. Validate in the harness.
 		Tool
 	}
 	tools := make([]function, 0, len(p.Tools))
+	// An external continuation can represent just one pending call.
+	allLocal, anyParallel := true, false
 	for _, t := range p.Tools {
-		tools = append(tools, function{"function", t})
+		allLocal = allLocal && t.Handler != nil
+		anyParallel = anyParallel || t.Parallel
+		tools = append(tools, function{Type: "function", Strict: false, Tool: t})
 	}
+	parallel := allLocal && anyParallel
 	payload, err := json.Marshal(map[string]any{
 		"model": p.Model, "instructions": p.Instructions, "input": input,
-		"store": false, "parallel_tool_calls": false, "tools": tools,
+		"store": false, "parallel_tool_calls": parallel, "tools": tools,
 		"include": []string{"reasoning.encrypted_content"},
 	})
 	if err != nil {
@@ -77,10 +90,10 @@ func (p Provider) Generate(ctx context.Context, input []json.RawMessage) (Reply,
 	if err != nil || len(data) > maxBody {
 		return Reply{}, errRequest
 	}
-	return decodeResponse(data, res.StatusCode == http.StatusOK)
+	return decodeResponse(data, res.StatusCode == http.StatusOK, parallel)
 }
 
-func decodeResponse(data []byte, success bool) (Reply, error) {
+func decodeResponse(data []byte, success, parallel bool) (Reply, error) {
 	var envelope struct {
 		Status string
 		Output []json.RawMessage
@@ -102,8 +115,10 @@ func decodeResponse(data []byte, success bool) (Reply, error) {
 		return result, errOutput
 	}
 
-	// Preserve raw replayable items, including opaque reasoning. Only one
-	// actionable output can be represented by a serial Step response.
+	// A malformed suffix invalidates the whole batch. Do not expose any
+	// calls or replay items until every item has been checked.
+	var calls []FunctionCall
+	seen := make(map[string]bool)
 	for i, raw := range envelope.Output {
 		var item struct {
 			Type, Status, Role, Name, Arguments string
@@ -114,20 +129,22 @@ func decodeResponse(data []byte, success bool) (Reply, error) {
 		if json.Unmarshal(raw, &item) != nil || (item.Status != "" && item.Status != "completed") {
 			return result, errOutput
 		}
-		if i < len(envelope.Output)-1 {
-			if item.Type != "reasoning" || item.Encrypted == "" {
-				return result, errOutput
-			}
-			continue
-		}
 		switch item.Type {
-		case "function_call":
-			if strings.TrimSpace(item.CallID) == "" || strings.TrimSpace(item.Name) == "" || item.Arguments == "" {
+		case "reasoning":
+			if len(calls) > 0 || i == len(envelope.Output)-1 || strings.TrimSpace(item.Encrypted) == "" {
 				return result, errOutput
 			}
-			result.CallID, result.Name, result.Arguments = item.CallID, item.Name, item.Arguments
+		case "function_call":
+			if strings.TrimSpace(item.CallID) == "" || strings.TrimSpace(item.Name) == "" || strings.TrimSpace(item.Arguments) == "" {
+				return result, errOutput
+			}
+			if seen[item.CallID] || (!parallel && len(calls) > 0) {
+				return result, errOutput
+			}
+			seen[item.CallID] = true
+			calls = append(calls, FunctionCall{item.CallID, item.Name, item.Arguments})
 		case "message":
-			if item.Role != "assistant" {
+			if len(calls) > 0 || i != len(envelope.Output)-1 || item.Role != "assistant" {
 				return result, errOutput
 			}
 			var answer strings.Builder
@@ -145,6 +162,7 @@ func decodeResponse(data []byte, success bool) (Reply, error) {
 			return result, errOutput
 		}
 	}
+	result.Calls = calls
 	result.Items = envelope.Output
 	return result, nil
 }

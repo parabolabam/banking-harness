@@ -20,6 +20,7 @@ import (
 type Prices struct{ Input, Output float64 } // USD per million tokens
 
 type Config struct {
+	ResolveContext                           Resolver
 	Provider                                 Provider
 	MaxSessions, MaxIterations, MaxToolCalls int
 	IdleTimeout, Timeout                     time.Duration
@@ -30,6 +31,7 @@ type Config struct {
 type Server struct {
 	v1.UnimplementedAgentServer
 	cfg      Config
+	tools    map[string]registered
 	mu       sync.Mutex // protects membership, busy and idle timestamps; never held for inference
 	sessions map[string]*session
 }
@@ -43,6 +45,7 @@ type session struct {
 }
 
 type turn struct {
+	snapshot   Execution
 	id         string
 	deadline   time.Time
 	pending    string
@@ -91,19 +94,15 @@ func New(c Config) (*Server, error) {
 	if u.Scheme != "https" && !(u.Scheme == "http" && local && p.APIKey == "") {
 		return nil, errors.New("HTTPS required except for credential-free loopback")
 	}
-	names := map[string]bool{}
-	tools := make([]Tool, len(p.Tools))
-	for i, t := range p.Tools {
-		var schema struct{ Type string }
-		if strings.TrimSpace(t.Name) == "" || names[t.Name] || t.Validate == nil || json.Unmarshal(t.Parameters, &schema) != nil || schema.Type != "object" {
-			return nil, errors.New("each read-only tool requires a unique name, object schema and validator")
-		}
-		names[t.Name] = true
-		t.Parameters = append(json.RawMessage(nil), t.Parameters...)
-		tools[i] = t
+	p.Tools = append([]Tool(nil), p.Tools...)
+	for i := range p.Tools {
+		p.Tools[i].Parameters = append(json.RawMessage(nil), p.Tools[i].Parameters...)
 	}
-	p.Tools = tools
-	return &Server{cfg: c, sessions: make(map[string]*session)}, nil
+	tools, err := register(p.Tools)
+	if err != nil {
+		return nil, err
+	}
+	return &Server{cfg: c, tools: tools, sessions: make(map[string]*session)}, nil
 }
 
 // acquire grants one RPC exclusive access to a session. Expiration is lazy

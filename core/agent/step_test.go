@@ -145,17 +145,22 @@ func start(t *testing.T, cfg agent.Config, script ...string) *fixture {
 		}
 	}))
 	t.Cleanup(provider.Close)
-	cfg.Provider = agent.Provider{Endpoint: provider.URL + "/v1/responses", Model: "synthetic", Tools: []agent.Tool{{
-		Name: "echo", Description: "Echo the text",
-		Parameters: json.RawMessage(`{"type":"object","properties":{"text":{"type":"string"}},"required":["text"],"additionalProperties":false}`),
-		Validate: func(raw json.RawMessage) error {
-			var args map[string]string
-			if json.Unmarshal(raw, &args) != nil || len(args) != 1 || args["text"] == "" {
-				return errors.New("invalid echo")
-			}
-			return nil
-		},
-	}}}
+	cfg.Provider.Endpoint = provider.URL + "/v1/responses"
+	cfg.Provider.Model = "synthetic"
+	if cfg.Provider.Tools == nil {
+		cfg.Provider.Tools = []agent.Tool{{
+			Effects: agent.ReadOnly,
+			Name:    "echo", Description: "Echo the text",
+			Parameters: json.RawMessage(`{"type":"object","properties":{"text":{"type":"string"}},"required":["text"],"additionalProperties":false}`),
+			Validate: func(raw json.RawMessage) error {
+				var args map[string]string
+				if json.Unmarshal(raw, &args) != nil || len(args) != 1 || args["text"] == "" {
+					return errors.New("invalid echo")
+				}
+				return nil
+			},
+		}}
+	}
 	impl, err := agent.New(cfg)
 	if err != nil {
 		t.Fatal(err)

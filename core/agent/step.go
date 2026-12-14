@@ -4,11 +4,16 @@ import (
 	"context"
 	"encoding/json"
 	"math"
-	"strings"
+	"slices"
 
 	v1 "github.com/parabolabam/banking-harness/core/api/v1"
 	"google.golang.org/grpc/status"
 )
+
+func toolResult(id, output string) json.RawMessage {
+	item, _ := json.Marshal(map[string]string{"type": "function_call_output", "call_id": id, "output": output})
+	return item
+}
 
 func (s *Server) Step(ctx context.Context, req *v1.StepRequest) (out *v1.StepResponse, err error) {
 	if ctx.Err() != nil {
@@ -20,85 +25,91 @@ func (s *Server) Step(ctx context.Context, req *v1.StepRequest) (out *v1.StepRes
 	}
 	defer func() { s.release(c, err != nil) }()
 	t := c.turn
-	out = &v1.StepResponse{ConversationId: c.id, ExecutionId: t.id, Usage: t.usage(s.cfg.Prices)}
-	stop := func(reason string) (*v1.StepResponse, error) {
-		c.turn = nil
-		out.Outcome = &v1.StepResponse_Stop{Stop: &v1.Stop{Reason: reason}}
-		return out, nil
-	}
-	remaining := t.deadline.Sub(s.cfg.Now())
-	if remaining <= 0 {
-		return stop("deadline")
-	}
-	if t.iterations >= s.cfg.MaxIterations {
-		return stop("iteration_limit")
-	}
-	input := map[string]string{"role": "user", "content": req.GetMessage()}
-	if result := req.GetResult(); result != nil {
-		input = map[string]string{"type": "function_call_output", "call_id": result.CallId, "output": result.Output}
-	}
-	item, _ := json.Marshal(input) // string-only map
-	t.items = append(t.items, item)
-	// Keep tentative items separate so failures cannot change committed history.
-	items := append(c.history[:len(c.history):len(c.history)], t.items...)
-	callCtx, cancel := context.WithTimeout(ctx, remaining)
+	out = &v1.StepResponse{ConversationId: c.id, ExecutionId: t.id}
+	callCtx, cancel := context.WithTimeout(ctx, t.deadline.Sub(s.cfg.Now()))
 	defer cancel()
-	t.iterations++
-	reply, providerErr := s.cfg.Provider.Generate(callCtx, items)
-	t.record(reply.Usage)
-	out.Usage = t.usage(s.cfg.Prices)
-	if ctx.Err() != nil {
-		return nil, status.FromContextError(ctx.Err()).Err()
-	}
-	if callCtx.Err() != nil || !s.cfg.Now().Before(t.deadline) {
-		return stop("deadline")
-	}
-	if providerErr != nil {
-		return stop("provider_error")
-	}
 
-	if reply.CallID == "" {
-		c.history = append(items, reply.Items...)
-		c.turn = nil
-		out.Outcome = &v1.StepResponse_Answer{Answer: reply.Answer}
-		return out, nil
-	}
-	// Never issue a tool call if we cannot consume its result.
-	if t.iterations >= s.cfg.MaxIterations {
-		return stop("iteration_limit")
-	}
-	if len(t.calls) >= s.cfg.MaxToolCalls {
-		return stop("tool_limit")
-	}
-	if t.calls[reply.CallID] || !s.validCall(reply) {
-		return stop("invalid_tool")
-	}
+	reason := s.advance(callCtx, c, req, out)
 	if ctx.Err() != nil {
 		return nil, status.FromContextError(ctx.Err()).Err()
 	}
+	out.Usage = t.usage(s.cfg.Prices)
 	if callCtx.Err() != nil || !s.cfg.Now().Before(t.deadline) {
-		return stop("deadline")
+		reason = "deadline"
 	}
-	t.items = append(t.items, reply.Items...)
-	t.pending = reply.CallID
-	t.calls[reply.CallID] = true
-	out.Outcome = &v1.StepResponse_Call{Call: &v1.ToolCall{CallId: reply.CallID, Name: reply.Name, Arguments: reply.Arguments}}
+	if reason != "" {
+		out.Outcome = &v1.StepResponse_Stop{Stop: &v1.Stop{Reason: reason}}
+	} else if out.GetCall() != nil {
+		return out, nil // keep staged history and snapshot for the continuation
+	} else {
+		c.history = append(c.history, t.items...)
+	}
+	c.turn = nil
 	return out, nil
 }
 
-func (s *Server) validCall(r Reply) bool {
-	args := json.RawMessage(r.Arguments)
-	if !strings.HasPrefix(strings.TrimSpace(r.Arguments), "{") || !json.Valid(args) {
-		return false
+// advance returns a sanitized stop reason on failure. Only Step commits a turn.
+func (s *Server) advance(ctx context.Context, c *session, req *v1.StepRequest, out *v1.StepResponse) string {
+	t := c.turn
+	if result := req.GetResult(); result != nil {
+		t.items = append(t.items, toolResult(result.CallId, result.Output))
+	} else {
+		var data json.RawMessage
+		var err error
+		if s.cfg.ResolveContext != nil {
+			data, err = s.cfg.ResolveContext(ctx, c.id, t.id)
+			if err != nil {
+				return "context_error"
+			}
+		}
+		t.snapshot, err = NewExecution(c.id, t.id, data)
+		if err != nil {
+			return "context_error"
+		}
+		item, _ := json.Marshal(map[string]string{"role": "user", "content": req.GetMessage()})
+		t.items = append(t.items, item)
 	}
-	for _, tool := range s.cfg.Provider.Tools {
-		if tool.Name == r.Name {
-			return tool.Validate(args) == nil
+	for t.iterations < s.cfg.MaxIterations {
+		if ctx.Err() != nil || !s.cfg.Now().Before(t.deadline) {
+			return "deadline"
+		}
+		t.iterations++
+		reply, err := s.cfg.Provider.Generate(ctx, slices.Concat(c.history, t.items))
+		t.record(reply.Usage)
+		if err != nil {
+			return "provider_error"
+		}
+		t.items = append(t.items, reply.Items...)
+		if len(reply.Calls) == 0 {
+			out.Outcome = &v1.StepResponse_Answer{Answer: reply.Answer}
+			return ""
+		}
+		// Reserve a follow-up inference and the full batch before any dispatch.
+		if t.iterations >= s.cfg.MaxIterations {
+			return "iteration_limit"
+		}
+		if len(reply.Calls) > s.cfg.MaxToolCalls-len(t.calls) {
+			return "tool_limit"
+		}
+		if !s.prepareCalls(t, reply.Calls) {
+			return "invalid_tool"
+		}
+		for _, call := range reply.Calls {
+			t.calls[call.CallID] = true
+		}
+		first := reply.Calls[0]
+		if s.tools[first.Name].Handler == nil {
+			// A registry with external tools accepts one call at a time.
+			t.pending = first.CallID
+			out.Outcome = &v1.StepResponse_Call{Call: &v1.ToolCall{CallId: first.CallID, Name: first.Name, Arguments: first.Arguments}}
+			return ""
+		}
+		if err := s.dispatch(ctx, t, reply.Calls); err != nil {
+			return "tool_error"
 		}
 	}
-	return false
+	return "iteration_limit"
 }
-
 func (t *turn) record(u *Tokens) {
 	if u == nil || u.Input < 0 || u.Output < 0 || t.tokens.Input > math.MaxInt64-u.Input || t.tokens.Output > math.MaxInt64-u.Output {
 		t.incomplete = true
