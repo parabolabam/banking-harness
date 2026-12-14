@@ -1,0 +1,64 @@
+syntax = "proto3";
+
+package harness.v1;
+
+option go_package = "github.com/parabolabam/banking-harness/core/api/v1;v1";
+
+// The server owns conversation history. Each user turn starts an execution.
+service Agent {
+  // Advance once, returning a final outcome or yielding a tool call to the caller.
+  rpc Step(StepRequest) returns (StepResponse);
+}
+
+message StepRequest {
+  // Omit only on the first message of a new conversation.
+  string conversation_id = 1;
+  // Required for tool continuations. Leave empty for a new user turn.
+  string execution_id = 2;
+  oneof input {
+    string message = 3;
+    ToolResult result = 4;
+  }
+}
+
+message ToolResult {
+  // Echo the pending call ID in the same conversation and execution.
+  string call_id = 1;
+  // Tool output as text, possibly containing serialized JSON.
+  string output = 2;
+}
+
+message StepResponse {
+  // Retain this opaque ID for later turns in the same session.
+  string conversation_id = 1;
+  // Stable across all steps of this turn.
+  string execution_id = 2;
+  Usage usage = 3;
+  oneof outcome {
+    string answer = 4;
+    ToolCall call = 5;
+    Stop stop = 6;
+  }
+}
+
+message ToolCall {
+  string call_id = 1;
+  string name = 2;
+  // Validated JSON object for the named read-only tool.
+  string arguments = 3;
+}
+
+message Stop {
+  // Machine-readable termination reason. No further results are accepted.
+  string reason = 1;
+}
+
+// Cumulative usage across model requests in the current execution.
+message Usage {
+  int64 input_tokens = 1;
+  int64 output_tokens = 2;
+  // Absent when rates or usage are unavailable.
+  optional double cost_usd = 3;
+  // True when at least one request lacks complete token accounting.
+  bool incomplete = 4;
+}
