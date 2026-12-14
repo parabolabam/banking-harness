@@ -26,8 +26,13 @@ func main() {
 		log.Fatal(err)
 	}
 
+	tp, err := langfuse(os.Getenv)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer stopTracing(tp)
 	server := grpc.NewServer()
-	if err := registerAgent(server, os.Getenv); err != nil {
+	if err := registerAgent(server, os.Getenv, tp); err != nil {
 		log.Fatal(err)
 	}
 	status := health.NewServer()

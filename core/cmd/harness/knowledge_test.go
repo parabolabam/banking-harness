@@ -35,7 +35,7 @@ func TestKnowledgeConfig(t *testing.T) {
 
 func TestKnowledgeRequiresModel(t *testing.T) {
 	for _, key := range []string{"HARNESS_KNOWLEDGE_FILE", "HARNESS_RETRIEVAL_MODE"} {
-		if err := registerAgent(nil, env{key: "configured"}.get); err == nil {
+		if err := registerAgent(nil, env{key: "configured"}.get, nil); err == nil {
 			t.Errorf("accepted %s without model", key)
 		}
 	}

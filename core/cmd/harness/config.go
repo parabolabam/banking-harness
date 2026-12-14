@@ -8,11 +8,12 @@ import (
 
 	"github.com/parabolabam/banking-harness/core/agent"
 	v1 "github.com/parabolabam/banking-harness/core/api/v1"
+	sdk "go.opentelemetry.io/otel/sdk/trace"
 	"google.golang.org/grpc"
 )
 
 // An unconfigured container retains the original health-only bootstrap.
-func registerAgent(s *grpc.Server, get func(string) string) error {
+func registerAgent(s *grpc.Server, get func(string) string, tp *sdk.TracerProvider) error {
 	if get("HARNESS_MODEL") == "" {
 		if get("HARNESS_KNOWLEDGE_FILE") != "" || get("HARNESS_RETRIEVAL_MODE") != "" {
 			return errors.New("knowledge retrieval requires HARNESS_MODEL")
@@ -26,6 +27,9 @@ func registerAgent(s *grpc.Server, get func(string) string) error {
 	cfg.Provider.Tools, err = knowledgeTools(get)
 	if err != nil {
 		return err
+	}
+	if tp != nil {
+		cfg.Tracer = tp.Tracer("banking-harness/agent")
 	}
 	service, err := agent.New(cfg)
 	if err != nil {

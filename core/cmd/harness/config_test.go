@@ -20,7 +20,7 @@ func TestOptionalAgent(t *testing.T) {
 			vars["HARNESS_ENDPOINT"] = "http://127.0.0.1:8080/v1/responses"
 		}
 		s := grpc.NewServer()
-		if err := registerAgent(s, vars.get); err != nil {
+		if err := registerAgent(s, vars.get, nil); err != nil {
 			t.Fatal(err)
 		}
 		if _, registered := s.GetServiceInfo()["harness.v1.Agent"]; registered != enabled {
@@ -83,7 +83,7 @@ func TestRejectInvalidConfiguration(t *testing.T) {
 			vars["HARNESS_INPUT_USD_PER_MILLION"] = "0"
 		}
 		s := grpc.NewServer()
-		err := registerAgent(s, vars.get)
+		err := registerAgent(s, vars.get, nil)
 		s.Stop()
 		if err == nil || strings.Contains(err.Error(), "sentinel") {
 			t.Errorf("expected sanitized error for %s", name)
