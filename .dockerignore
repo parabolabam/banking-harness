@@ -1,0 +1,4 @@
+**
+!core/go.mod
+!core/go.sum
+!core/**/*.go
