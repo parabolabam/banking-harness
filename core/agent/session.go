@@ -21,10 +21,14 @@ import (
 type Prices struct{ Input, Output float64 } // USD per million tokens
 
 type Config struct {
+	// InitialHistory is a complete transcript supplied by trusted startup code.
+	// It applies to every session. Use a separate server for each private history.
+	InitialHistory                           []json.RawMessage
 	Tracer                                   trace.Tracer // Optional metadata-only execution traces.
 	ResolveContext                           Resolver
 	Provider                                 Provider
 	MaxSessions, MaxIterations, MaxToolCalls int
+	MaxToolCorrections                       int // Extra attempts to correct read-only arguments per turn. Zero disables feedback.
 	IdleTimeout, Timeout                     time.Duration
 	Now                                      func() time.Time
 	Prices                                   *Prices
@@ -47,16 +51,17 @@ type session struct {
 }
 
 type turn struct {
-	spans      executionTrace
-	snapshot   Execution
-	id         string
-	deadline   time.Time
-	pending    string
-	calls      map[string]bool
-	iterations int
-	items      []json.RawMessage
-	tokens     Tokens
-	incomplete bool
+	spans       executionTrace
+	snapshot    Execution
+	id          string
+	deadline    time.Time
+	pending     string
+	calls       map[string]bool
+	iterations  int
+	corrections int
+	items       []json.RawMessage
+	tokens      Tokens
+	incomplete  bool
 }
 
 func New(c Config) (*Server, error) {
@@ -88,7 +93,18 @@ func New(c Config) (*Server, error) {
 		}
 		c.Prices = &rates
 	}
+	c.InitialHistory = append([]json.RawMessage(nil), c.InitialHistory...)
+	for i, item := range c.InitialHistory {
+		var object map[string]json.RawMessage
+		if json.Unmarshal(item, &object) != nil || len(object) == 0 {
+			return nil, errors.New("invalid initial history item")
+		}
+		c.InitialHistory[i] = append(json.RawMessage(nil), item...)
+	}
 	p := &c.Provider
+	if c.MaxToolCorrections < 0 || p.MaxOutputTokens < 0 || p.MaxRequestBytes < 0 {
+		return nil, errors.New("optional limits cannot be negative")
+	}
 	u, err := url.Parse(p.Endpoint)
 	if err != nil || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || !strings.HasSuffix(u.Path, "/v1/responses") || strings.TrimSpace(p.Model) == "" {
 		return nil, errors.New("model and full /v1/responses endpoint required")
@@ -143,7 +159,7 @@ func (s *Server) acquire(req *v1.StepRequest) (*session, error) {
 		if len(s.sessions) >= s.cfg.MaxSessions {
 			return nil, status.Error(codes.ResourceExhausted, "session capacity reached")
 		}
-		c = &session{id: rand.Text()}
+		c = &session{id: rand.Text(), history: append([]json.RawMessage(nil), s.cfg.InitialHistory...)}
 		s.sessions[c.id] = c
 	}
 	if c == nil {
@@ -176,7 +192,7 @@ func (s *Server) release(c *session, abandon bool) {
 	c.lastUse = s.cfg.Now()
 	if abandon {
 		c.turn = nil
-		if len(c.history) == 0 {
+		if len(c.history) == len(s.cfg.InitialHistory) {
 			delete(s.sessions, c.id)
 		}
 	}

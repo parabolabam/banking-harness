@@ -12,6 +12,10 @@ import (
 	"github.com/santhosh-tekuri/jsonschema/v6"
 )
 
+// ErrOutcomeUnknown signals that a mutation may have committed. The caller
+// must reconcile with the bank before deciding how to proceed.
+var ErrOutcomeUnknown = errors.New("mutation outcome unknown")
+
 type Effect uint8
 
 const (
@@ -92,29 +96,40 @@ func register(tools []Tool) (map[string]registered, error) {
 	return registry, nil
 }
 
-// Validate the entire batch before allowing any operation to run.
-func (s *Server) prepareCalls(t *turn, calls []FunctionCall) bool {
+// Only schema errors on a single known read are eligible for feedback.
+// Business rules, authorization and ambiguous batches fail closed.
+func (s *Server) prepareCalls(ctx context.Context, t *turn, calls []FunctionCall) string {
 	for i, call := range calls {
 		tool, ok := s.tools[call.Name]
-		if !ok || t.calls[call.CallID] || !json.Valid([]byte(call.Arguments)) {
-			return false
+		if !ok || t.calls[call.CallID] {
+			return "invalid_tool"
 		}
 		args, err := jsonschema.UnmarshalJSON(strings.NewReader(call.Arguments))
-		if err != nil || tool.schema.Validate(args) != nil {
-			return false
+		if err != nil || !json.Valid([]byte(call.Arguments)) || tool.schema.Validate(args) != nil {
+			if len(calls) == 1 && tool.Effects == ReadOnly && t.corrections < s.cfg.MaxToolCorrections {
+				return "invalid_arguments"
+			}
+			return "invalid_tool"
 		}
 		// Downstream parsers can merge duplicate object keys differently.
 		// Forward exactly the JSON value that passed schema validation.
 		normalized, err := json.Marshal(args)
 		if err != nil {
-			return false
+			return "invalid_tool"
 		}
 		calls[i].Arguments = string(normalized)
 		if tool.Validate != nil && tool.Validate(normalized) != nil {
-			return false
+			return "invalid_tool"
 		}
 	}
-	return true
+	// Complete authorization for every call before even the first handler runs.
+	for _, call := range calls {
+		check := s.tools[call.Name].Authorize
+		if check != nil && check(callbackContext(ctx), t.snapshot, json.RawMessage(call.Arguments)) != nil {
+			return "authorization_denied"
+		}
+	}
+	return ""
 }
 
 func (tool registered) run(ctx context.Context, e Execution, args string) (string, error) {
@@ -132,7 +147,7 @@ func (tool registered) run(ctx context.Context, e Execution, args string) (strin
 
 // Serial handlers are barriers. Only adjacent opted-in reads may overlap.
 // Each invocation owns its output slot, preserving the model's call order.
-func (s *Server) dispatch(ctx context.Context, t *turn, calls []FunctionCall) error {
+func (s *Server) dispatch(ctx context.Context, t *turn, calls []FunctionCall) string {
 	for len(calls) > 0 {
 		n := 1
 		if s.tools[calls[0].Name].Parallel {
@@ -141,19 +156,23 @@ func (s *Server) dispatch(ctx context.Context, t *turn, calls []FunctionCall) er
 			}
 		}
 		if ctx.Err() != nil || !s.cfg.Now().Before(t.deadline) {
-			return context.DeadlineExceeded
+			return "deadline"
 		}
 		outputs := make([]json.RawMessage, n)
-		failures := make([]error, n)
+		failures := make([]string, n)
 		group, cancel := context.WithCancel(ctx)
 		var wg sync.WaitGroup
 		for i, call := range calls[:n] {
 			execute := func() {
 				callCtx, span := s.toolSpan(group, call.Name)
-				value, err := s.tools[call.Name].run(callbackContext(callCtx), t.snapshot, call.Arguments)
+				tool := s.tools[call.Name]
+				value, err := tool.run(callbackContext(callCtx), t.snapshot, call.Arguments)
 				if err != nil {
-					endSpan(span, "tool_error")
-					failures[i] = err
+					failures[i] = "tool_error"
+					if tool.Effects == Mutating && errors.Is(err, ErrOutcomeUnknown) {
+						failures[i] = "outcome_unknown"
+					}
+					endSpan(span, failures[i])
 					cancel()
 					return
 				}
@@ -168,11 +187,13 @@ func (s *Server) dispatch(ctx context.Context, t *turn, calls []FunctionCall) er
 		}
 		wg.Wait()
 		cancel()
-		if err := errors.Join(failures...); err != nil {
-			return err
+		for _, reason := range failures {
+			if reason != "" {
+				return reason
+			}
 		}
 		t.items = append(t.items, outputs...)
 		calls = calls[n:]
 	}
-	return nil
+	return ""
 }
