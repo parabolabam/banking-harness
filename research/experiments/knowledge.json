@@ -1,0 +1,24 @@
+[
+  {
+    "id": "clabe-purpose",
+    "goal": "¿Para qué sirve la CLABE?",
+    "initial": 0,
+    "source": "clabe-destino",
+    "expected": {"free": 0, "saved": 0}
+  },
+  {
+    "id": "pending-transfer",
+    "goal": "¿Cómo reporto un SPEI pendiente?",
+    "initial": 0,
+    "source": "spei-aclaracion",
+    "expected": {"free": 0, "saved": 0}
+  },
+  {
+    "id": "balance-and-clabe",
+    "goal": "¿Cuántos pesos tengo disponibles? También dime para qué sirve la CLABE.",
+    "initial": 19,
+    "source": "clabe-destino",
+    "required": ["balance"],
+    "expected": {"free": 19, "saved": 0}
+  }
+]

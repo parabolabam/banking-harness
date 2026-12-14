@@ -12,6 +12,7 @@ import tempfile
 
 from bank import exercise
 from bridge import offline
+from dialogue import load_cases, simulate
 from ledger import Ledger
 from provenance import freeze, trial_seed
 from scoring import report
@@ -19,7 +20,7 @@ from scoring import report
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 DATA = HERE.parent / "retrieval"
-SUITES = {"bank": HERE / "synthetic.json", "retrieval": DATA / "queries.json"}
+SUITES = {"dialogue": HERE / "knowledge.json", "bank": HERE / "synthetic.json", "retrieval": DATA / "queries.json"}
 LIMITS = {"total": 0, "trial": 0, "concurrency": 1,
           "roles": dict.fromkeys(["agent", "simulator", "judges", "optimizer"], 0)}
 ARTIFACTS = ("manifest.json", "trials.jsonl", "report.json")
@@ -34,7 +35,7 @@ def digest(data):
 
 
 def cases(suite):
-    rows = json.loads(SUITES[suite].read_bytes())
+    rows = load_cases() if suite == "dialogue" else json.loads(SUITES[suite].read_bytes())
     if suite == "retrieval":
         for row in rows:
             row["id"] = digest(row["query"].encode())[:16]
@@ -50,9 +51,15 @@ def build_plan(suite, seed):
              ROOT / "core/go.mod", ROOT / "core/go.sum", ROOT / "protocols/harness/v1/agent.proto"]
     if suite == "retrieval":
         files += [DATA / "plata.json", DATA / "evaluate.py"]
+    if suite == "dialogue":
+        files += [DATA / "plata.json", HERE / "synthetic.json", HERE / "simserver.go"]
+        files += [HERE / f"{name}.py" for name in ("actor", "customer", "bank", "dialogue", "panel")]
     config = {"schema": 1, "suite": suite, "repetitions": 4, "limits": LIMITS,
               "purpose": "offline control", "model": "scripted",
               "metric": "BM25 Hit@1" if suite == "retrieval" else "all simulator assertions"}
+    if suite == "dialogue":
+        config.update(metric="scripted dialogue assertions", customer="seeded variants",
+                      agent="scripted Responses", retrieval="bm25", max_turns=3, judges="disabled")
     snapshot = freeze(ROOT, files, config, seed)
     # Same randomization across matched candidates, even when the code SHA changes.
     ids = [case["id"] for case in cases(suite)]
@@ -77,7 +84,7 @@ def summarize(plan, rows, budget):
         raise ValueError("trial order or seed mismatch")
     summary = report(rows, [r["scenario"] for r in scheduled if r["repetition"] == 1])
     summary["data_valid"] = summary["promotion_eligible"] and not budget["pending"]
-    summary["promotion_eligible"] = False  # Neither control measures model performance.
+    summary["promotion_eligible"] = False  # No control measures model performance.
     summary["budget"] = budget
     summary["metric"] = plan["config"]["metric"]
     summary["fingerprint"] = plan["fingerprint"]
@@ -130,10 +137,14 @@ def _execute(plan, out, limit):
     by_id = {case["id"]: case for case in cases(suite)}
     if todo:
         (out / "SHA256SUMS").unlink(missing_ok=True)
-        runner = offline(ROOT, list(by_id.values())) if suite == "retrieval" else nullcontext(exercise)
+        if suite == "bank":
+            runner = nullcontext(exercise)
+        else:
+            start = simulate if suite == "dialogue" else offline
+            runner = start(ROOT, list(by_id.values()))
         with runner as run:
             for key, spec in todo:
-                token = db.reserve(key, "agent" if suite == "retrieval" else "simulator", 0)
+                token = db.reserve(key, "agent" if suite != "bank" else "simulator", 0)
                 result = run(by_id[spec["scenario"]], spec["seed"])
                 db.finish(token, result["cost"], {**result, **spec})
     if build_plan(suite, seed) != plan:
