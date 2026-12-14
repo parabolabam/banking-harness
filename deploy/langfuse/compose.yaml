@@ -1,0 +1,105 @@
+name: banking-harness-langfuse
+
+x-dependencies: &dependencies
+  postgres: {condition: service_healthy}
+  clickhouse: {condition: service_healthy}
+  redis: {condition: service_healthy}
+  minio: {condition: service_healthy}
+
+x-common: &common
+  NEXTAUTH_URL: http://127.0.0.1:3000
+  DATABASE_URL: postgresql://postgres:${LF_POSTGRES_PASSWORD:?generate .env}@postgres:5432/postgres
+  SALT: ${LF_SALT:?generate .env}
+  ENCRYPTION_KEY: ${LF_ENCRYPTION_KEY:?generate .env}
+  TELEMETRY_ENABLED: "false"
+  CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
+  CLICKHOUSE_URL: http://clickhouse:8123
+  CLICKHOUSE_USER: langfuse
+  CLICKHOUSE_PASSWORD: ${LF_CLICKHOUSE_PASSWORD:?generate .env}
+  CLICKHOUSE_CLUSTER_ENABLED: "false"
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  REDIS_AUTH: ${LF_REDIS_PASSWORD:?generate .env}
+  LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
+  LANGFUSE_S3_EVENT_UPLOAD_REGION: us-east-1
+  LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: langfuse
+  LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: ${LF_MINIO_PASSWORD:?generate .env}
+  LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://minio:9000
+  LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+  LANGFUSE_S3_EVENT_UPLOAD_PREFIX: events/
+
+services:
+  langfuse-web:
+    image: langfuse/langfuse:3
+    depends_on: *dependencies
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      <<: *common
+      NEXTAUTH_SECRET: ${LF_AUTH_SECRET:?generate .env}
+      AUTH_DISABLE_SIGNUP: "true"
+      LANGFUSE_INIT_ORG_ID: local
+      LANGFUSE_INIT_ORG_NAME: Local
+      LANGFUSE_INIT_PROJECT_ID: banking-harness
+      LANGFUSE_INIT_PROJECT_NAME: Banking Harness
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${LF_PROJECT_PUBLIC_KEY:?generate .env}
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: ${LF_PROJECT_SECRET_KEY:?generate .env}
+      LANGFUSE_INIT_USER_EMAIL: developer@example.test
+      LANGFUSE_INIT_USER_NAME: Developer
+      LANGFUSE_INIT_USER_PASSWORD: ${LF_ADMIN_PASSWORD:?generate .env}
+
+  worker:
+    image: langfuse/langfuse-worker:3
+    depends_on: *dependencies
+    environment: *common
+    restart: on-failure
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: ${LF_POSTGRES_PASSWORD:?generate .env}
+    volumes: [pg:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 5s
+      retries: 20
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8
+    environment:
+      CLICKHOUSE_USER: langfuse
+      CLICKHOUSE_PASSWORD: ${LF_CLICKHOUSE_PASSWORD:?generate .env}
+    volumes: [ch:/var/lib/clickhouse]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8123/ping"]
+      interval: 5s
+      retries: 20
+
+  redis:
+    image: redis:7
+    environment:
+      REDISCLI_AUTH: ${LF_REDIS_PASSWORD:?generate .env}
+    command: ["redis-server", "--requirepass", "${LF_REDIS_PASSWORD:?generate .env}", "--maxmemory-policy", "noeviction"]
+    volumes: [queue:/data]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      retries: 20
+
+  minio:
+    image: cgr.dev/chainguard/minio
+    entrypoint: sh
+    command: ["-c", "mkdir -p /data/langfuse && exec minio server /data"]
+    environment:
+      MINIO_ROOT_USER: langfuse
+      MINIO_ROOT_PASSWORD: ${LF_MINIO_PASSWORD:?generate .env}
+    volumes: [objects:/data]
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      retries: 20
+
+volumes:
+  pg: {}
+  ch: {}
+  queue: {}
+  objects: {}
