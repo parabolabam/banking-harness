@@ -1,6 +1,6 @@
 # Banking Harness design
 
-This is the target architecture. The bootstrap implements health checks only. [ADR 0001](decisions/0001-component-boundaries.md) records the planned separation of repositories.
+This is the target architecture. Phase 1 implements a single-instance Step service and explicit item replay. Tool plugins, retrieval and research services are future work. [ADR 0001](decisions/0001-component-boundaries.md) records the planned separation of repositories.
 
 ## Execution
 
