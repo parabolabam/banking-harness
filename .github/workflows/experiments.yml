@@ -1,0 +1,39 @@
+name: Experiments
+on:
+  pull_request:
+    paths:
+      - 'research/**'
+      - 'core/**'
+      - 'protocols/**'
+      - '.github/workflows/experiments.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Build locked runner
+        run: docker build --platform linux/amd64 --build-context core=./core -t banking-experiments ./research/experiments
+      - name: Run isolated controls twice and verify recovery
+        run: |
+          mkdir "$RUNNER_TEMP/evidence"
+          docker run --rm --network none --read-only --tmpfs /tmp:exec \
+            --user "$(id -u):$(id -g)" -v "$PWD:/repo:ro" \
+            -v "$RUNNER_TEMP/evidence:/out" --entrypoint sh banking-experiments \
+            research/experiments/check.sh /out
+      - name: Preserve synthetic evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: experiment-controls-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/evidence/*/manifest.json
+            ${{ runner.temp }}/evidence/*/trials.jsonl
+            ${{ runner.temp }}/evidence/*/report.json
+            ${{ runner.temp }}/evidence/*/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 30
