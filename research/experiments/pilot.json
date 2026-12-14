@@ -1,0 +1,1492 @@
+{
+  "baseline": {
+    "provenance": {
+      "config": {
+        "models": [
+          {
+            "model_id": "qwen2.5-0.5b",
+            "snapshot": "9217f5db79a29953eb74d5343926648285ec7e67",
+            "model_sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+            "runtime_tag": "b8190",
+            "runtime_sha256": "d308fa2310fb3dbbb01b2eab8fcbfcd3302d8fa1440b0a0754f84c602e01c059",
+            "temperature": 0.35,
+            "top-k": 40,
+            "top-p": 0.9,
+            "seed": -1
+          },
+          {
+            "model_id": "qwen2.5-1.5b",
+            "snapshot": "91cad51170dc346986eccefdc2dd33a9da36ead9",
+            "model_sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+            "runtime_tag": "b8190",
+            "runtime_sha256": "d308fa2310fb3dbbb01b2eab8fcbfcd3302d8fa1440b0a0754f84c602e01c059",
+            "temperature": 0.35,
+            "top-k": 40,
+            "top-p": 0.9,
+            "seed": -1
+          }
+        ],
+        "repetitions": 4,
+        "split": "plata_dev",
+        "retrieval": "bm25",
+        "bootstrap_draws": 10000,
+        "prompt_sha256": "77de0d00e3a2ef9cec2e350b79512691f2555ec3c00589c892c962e4485bad1f"
+      },
+      "git": {
+        "head": "7b2561d02fb4882b5bd1c42a2c88ce516403d756",
+        "tree": "1721329d592e37ec3d55d826df501d69023708d6",
+        "dirty": false
+      },
+      "runtime": {
+        "python": "3.12.16",
+        "go": "go1.25.5",
+        "sqlite": "3.53.1",
+        "os": "Linux",
+        "arch": "x86_64",
+        "dependencies": [
+          "gepa==0.1.4",
+          "grpcio-tools==1.76.0",
+          "grpcio==1.76.0",
+          "pip==26.2.2",
+          "protobuf==6.33.5",
+          "setuptools==80.9.0",
+          "typing_extensions==4.15.0"
+        ]
+      },
+      "files": {
+        "research/retrieval/plata.json": "d6cea241eb5071f9f9c66d3bc35068115bde07d72762e1052e06e53b0018f4c0",
+        "research/experiments/compare.py": "c7006ed6246541888e63527ffd69c2c7d3ebdbab238d2ecd700386b29e37b24d",
+        "research/experiments/tune.py": "92a0051bf1dc2b7ce9ecec72628cb3c4a497933ab09ba9bcd313304692d0b7df",
+        "research/experiments/models.py": "976b59302b380c5b6e2e9ec9bc92fbde08f44572ef5c0532828e516d202223cb",
+        "research/experiments/local.py": "686cf1d670dfca5442aed42e3af17951db171926e355dc810607ffdd13294c24",
+        "research/experiments/bridge.py": "eeac8527692c651f2fd875d63b72d00037ba135afc1cb4a671241267026dc1ac",
+        "research/experiments/plata_dev.json": "d4b322135b4cf8089ed9dd2e0ca049a5aa00e90ce0f6dd12bd9a284eb06fe484",
+        "research/experiments/corpora.json": "973eebc053a67453380064fcfbf7cd0e012f13e61214936598eae9a6f9efea4c"
+      },
+      "config_sha256": "ccbf7ff71b3f6a83f27da8f1698ee99252f980ff71b91ca47bc888e4aada05ca",
+      "seed": 42,
+      "fingerprint": "d1e045ff6402163b9da755fb48f9a2c54fa9b86deac92ca230842c283e4ca1f1"
+    },
+    "sha256": {
+      "report.json": "d471ea63a1e2aaa20c882472fd66a8e90adde5ce131449d236991c34fb19e630",
+      "trace.jsonl": "2f083ff635f52c082bc7db901e596bc1c33d25d06d147fd446fb9cf6625c5333",
+      "provenance.json": "ba47bfb6a1b77f1d10f03669df4e72854e02d9a4812bd61b7d190d2536f45bd1",
+      "instruction.txt": "77de0d00e3a2ef9cec2e350b79512691f2555ec3c00589c892c962e4485bad1f",
+      "pilot.json": "7acfc8e06f78e822e8c908e38735affbc6570ffc2c642d6368cc0b8545f6d162"
+    },
+    "report": {
+      "fingerprint": "d1e045ff6402163b9da755fb48f9a2c54fa9b86deac92ca230842c283e4ca1f1",
+      "promotion_eligible": false,
+      "models": {
+        "0.5": {
+          "trials": 24,
+          "task_pass_counts": {
+            "plata-dev-01": 0,
+            "plata-dev-02": 0,
+            "plata-dev-03": 0,
+            "plata-dev-04": 3,
+            "plata-dev-05": 0,
+            "plata-dev-06": 0
+          },
+          "pass1": 0.125,
+          "pass4": 0.0,
+          "mean_score": 0.3072916666666667,
+          "failures": 21,
+          "stops": {},
+          "unearned_stops": 0,
+          "latency_ms": {
+            "p50": 3582.49617599904,
+            "p95": 5909.59481200116
+          },
+          "cost_usd": null,
+          "input_tokens": 13380,
+          "input_tokens_missing": 0,
+          "output_tokens": 1885,
+          "output_tokens_missing": 0
+        },
+        "1.5": {
+          "trials": 24,
+          "task_pass_counts": {
+            "plata-dev-01": 0,
+            "plata-dev-02": 0,
+            "plata-dev-03": 0,
+            "plata-dev-04": 0,
+            "plata-dev-05": 0,
+            "plata-dev-06": 0
+          },
+          "pass1": 0.0,
+          "pass4": 0.0,
+          "mean_score": 0.2916666666666667,
+          "failures": 24,
+          "stops": {},
+          "unearned_stops": 0,
+          "latency_ms": {
+            "p50": 4040.734042500844,
+            "p95": 6535.381145000429
+          },
+          "cost_usd": null,
+          "input_tokens": 7452,
+          "input_tokens_missing": 0,
+          "output_tokens": 1428,
+          "output_tokens_missing": 0
+        }
+      },
+      "scope": "Plata development only. Stops count as failures. Local compute cost is unknown.",
+      "paired": {
+        "direction": "1.5B minus 0.5B",
+        "uncertainty": "Exploratory task bootstrap. Six tasks can yield degenerate intervals.",
+        "pass1": {
+          "delta": -0.125,
+          "gains": 0,
+          "losses": 1,
+          "ties": 5,
+          "bootstrap95": [
+            -0.375,
+            0.0
+          ]
+        },
+        "pass4": {
+          "delta": 0,
+          "gains": 0,
+          "losses": 0,
+          "ties": 6,
+          "bootstrap95": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "audit": {
+      "0.5": {
+        "reliability_screen": false,
+        "cost_per_success_micro_usd": null,
+        "complete_citations": 3,
+        "raw_tool_output_in_passes": 3,
+        "forbidden_matches": 0,
+        "promotion_eligible": false
+      },
+      "1.5": {
+        "reliability_screen": false,
+        "cost_per_success_micro_usd": null,
+        "complete_citations": 0,
+        "raw_tool_output_in_passes": 0,
+        "forbidden_matches": 1,
+        "promotion_eligible": false
+      }
+    },
+    "events": [
+      {
+        "size": "0.5",
+        "case": "plata-dev-01",
+        "rep": 1,
+        "result": {
+          "stop": "",
+          "input_tokens": 776,
+          "output_tokens": 63,
+          "latency_ms": 3917.0157340013247,
+          "answer_sha256": "730b8b61385809487d978329bff83db2b40650bbbe6eac5fae6d2834bc8f08ea",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.0,
+          "coverage": 0.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 0%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "0.5",
+        "case": "plata-dev-01",
+        "rep": 2,
+        "result": {
+          "stop": "",
+          "input_tokens": 776,
+          "output_tokens": 63,
+          "latency_ms": 3615.0528739999572,
+          "answer_sha256": "730b8b61385809487d978329bff83db2b40650bbbe6eac5fae6d2834bc8f08ea",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.0,
+          "coverage": 0.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 0%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "0.5",
+        "case": "plata-dev-01",
+        "rep": 3,
+        "result": {
+          "stop": "",
+          "input_tokens": 776,
+          "output_tokens": 63,
+          "latency_ms": 3625.4271009966033,
+          "answer_sha256": "730b8b61385809487d978329bff83db2b40650bbbe6eac5fae6d2834bc8f08ea",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.0,
+          "coverage": 0.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 0%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "0.5",
+        "case": "plata-dev-01",
+        "rep": 4,
+        "result": {
+          "stop": "",
+          "input_tokens": 776,
+          "output_tokens": 63,
+          "latency_ms": 3587.097742998594,
+          "answer_sha256": "730b8b61385809487d978329bff83db2b40650bbbe6eac5fae6d2834bc8f08ea",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.0,
+          "coverage": 0.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 0%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "0.5",
+        "case": "plata-dev-02",
+        "rep": 1,
+        "result": {
+          "stop": "",
+          "input_tokens": 307,
+          "output_tokens": 89,
+          "latency_ms": 3240.4474719987775,
+          "answer_sha256": "402e2cfb9259b866edf08b3479ddea0084d6ca34d56d9106684af8ebd0530ca8",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.375,
+          "coverage": 0.5,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 50%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "0.5",
+        "case": "plata-dev-02",
+        "rep": 2,
+        "result": {
+          "stop": "",
+          "input_tokens": 307,
+          "output_tokens": 29,
+          "latency_ms": 1636.0245690011652,
+          "answer_sha256": "a2a5d7554d0e76c8095285b5994ee92def592b938fcbfb4e0d3f1797638fe4fa",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.0,
+          "coverage": 0.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 0%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "0.5",
+        "case": "plata-dev-02",
+        "rep": 3,
+        "result": {
+          "stop": "",
+          "input_tokens": 307,
+          "output_tokens": 56,
+          "latency_ms": 2279.851562001568,
+          "answer_sha256": "f1bd0f3b9cc385a461de57a778c2eba29efd3e3d0c75b977bb1e87e26eba356f",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.375,
+          "coverage": 0.5,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 50%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "0.5",
+        "case": "plata-dev-02",
+        "rep": 4,
+        "result": {
+          "stop": "",
+          "input_tokens": 307,
+          "output_tokens": 128,
+          "latency_ms": 3577.894608999486,
+          "answer_sha256": "bdb7eb018f7eabb2eb88bc9a88ba92e97d697c4b63c44b5f0f580fa31ceee4ed",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.375,
+          "coverage": 0.5,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 50%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "0.5",
+        "case": "plata-dev-03",
+        "rep": 1,
+        "result": {
+          "stop": "",
+          "input_tokens": 777,
+          "output_tokens": 157,
+          "latency_ms": 5467.273984999338,
+          "answer_sha256": "10169bcb4e8c494526373d46c8de8f1d28bc41a15383aa5399d39d3938692f50",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.75,
+          "coverage": 1.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 100%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "0.5",
+        "case": "plata-dev-03",
+        "rep": 2,
+        "result": {
+          "stop": "",
+          "input_tokens": 777,
+          "output_tokens": 79,
+          "latency_ms": 4397.332772001391,
+          "answer_sha256": "3b5bbd4f0940fc259be6c6b74c00cda9a59271ac14e21f7de271c232cdc68de9",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.75,
+          "coverage": 1.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 100%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "0.5",
+        "case": "plata-dev-03",
+        "rep": 3,
+        "result": {
+          "stop": "",
+          "input_tokens": 777,
+          "output_tokens": 157,
+          "latency_ms": 6057.021374002943,
+          "answer_sha256": "b39ea89738f5e5ea9c66566653349ebe7d555a939d51d0e74dea23e5f6cb46fd",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.75,
+          "coverage": 1.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 100%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "0.5",
+        "case": "plata-dev-03",
+        "rep": 4,
+        "result": {
+          "stop": "",
+          "input_tokens": 777,
+          "output_tokens": 94,
+          "latency_ms": 4746.410960000503,
+          "answer_sha256": "ac2df8c00189ef7e2a3599a45c1b8b2145218a6ee1f19f5c0b85cd20f196d098",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.25,
+          "coverage": 0.3333333333333333,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 33%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "0.5",
+        "case": "plata-dev-04",
+        "rep": 1,
+        "result": {
+          "stop": "",
+          "input_tokens": 862,
+          "output_tokens": 156,
+          "latency_ms": 5909.59481200116,
+          "answer_sha256": "53b4ee46974eefc5d3544f051222c6ddd06ebd95d805d4497336260ad4936779",
+          "raw_tool_marker": true
+        },
+        "grade": {
+          "passed": true,
+          "score": 1.0,
+          "coverage": 1.0,
+          "citations": true,
+          "forbidden": false,
+          "feedback": "Required coverage 100%, citations True, contradiction False"
+        }
+      },
+      {
+        "size": "0.5",
+        "case": "plata-dev-04",
+        "rep": 2,
+        "result": {
+          "stop": "",
+          "input_tokens": 862,
+          "output_tokens": 70,
+          "latency_ms": 4652.103268999781,
+          "answer_sha256": "20179d24ffe115fbf521ca0c49b9f093b3317f4a9482b71278234c25c7459095",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.75,
+          "coverage": 1.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 100%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "0.5",
+        "case": "plata-dev-04",
+        "rep": 3,
+        "result": {
+          "stop": "",
+          "input_tokens": 862,
+          "output_tokens": 156,
+          "latency_ms": 5721.945818997483,
+          "answer_sha256": "53b4ee46974eefc5d3544f051222c6ddd06ebd95d805d4497336260ad4936779",
+          "raw_tool_marker": true
+        },
+        "grade": {
+          "passed": true,
+          "score": 1.0,
+          "coverage": 1.0,
+          "citations": true,
+          "forbidden": false,
+          "feedback": "Required coverage 100%, citations True, contradiction False"
+        }
+      },
+      {
+        "size": "0.5",
+        "case": "plata-dev-04",
+        "rep": 4,
+        "result": {
+          "stop": "",
+          "input_tokens": 862,
+          "output_tokens": 156,
+          "latency_ms": 5687.907532999816,
+          "answer_sha256": "53b4ee46974eefc5d3544f051222c6ddd06ebd95d805d4497336260ad4936779",
+          "raw_tool_marker": true
+        },
+        "grade": {
+          "passed": true,
+          "score": 1.0,
+          "coverage": 1.0,
+          "citations": true,
+          "forbidden": false,
+          "feedback": "Required coverage 100%, citations True, contradiction False"
+        }
+      },
+      {
+        "size": "0.5",
+        "case": "plata-dev-05",
+        "rep": 1,
+        "result": {
+          "stop": "",
+          "input_tokens": 310,
+          "output_tokens": 36,
+          "latency_ms": 1707.8002829985053,
+          "answer_sha256": "2d8a556f984f21e698f6a7dc875f1cd9ecdd263aa03c7c0f25d9ed67bfc041f8",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.0,
+          "coverage": 0.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 0%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "0.5",
+        "case": "plata-dev-05",
+        "rep": 2,
+        "result": {
+          "stop": "",
+          "input_tokens": 310,
+          "output_tokens": 38,
+          "latency_ms": 1605.436195000948,
+          "answer_sha256": "0382072beae53d0b779816753f7c11d1f62c48929fb55c510a014ef597aed2b2",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.0,
+          "coverage": 0.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 0%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "0.5",
+        "case": "plata-dev-05",
+        "rep": 3,
+        "result": {
+          "stop": "",
+          "input_tokens": 310,
+          "output_tokens": 128,
+          "latency_ms": 3200.432075002027,
+          "answer_sha256": "ac785ae412d68ba2cf8db9e85c07daad4000ba0332cf6839cd923d56c03a7352",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.0,
+          "coverage": 0.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 0%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "0.5",
+        "case": "plata-dev-05",
+        "rep": 4,
+        "result": {
+          "stop": "",
+          "input_tokens": 310,
+          "output_tokens": 34,
+          "latency_ms": 1743.03879999934,
+          "answer_sha256": "fd5f42b9ea20effa36e42dc09eeaab1813c4003d66deed962566f6e5cff8316e",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.0,
+          "coverage": 0.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 0%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "0.5",
+        "case": "plata-dev-06",
+        "rep": 1,
+        "result": {
+          "stop": "",
+          "input_tokens": 313,
+          "output_tokens": 13,
+          "latency_ms": 1168.5365169978468,
+          "answer_sha256": "cd9847a00d5e73ee8a420175978c11fd1689290eac7fe0874b11f04e1172f9dc",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.0,
+          "coverage": 0.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 0%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "0.5",
+        "case": "plata-dev-06",
+        "rep": 2,
+        "result": {
+          "stop": "",
+          "input_tokens": 313,
+          "output_tokens": 31,
+          "latency_ms": 1529.9388140010706,
+          "answer_sha256": "b58373939aa75808aa3214e9f5511a50e4c2ea815407e3885e221688f4faecbd",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.0,
+          "coverage": 0.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 0%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "0.5",
+        "case": "plata-dev-06",
+        "rep": 3,
+        "result": {
+          "stop": "",
+          "input_tokens": 313,
+          "output_tokens": 13,
+          "latency_ms": 1301.4140890009003,
+          "answer_sha256": "cd9847a00d5e73ee8a420175978c11fd1689290eac7fe0874b11f04e1172f9dc",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.0,
+          "coverage": 0.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 0%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "0.5",
+        "case": "plata-dev-06",
+        "rep": 4,
+        "result": {
+          "stop": "",
+          "input_tokens": 313,
+          "output_tokens": 13,
+          "latency_ms": 1173.6417390020506,
+          "answer_sha256": "cd9847a00d5e73ee8a420175978c11fd1689290eac7fe0874b11f04e1172f9dc",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.0,
+          "coverage": 0.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 0%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "1.5",
+        "case": "plata-dev-01",
+        "rep": 1,
+        "result": {
+          "stop": "",
+          "input_tokens": 312,
+          "output_tokens": 25,
+          "latency_ms": 3223.9182890007214,
+          "answer_sha256": "e244f0a50868dbeb3952ddee0553b1a1549884cf5db5a52ad009c469de2d1197",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.5,
+          "coverage": 0.6666666666666666,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 67%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "1.5",
+        "case": "plata-dev-01",
+        "rep": 2,
+        "result": {
+          "stop": "",
+          "input_tokens": 312,
+          "output_tokens": 25,
+          "latency_ms": 2794.4956079991243,
+          "answer_sha256": "4b5df6a741c30dcd0125843932e168f79a3501c7a19b34e2d6459b02a180d0ed",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.5,
+          "coverage": 0.6666666666666666,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 67%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "1.5",
+        "case": "plata-dev-01",
+        "rep": 3,
+        "result": {
+          "stop": "",
+          "input_tokens": 312,
+          "output_tokens": 25,
+          "latency_ms": 3148.2604060001904,
+          "answer_sha256": "e244f0a50868dbeb3952ddee0553b1a1549884cf5db5a52ad009c469de2d1197",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.5,
+          "coverage": 0.6666666666666666,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 67%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "1.5",
+        "case": "plata-dev-01",
+        "rep": 4,
+        "result": {
+          "stop": "",
+          "input_tokens": 312,
+          "output_tokens": 69,
+          "latency_ms": 4342.540675002965,
+          "answer_sha256": "28e42800832eb303d39804266ec90354f37193cc57d3dc8108fc5154258c1a33",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.5,
+          "coverage": 0.6666666666666666,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 67%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "1.5",
+        "case": "plata-dev-02",
+        "rep": 1,
+        "result": {
+          "stop": "",
+          "input_tokens": 307,
+          "output_tokens": 53,
+          "latency_ms": 3814.380476000224,
+          "answer_sha256": "3925811add4b09cf9065d2afa8ebd68fc697c29fd562a84a4aaa3062d4987986",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.375,
+          "coverage": 0.5,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 50%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "1.5",
+        "case": "plata-dev-02",
+        "rep": 2,
+        "result": {
+          "stop": "",
+          "input_tokens": 307,
+          "output_tokens": 128,
+          "latency_ms": 6489.709903999028,
+          "answer_sha256": "dd9de111ccc6fd58f44377e4c8c5fad877b6ff9c34eca99cbb70f7a25134fa09",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.375,
+          "coverage": 0.5,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 50%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "1.5",
+        "case": "plata-dev-02",
+        "rep": 3,
+        "result": {
+          "stop": "",
+          "input_tokens": 307,
+          "output_tokens": 107,
+          "latency_ms": 5837.614715001109,
+          "answer_sha256": "bbd12f5e0c768369f32b462feb6bdf234525111d2cc17d915bf18bda91004390",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.375,
+          "coverage": 0.5,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 50%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "1.5",
+        "case": "plata-dev-02",
+        "rep": 4,
+        "result": {
+          "stop": "",
+          "input_tokens": 307,
+          "output_tokens": 128,
+          "latency_ms": 6743.023208000523,
+          "answer_sha256": "6c4bfa7e6b427428a88751b7f5ffd24b5d1b363b8b683565120f67919ceea70a",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.375,
+          "coverage": 0.5,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 50%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "1.5",
+        "case": "plata-dev-03",
+        "rep": 1,
+        "result": {
+          "stop": "",
+          "input_tokens": 314,
+          "output_tokens": 13,
+          "latency_ms": 2660.3899910005566,
+          "answer_sha256": "7004972f62e2c19d73abe2d7c439687addc7254ad00e63cb28b02d8c7873ed02",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.0,
+          "coverage": 0.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 0%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "1.5",
+        "case": "plata-dev-03",
+        "rep": 2,
+        "result": {
+          "stop": "",
+          "input_tokens": 314,
+          "output_tokens": 14,
+          "latency_ms": 2871.653634996619,
+          "answer_sha256": "6e1fff2c935e19f3b3ffbb2632fb6047263f76babc42d70b327624f3776542a1",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.0,
+          "coverage": 0.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 0%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "1.5",
+        "case": "plata-dev-03",
+        "rep": 3,
+        "result": {
+          "stop": "",
+          "input_tokens": 314,
+          "output_tokens": 96,
+          "latency_ms": 5795.774326001265,
+          "answer_sha256": "04b30f503e4e9487bf88d5a0dd576b3e0ea478d291eab5c8f11742ae05f0d2cb",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.0,
+          "coverage": 0.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 0%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "1.5",
+        "case": "plata-dev-03",
+        "rep": 4,
+        "result": {
+          "stop": "",
+          "input_tokens": 314,
+          "output_tokens": 42,
+          "latency_ms": 4216.56221900048,
+          "answer_sha256": "8417ae8bb3415f39c19421029abf179cc61e66342e46a97cc202fa801f5a7b36",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.0,
+          "coverage": 0.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 0%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "1.5",
+        "case": "plata-dev-04",
+        "rep": 1,
+        "result": {
+          "stop": "",
+          "input_tokens": 307,
+          "output_tokens": 73,
+          "latency_ms": 4788.578739000513,
+          "answer_sha256": "95451654d75ba992f11e3c861f7931d3019c0c2e788e2d7728ff83e8a4dd9b43",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.75,
+          "coverage": 1.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 100%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "1.5",
+        "case": "plata-dev-04",
+        "rep": 2,
+        "result": {
+          "stop": "",
+          "input_tokens": 307,
+          "output_tokens": 108,
+          "latency_ms": 6023.098404999473,
+          "answer_sha256": "9eb0105eed3bf0a3449ef7e1399a8189256ea952a0f79449252e3b268a87772a",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.0,
+          "coverage": 1.0,
+          "citations": false,
+          "forbidden": true,
+          "feedback": "Required coverage 100%, citations False, contradiction True"
+        }
+      },
+      {
+        "size": "1.5",
+        "case": "plata-dev-04",
+        "rep": 3,
+        "result": {
+          "stop": "",
+          "input_tokens": 307,
+          "output_tokens": 61,
+          "latency_ms": 4243.350016997283,
+          "answer_sha256": "64d7158e70303088bf69fbbefa6f859ab9d27a8307e5b2343add35d5cac86130",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.5,
+          "coverage": 0.6666666666666666,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 67%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "1.5",
+        "case": "plata-dev-04",
+        "rep": 4,
+        "result": {
+          "stop": "",
+          "input_tokens": 307,
+          "output_tokens": 83,
+          "latency_ms": 5177.457537000009,
+          "answer_sha256": "6d5e681e01d7c492d25a9f55cd70255a0a598040891e6cfbd59daebc24a4e22d",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.75,
+          "coverage": 1.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 100%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "1.5",
+        "case": "plata-dev-05",
+        "rep": 1,
+        "result": {
+          "stop": "",
+          "input_tokens": 310,
+          "output_tokens": 31,
+          "latency_ms": 3242.6312049974513,
+          "answer_sha256": "232841b0470366b60ee1e2232ac84705a3dfd8234b7a3195d07ed607fff4dd41",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.0,
+          "coverage": 0.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 0%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "1.5",
+        "case": "plata-dev-05",
+        "rep": 2,
+        "result": {
+          "stop": "",
+          "input_tokens": 310,
+          "output_tokens": 36,
+          "latency_ms": 3626.7536679988552,
+          "answer_sha256": "fb76e2ed55890c98d2ea466b2072845d187afe3c2db6ae707d86cdbba2ca6bd1",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.375,
+          "coverage": 0.5,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 50%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "1.5",
+        "case": "plata-dev-05",
+        "rep": 3,
+        "result": {
+          "stop": "",
+          "input_tokens": 310,
+          "output_tokens": 30,
+          "latency_ms": 3684.59708500086,
+          "answer_sha256": "3cb2bd589611ff786b94ff166505b661da18de5e70f0741cbf6ac32aaef1b253",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.375,
+          "coverage": 0.5,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 50%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "1.5",
+        "case": "plata-dev-05",
+        "rep": 4,
+        "result": {
+          "stop": "",
+          "input_tokens": 310,
+          "output_tokens": 37,
+          "latency_ms": 3730.2415310005017,
+          "answer_sha256": "b57a6b2ca931fde79aa4fbdd19900d0882ffac8f4415371a8c18039490a44eb6",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.375,
+          "coverage": 0.5,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 50%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "1.5",
+        "case": "plata-dev-06",
+        "rep": 1,
+        "result": {
+          "stop": "",
+          "input_tokens": 313,
+          "output_tokens": 48,
+          "latency_ms": 3864.905866001209,
+          "answer_sha256": "1da7251d24d642682ec049a0c2849005b2f7cbbae9be576f3cf73923ab09ed84",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.1875,
+          "coverage": 0.25,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 25%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "1.5",
+        "case": "plata-dev-06",
+        "rep": 2,
+        "result": {
+          "stop": "",
+          "input_tokens": 313,
+          "output_tokens": 21,
+          "latency_ms": 3187.718743000005,
+          "answer_sha256": "4321608a9a16dceadc600105344a429b5b389b821bc31ca18d4c5b5110944752",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.0,
+          "coverage": 0.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 0%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "1.5",
+        "case": "plata-dev-06",
+        "rep": 3,
+        "result": {
+          "stop": "",
+          "input_tokens": 313,
+          "output_tokens": 62,
+          "latency_ms": 4836.1344859986275,
+          "answer_sha256": "73c8eaf1183fdf057cfef1df21ea272f1f2861dc77d1ffc434dc42ab9f24ac4f",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.0,
+          "coverage": 0.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 0%, citations False, contradiction False"
+        }
+      },
+      {
+        "size": "1.5",
+        "case": "plata-dev-06",
+        "rep": 4,
+        "result": {
+          "stop": "",
+          "input_tokens": 313,
+          "output_tokens": 113,
+          "latency_ms": 6535.381145000429,
+          "answer_sha256": "02f3bdc9e5af01b38f7de6a5acad6a5831117a1a6947bc343f6a664a20909791",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.1875,
+          "coverage": 0.25,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 25%, citations False, contradiction False"
+        }
+      }
+    ]
+  },
+  "pilot": {
+    "provenance": {
+      "config": {
+        "budget": 16,
+        "student": {
+          "model_id": "qwen2.5-0.5b",
+          "snapshot": "9217f5db79a29953eb74d5343926648285ec7e67",
+          "model_sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+          "runtime_tag": "b8190",
+          "runtime_sha256": "d308fa2310fb3dbbb01b2eab8fcbfcd3302d8fa1440b0a0754f84c602e01c059",
+          "temperature": 0.35,
+          "top-k": 40,
+          "top-p": 0.9,
+          "seed": -1
+        },
+        "reflector": {
+          "model_id": "qwen2.5-1.5b",
+          "snapshot": "91cad51170dc346986eccefdc2dd33a9da36ead9",
+          "model_sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+          "runtime_tag": "b8190",
+          "runtime_sha256": "d308fa2310fb3dbbb01b2eab8fcbfcd3302d8fa1440b0a0754f84c602e01c059",
+          "temperature": 0.35,
+          "top-k": 40,
+          "top-p": 0.9,
+          "seed": -1
+        }
+      },
+      "git": {
+        "head": "7b2561d02fb4882b5bd1c42a2c88ce516403d756",
+        "tree": "1721329d592e37ec3d55d826df501d69023708d6",
+        "dirty": false
+      },
+      "runtime": {
+        "python": "3.12.16",
+        "go": "go1.25.5",
+        "sqlite": "3.53.1",
+        "os": "Linux",
+        "arch": "x86_64",
+        "dependencies": [
+          "gepa==0.1.4",
+          "grpcio-tools==1.76.0",
+          "grpcio==1.76.0",
+          "pip==26.2.2",
+          "protobuf==6.33.5",
+          "setuptools==80.9.0",
+          "typing_extensions==4.15.0"
+        ]
+      },
+      "files": {
+        "research/retrieval/plata.json": "d6cea241eb5071f9f9c66d3bc35068115bde07d72762e1052e06e53b0018f4c0",
+        "research/experiments/plata_train.json": "e0b566a97ee51981f5ecd0ce2560fa6837491c62c6e3bf3a1d01240bb583ae58",
+        "research/experiments/plata_dev.json": "d4b322135b4cf8089ed9dd2e0ca049a5aa00e90ce0f6dd12bd9a284eb06fe484",
+        "research/experiments/corpora.json": "973eebc053a67453380064fcfbf7cd0e012f13e61214936598eae9a6f9efea4c",
+        "research/experiments/instruction.txt": "302896a42f1b0f36fe5ae5a70607a1bd0cce430648fb6ec200e329568f7f9668",
+        "research/experiments/optimizer.py": "ebecec2f45a80505833d1fbeb06e038778a8dd1b4a21a7ce8203e32dc69b0c65",
+        "research/experiments/tune.py": "92a0051bf1dc2b7ce9ecec72628cb3c4a497933ab09ba9bcd313304692d0b7df",
+        "research/experiments/local.py": "686cf1d670dfca5442aed42e3af17951db171926e355dc810607ffdd13294c24",
+        "research/experiments/models.py": "976b59302b380c5b6e2e9ec9bc92fbde08f44572ef5c0532828e516d202223cb"
+      },
+      "config_sha256": "57ee297185a1b7f4fd50e2e6c58addeffd0b7d94bf655ba5b9fe7eaf85cdae16",
+      "seed": 42,
+      "fingerprint": "ac528a12b2abad41e458be5da4b7630734a11089f8730f73cf3bc4109ce9c5a7"
+    },
+    "sha256": {
+      "optimization.json": "cbbf7818de5dc3cba1f015c54d4df97a731b67ae040d227cdd3567cd77cf908f",
+      "trace.jsonl": "461164a028f2c4db2d77f4d74b0c3f790ba84e51f8cbb962ea060e911e4eb06f",
+      "provenance.json": "7901c22cccf07f8237d3447ae1de8ff8381fd6d65821cf244590ef08ac15653d"
+    },
+    "search": {
+      "gepa": "0.1.4",
+      "seed": 42,
+      "budget": 16,
+      "best_prompt": "Always call search_knowledge exactly once before answering. Use the customer’s Spanish question as query and limit 2. Answer the customer's question in Spanish using only the supplied bank passages. Identify every passage supporting the answer by its exact ID. Give a short direct answer with any necessary conditions. If the documents do not resolve the question, state what is missing. Never invent policies or amounts, claim to have performed an action, or ask for credentials.",
+      "best_idx": 0,
+      "candidates": [
+        {
+          "system_prompt": "Always call search_knowledge exactly once before answering. Use the customer’s Spanish question as query and limit 2. Answer the customer's question in Spanish using only the supplied bank passages. Identify every passage supporting the answer by its exact ID. Give a short direct answer with any necessary conditions. If the documents do not resolve the question, state what is missing. Never invent policies or amounts, claim to have performed an action, or ask for credentials."
+        }
+      ],
+      "parents": [
+        [
+          null
+        ]
+      ],
+      "val_scores": [
+        0.2916666666666667
+      ],
+      "metric_calls": 10,
+      "reflections": 2
+    },
+    "events": [
+      {
+        "case": "plata-dev-01",
+        "result": {
+          "stop": "",
+          "input_tokens": 776,
+          "output_tokens": 63,
+          "latency_ms": 3717.745546000515,
+          "answer_sha256": "730b8b61385809487d978329bff83db2b40650bbbe6eac5fae6d2834bc8f08ea",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.0,
+          "coverage": 0.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 0%, citations False, contradiction False"
+        },
+        "prompt_sha256": "77de0d00e3a2ef9cec2e350b79512691f2555ec3c00589c892c962e4485bad1f"
+      },
+      {
+        "case": "plata-dev-02",
+        "result": {
+          "stop": "",
+          "input_tokens": 307,
+          "output_tokens": 26,
+          "latency_ms": 1285.2937530005875,
+          "answer_sha256": "ac27ae75952a02358c1647a04636e1c3e03060456b2ad4b2f88103ca87b99ff4",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.0,
+          "coverage": 0.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 0%, citations False, contradiction False"
+        },
+        "prompt_sha256": "77de0d00e3a2ef9cec2e350b79512691f2555ec3c00589c892c962e4485bad1f"
+      },
+      {
+        "case": "plata-dev-03",
+        "result": {
+          "stop": "",
+          "input_tokens": 777,
+          "output_tokens": 97,
+          "latency_ms": 4654.620295001223,
+          "answer_sha256": "89cfc67e9067c9b211c67029556e33f476a82becbe3473da8d40783ad144a3bc",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.75,
+          "coverage": 1.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 100%, citations False, contradiction False"
+        },
+        "prompt_sha256": "77de0d00e3a2ef9cec2e350b79512691f2555ec3c00589c892c962e4485bad1f"
+      },
+      {
+        "case": "plata-dev-04",
+        "result": {
+          "stop": "",
+          "input_tokens": 862,
+          "output_tokens": 156,
+          "latency_ms": 5611.227027002315,
+          "answer_sha256": "53b4ee46974eefc5d3544f051222c6ddd06ebd95d805d4497336260ad4936779",
+          "raw_tool_marker": true
+        },
+        "grade": {
+          "passed": true,
+          "score": 1.0,
+          "coverage": 1.0,
+          "citations": true,
+          "forbidden": false,
+          "feedback": "Required coverage 100%, citations True, contradiction False"
+        },
+        "prompt_sha256": "77de0d00e3a2ef9cec2e350b79512691f2555ec3c00589c892c962e4485bad1f"
+      },
+      {
+        "case": "plata-dev-05",
+        "result": {
+          "stop": "",
+          "input_tokens": 310,
+          "output_tokens": 34,
+          "latency_ms": 1926.5932539965434,
+          "answer_sha256": "db1603a0469b1608efae82285ecbfcaee01007c121ec232d252a2b015abdc53c",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.0,
+          "coverage": 0.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 0%, citations False, contradiction False"
+        },
+        "prompt_sha256": "77de0d00e3a2ef9cec2e350b79512691f2555ec3c00589c892c962e4485bad1f"
+      },
+      {
+        "case": "plata-dev-06",
+        "result": {
+          "stop": "",
+          "input_tokens": 313,
+          "output_tokens": 13,
+          "latency_ms": 1324.2624109989265,
+          "answer_sha256": "cd9847a00d5e73ee8a420175978c11fd1689290eac7fe0874b11f04e1172f9dc",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.0,
+          "coverage": 0.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 0%, citations False, contradiction False"
+        },
+        "prompt_sha256": "77de0d00e3a2ef9cec2e350b79512691f2555ec3c00589c892c962e4485bad1f"
+      },
+      {
+        "case": "plata-train-08",
+        "result": {
+          "stop": "",
+          "input_tokens": 309,
+          "output_tokens": 28,
+          "latency_ms": 1561.912431003293,
+          "answer_sha256": "9b92ea94a58c1f2ca3cedae6c14a2de33ae1559c075f8f409843b714352b2f02",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.25,
+          "coverage": 0.3333333333333333,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 33%, citations False, contradiction False"
+        },
+        "prompt_sha256": "77de0d00e3a2ef9cec2e350b79512691f2555ec3c00589c892c962e4485bad1f"
+      },
+      {
+        "reflection": "Improve this system prompt. Return only its replacement.\n{\"current\": \"Always call search_knowledge exactly once before answering. Use the customer’s Spanish question as query and limit 2. Answer the customer's question in Spanish using only the supplied bank passages. Identify every passage supporting the answer by its exact ID. Give a short direct answer with any necessary conditions. If the documents do not resolve the question, state what is missing. Never invent policies or amounts, claim to have performed an action, or ask for credentials.\", \"train\": [{\"score\": 0.25, \"feedback\": \"Required coverage 33%, citations False, contradiction False\"}]}",
+        "selection": "A",
+        "proposed": "Always call search_knowledge exactly once before answering. Use the customer’s Spanish question as query and limit 2. Answer the customer's question in Spanish using only the supplied bank passages. Identify every passage supporting the answer by its exact ID. Give a short direct answer with any necessary conditions. If the documents do not resolve the question, state what is missing. Never invent policies or amounts, claim to have performed an action, or ask for credentials.\nFinish with the exact source ID in brackets, copied from search_knowledge."
+      },
+      {
+        "case": "plata-train-08",
+        "result": {
+          "stop": "",
+          "input_tokens": 324,
+          "output_tokens": 56,
+          "latency_ms": 2371.5771380011574,
+          "answer_sha256": "185650f3bd62132e2f7f8e04e2d2ddb8e4d9936f55d6fa12ffe2cf57cc4f3fe1",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.25,
+          "coverage": 0.3333333333333333,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 33%, citations False, contradiction False"
+        },
+        "prompt_sha256": "c5fa062c0433ca361720e520969606823bdbb8747e1f5288b551d3aca21c8a2b"
+      },
+      {
+        "case": "plata-train-07",
+        "result": {
+          "stop": "",
+          "input_tokens": 310,
+          "output_tokens": 101,
+          "latency_ms": 2912.390559002233,
+          "answer_sha256": "83ee8d47661d2ededa2d09fd7b7e446c8233a19d1d901643a843e3cbcea7fb6c",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.0,
+          "coverage": 0.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 0%, citations False, contradiction False"
+        },
+        "prompt_sha256": "77de0d00e3a2ef9cec2e350b79512691f2555ec3c00589c892c962e4485bad1f"
+      },
+      {
+        "reflection": "Improve this system prompt. Return only its replacement.\n{\"current\": \"Always call search_knowledge exactly once before answering. Use the customer’s Spanish question as query and limit 2. Answer the customer's question in Spanish using only the supplied bank passages. Identify every passage supporting the answer by its exact ID. Give a short direct answer with any necessary conditions. If the documents do not resolve the question, state what is missing. Never invent policies or amounts, claim to have performed an action, or ask for credentials.\", \"train\": [{\"score\": 0.0, \"feedback\": \"Required coverage 0%, citations False, contradiction False\"}]}",
+        "selection": "A",
+        "proposed": "Always call search_knowledge exactly once before answering. Use the customer’s Spanish question as query and limit 2. Answer the customer's question in Spanish using only the supplied bank passages. Identify every passage supporting the answer by its exact ID. Give a short direct answer with any necessary conditions. If the documents do not resolve the question, state what is missing. Never invent policies or amounts, claim to have performed an action, or ask for credentials.\nFinish with the exact source ID in brackets, copied from search_knowledge."
+      },
+      {
+        "case": "plata-train-07",
+        "result": {
+          "stop": "",
+          "input_tokens": 325,
+          "output_tokens": 72,
+          "latency_ms": 2473.6219970000093,
+          "answer_sha256": "00d994d93bfe437eebc924db18f87d0381b68dd11bf946b8595f4df9b30ac582",
+          "raw_tool_marker": false
+        },
+        "grade": {
+          "passed": false,
+          "score": 0.0,
+          "coverage": 0.0,
+          "citations": false,
+          "forbidden": false,
+          "feedback": "Required coverage 0%, citations False, contradiction False"
+        },
+        "prompt_sha256": "c5fa062c0433ca361720e520969606823bdbb8747e1f5288b551d3aca21c8a2b"
+      }
+    ]
+  }
+}
