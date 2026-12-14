@@ -33,7 +33,7 @@ def corpus(split: str, destination: Path) -> Path:
     return destination
 
 
-def score(case: dict, result: dict) -> dict:
+def original_score(case: dict, result: dict) -> dict:
     answer = result["answer"]
     refs = [rf"(?<![\w-]){re.escape(key)}(?![\w-])" for key in case["relevant"]]
     citations = all(re.search(p, answer) for p in refs)
@@ -47,6 +47,22 @@ def score(case: dict, result: dict) -> dict:
         feedback = "No usable answer: " + result["stop"]
     return dict(passed=value == 1, score=value, coverage=coverage, citations=citations,
                 forbidden=forbidden, feedback=feedback)
+
+
+def score(case, result):
+    if __package__:
+        from . import grounding
+    else:
+        import grounding
+    grade = original_score(case, result)
+    answer = result["answer"]
+    valid = grounding.check(answer, case["relevant"], result.get("searches"))
+    if not valid:
+        grade.update(passed=False, citations=False, score=0.0)
+        if not result.get("stop"):
+            grade["feedback"] = ("Raw tool payload" if grounding.raw(answer)
+                                 else "Search once and cite exact retrieved IDs in brackets")
+    return grade
 
 
 def candidate(initial, selection):
@@ -63,7 +79,7 @@ def pilot(out: Path, budget=16, seed=42):
     initial = (HERE / "instruction.txt").read_text(encoding="utf-8").strip()
     cfg = {"budget": budget, "student": models.metadata("0.5"), "reflector": models.metadata("1.5")}
     files = [PLATA] + [HERE / name for name in ("plata_train.json", "plata_dev.json", "corpora.json",
-                                               "instruction.txt", "optimizer.py", "tune.py", "local.py", "models.py")]
+                                               "instruction.txt", "optimizer.py", "grounding.py", "tune.py", "local.py", "models.py")]
     manifest = freeze(ROOT, files, cfg, seed)
     if out.resolve().is_relative_to(ROOT) or budget > 100:
         raise ValueError("Use an external output directory and at most 100 evaluations")

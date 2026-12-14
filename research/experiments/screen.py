@@ -42,8 +42,13 @@ def audit(path):
     import tune
     rows = [json.loads(line) for line in (path / "trace.jsonl").read_text().splitlines()]
     cases = {c["id"]: c for c in tune.read("plata_dev.json")}
+    formats = {"searches" in row["result"] for row in rows}
+    if len(formats) != 1:
+        raise ValueError("Empty or mixed evidence formats")
+    grounded = formats.pop()
+    scorer = tune.score if grounded else tune.original_score
     for row in rows:
-        if row["grade"] != tune.score(cases[row["case"]], row["result"]):
+        if row["grade"] != scorer(cases[row["case"]], row["result"]):
             raise ValueError("Cannot reproduce grade")
     report = compare.summarize(rows)
     saved = json.loads((path / "report.json").read_text())
@@ -54,7 +59,7 @@ def audit(path):
     for size, stats in report["models"].items():
         group = [r for r in rows if r["size"] == size]
         results[size] = dict(
-            reliability_screen=screen(stats["task_pass_counts"], reference),
+            reliability_screen=grounded and screen(stats["task_pass_counts"], reference),
             cost_per_success_micro_usd=economics((r["grade"]["passed"], None, None) for r in group),
             complete_citations=sum(r["grade"]["citations"] for r in group),
             raw_tool_output_in_passes=sum(r["grade"]["passed"] and leaked(r["result"]["answer"]) for r in group),

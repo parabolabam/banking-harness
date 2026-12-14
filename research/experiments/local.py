@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 import grpc
 
 from bridge import _channel, _clients
+from grounding import observe
 
 
 def _loopback(endpoint):
@@ -31,7 +32,7 @@ def agent(root: Path, endpoint: str, model: str, corpus: Path, prompt: str):
     """Each call to ask starts a fresh gRPC conversation. No inherited model credentials."""
     _loopback(endpoint)
     root = root.resolve()
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory() as tmp, observe(*_loopback(endpoint)) as (relay, history):
         request, stub, _ = _clients(root, tmp)
         binary = Path(tmp) / "harness-server"
         build = {k: os.environ[k] for k in ("PATH", "HOME", "GOCACHE", "GOPATH", "GOMODCACHE")
@@ -41,7 +42,7 @@ def agent(root: Path, endpoint: str, model: str, corpus: Path, prompt: str):
                        env={**build, "GOPROXY": "off", "GOTOOLCHAIN": "local"})
         env = {
             "HARNESS_LISTEN": "127.0.0.1:0",
-            "HARNESS_ENDPOINT": endpoint,
+            "HARNESS_ENDPOINT": relay,
             "HARNESS_MODEL": model,
             "HARNESS_INSTRUCTIONS": prompt,
             "HARNESS_KNOWLEDGE_FILE": str(corpus.resolve()),
@@ -55,6 +56,7 @@ def agent(root: Path, endpoint: str, model: str, corpus: Path, prompt: str):
             client = stub(channel)
 
             def ask(query: str) -> dict:
+                history.clear()
                 start = time.perf_counter()
                 answer, reason, usage = "", "", None
                 try:
@@ -69,7 +71,7 @@ def agent(root: Path, endpoint: str, model: str, corpus: Path, prompt: str):
                         reason = "unexpected_outcome"
                 except grpc.RpcError as err:
                     reason = "rpc_" + err.code().name.lower()
-                return {"answer": answer, "stop": reason,
+                return {"answer": answer, "stop": reason, "searches": list(history),
                         "input_tokens": usage.input_tokens if usage else None,
                         "output_tokens": usage.output_tokens if usage else None,
                         "latency_ms": (time.perf_counter() - start) * 1000}

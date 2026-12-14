@@ -14,7 +14,7 @@ class TuneTests(unittest.TestCase):
 
     def test_exact_citations_and_partial_credit(self):
         def check(text):
-            return tune.score(self.case, {"answer": text, "stop": ""})
+            return tune.score(self.case, {"answer": text, "stop": "", "searches": [["limite-mensual"]]})
         self.assertTrue(check("Límite mensual [limite-mensual].")["passed"])
         self.assertFalse(check("Límite mensual [limite-mensual-bis]")["citations"])
         self.assertFalse(check("Límite mensual [limite-mensual] [invented-xyz]")["passed"])
