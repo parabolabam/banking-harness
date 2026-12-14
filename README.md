@@ -105,3 +105,11 @@ docker run --rm -p 127.0.0.1:50051:50051 \
 With a snapshot mounted, omitting the mode selects `hybrid`. Both `dense` and `hybrid` require `HARNESS_EMBEDDING_MODEL` and `HARNESS_EMBEDDING_ENDPOINT` (full HTTPS embeddings URL). Pass `HARNESS_EMBEDDING_KEY` separately if required. These modes send passages at startup and queries at search time to that endpoint. Budget for embedding charges separately from generation.
 
 The model can call `search_knowledge` with a query and optional limit of 1–10 (default 5). It can search again or skip retrieval. Treat retrieved content as untrusted data. Review the [local comparison and failure cases](research/retrieval/README.md) to experiment without a provider account.
+
+## Trace an execution locally
+
+Follow the [Langfuse Compose setup and ingestion test](deploy/langfuse/README.md). Tracing is off by default. Supply `LANGFUSE_BASE_URL`, `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` together with the agent settings. Use a dedicated development project. Keep project credentials separate from inference credentials.
+
+Each turn has an execution span, even when an external tool pauses it across RPCs. The session ID is the opaque conversation ID. Treat it as confidential. Use static, non-sensitive tool and model names. Spans omit messages, instructions, arguments, results and customer context. Each generation reports available token counts and an estimated USD total when both prices are configured. Missing usage or prices leave cost unspecified. Embedding costs are excluded.
+
+The exporter buffers up to 512 spans and sends batches of up to 64 with a two-second timeout. It drops overflow and failed batches. Shutdown allows three seconds to flush completed spans. Pending tools expire lazily on later requests. Traces can be incomplete and should never serve as a financial ledger.

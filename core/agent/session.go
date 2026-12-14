@@ -13,6 +13,7 @@ import (
 	"time"
 
 	v1 "github.com/parabolabam/banking-harness/core/api/v1"
+	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -20,6 +21,7 @@ import (
 type Prices struct{ Input, Output float64 } // USD per million tokens
 
 type Config struct {
+	Tracer                                   trace.Tracer // Optional metadata-only execution traces.
 	ResolveContext                           Resolver
 	Provider                                 Provider
 	MaxSessions, MaxIterations, MaxToolCalls int
@@ -45,6 +47,7 @@ type session struct {
 }
 
 type turn struct {
+	spans      executionTrace
 	snapshot   Execution
 	id         string
 	deadline   time.Time
@@ -112,11 +115,21 @@ func (s *Server) acquire(req *v1.StepRequest) (*session, error) {
 		return nil, status.Error(codes.InvalidArgument, "message or tool result required")
 	}
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	var expired []executionTrace
+	defer func() {
+		s.mu.Unlock()
+		for _, spans := range expired {
+			spans.finish("deadline")
+		}
+	}()
 	now := s.cfg.Now()
 	for id, c := range s.sessions {
 		if c.busy || (c.turn != nil && now.Before(c.turn.deadline)) {
 			continue // A pending tool call is active until its execution deadline.
+		}
+		if c.turn != nil && c.turn.spans.root != nil {
+			expired = append(expired, c.turn.spans)
+			c.turn.spans = executionTrace{}
 		}
 		if now.Sub(c.lastUse) >= s.cfg.IdleTimeout {
 			delete(s.sessions, id)

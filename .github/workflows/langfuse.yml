@@ -1,0 +1,37 @@
+name: Langfuse
+on:
+  pull_request:
+    paths:
+      - 'deploy/langfuse/**'
+      - 'core/cmd/harness/*go'
+      - 'core/agent/trace*.go'
+      - '.github/workflows/langfuse.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ingestion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
+      - name: Check a synthetic gRPC turn in a fresh Langfuse project
+        working-directory: deploy/langfuse
+        run: |
+          sh init.sh
+          docker compose config --quiet
+          docker compose up -d
+          curl -fsS --retry 60 --retry-all-errors --retry-delay 4 --max-time 5 http://127.0.0.1:3000/api/public/health
+          export LANGFUSE_PUBLIC_KEY="$(sed -n 's/^LF_PROJECT_PUBLIC_KEY=//p' .env)"
+          export LANGFUSE_SECRET_KEY="$(sed -n 's/^LF_PROJECT_SECRET_KEY=//p' .env)"
+          cd ../../core
+          VERIFY_LANGFUSE=1 go test -count=1 -run '^TestLangfuseCompose$' ./cmd/harness
+      - if: always()
+        working-directory: deploy/langfuse
+        run: docker compose ps --all
