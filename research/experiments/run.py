@@ -1,0 +1,191 @@
+"""Reproducible, zero-spend development runs on a single POSIX host."""
+
+import argparse
+from contextlib import nullcontext
+from datetime import datetime, timezone
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import tempfile
+
+from bank import exercise
+from bridge import offline
+from ledger import Ledger
+from provenance import freeze, trial_seed
+from scoring import report
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+DATA = HERE.parent / "retrieval"
+SUITES = {"bank": HERE / "synthetic.json", "retrieval": DATA / "queries.json"}
+LIMITS = {"total": 0, "trial": 0, "concurrency": 1,
+          "roles": dict.fromkeys(["agent", "simulator", "judges", "optimizer"], 0)}
+ARTIFACTS = ("manifest.json", "trials.jsonl", "report.json")
+
+
+def encode(value):
+    return (json.dumps(value, sort_keys=True, allow_nan=False, ensure_ascii=False) + "\n").encode()
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def cases(suite):
+    rows = json.loads(SUITES[suite].read_bytes())
+    if suite == "retrieval":
+        for row in rows:
+            row["id"] = digest(row["query"].encode())[:16]
+    if not rows or len(set(r["id"] for r in rows)) != len(rows):
+        raise ValueError("empty suite or duplicate case")
+    return rows
+
+
+def build_plan(suite, seed):
+    if suite not in SUITES or type(seed) is not int or not 0 <= seed < 2**63:
+        raise ValueError("expected a local suite and a nonnegative 63-bit seed")
+    files = [SUITES[suite], HERE / "requirements.txt", HERE / "Dockerfile",
+             ROOT / "core/go.mod", ROOT / "core/go.sum", ROOT / "protocols/harness/v1/agent.proto"]
+    if suite == "retrieval":
+        files += [DATA / "plata.json", DATA / "evaluate.py"]
+    config = {"schema": 1, "suite": suite, "repetitions": 4, "limits": LIMITS,
+              "purpose": "offline control", "model": "scripted",
+              "metric": "BM25 Hit@1" if suite == "retrieval" else "all simulator assertions"}
+    snapshot = freeze(ROOT, files, config, seed)
+    # Same randomization across matched candidates, even when the code SHA changes.
+    ids = [case["id"] for case in cases(suite)]
+    schedule = [{"scenario": name, "repetition": n, "seed": trial_seed(f"{suite}/{seed}", name, n)}
+                for n in range(1, 5) for name in ids]
+    return dict(snapshot, seed=seed, config=config, schedule=schedule)
+
+
+def write(path, data):
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
+        tmp.write(data)
+        tmp.flush()
+        os.fsync(tmp.fileno())
+    os.replace(tmp.name, path)
+
+
+def summarize(plan, rows, budget):
+    scheduled = plan["schedule"]
+    if len(rows) > len(scheduled) or any(
+        any(row[k] != v for k, v in spec.items()) for spec, row in zip(scheduled, rows)
+    ):
+        raise ValueError("trial order or seed mismatch")
+    summary = report(rows, [r["scenario"] for r in scheduled if r["repetition"] == 1])
+    summary["data_valid"] = summary["promotion_eligible"] and not budget["pending"]
+    summary["promotion_eligible"] = False  # Neither control measures model performance.
+    summary["budget"] = budget
+    summary["metric"] = plan["config"]["metric"]
+    summary["fingerprint"] = plan["fingerprint"]
+    stable = [{k: v for k, v in row.items() if k != "latency_ms"} for row in rows]
+    summary["outcome_sha256"] = digest(encode(stable))
+    return summary
+
+
+def execute(plan, out, limit=None):
+    if out.resolve().is_relative_to(ROOT):
+        raise ValueError("choose an output directory outside the checkout")
+    out.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with (out / ".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return _execute(plan, out, limit)
+
+
+def _execute(plan, out, limit):
+    suite, seed = plan["config"]["suite"], plan["seed"]
+    if limit is not None and limit < 1:
+        raise ValueError("limit must be positive")
+    manifest, database = out / "manifest.json", out / "ledger.sqlite"
+    sealed = (out / "SHA256SUMS").exists()
+    if manifest.exists():
+        if json.loads(manifest.read_bytes())["plan"] != plan or not database.exists():
+            raise ValueError("run changed or checkpoint missing, use a fresh directory")
+        if sealed:
+            sealed_report = verify(out)
+    elif any(f.name != ".lock" for f in out.iterdir()):
+        raise ValueError("use a dedicated empty run directory")
+    db = Ledger(database, plan["fingerprint"], LIMITS)
+    if not manifest.exists():
+        write(manifest, encode({"created_utc": datetime.now(timezone.utc).isoformat(), "plan": plan}))
+    if sealed and db.summary() != sealed_report["budget"]:
+        raise ValueError("checkpoint disagrees with sealed budget")
+    for token, pending in db.pending().items():
+        if pending["amount"] != 0:
+            raise ValueError("cannot automatically settle a paid reservation")
+        db.reconcile(token, 0, "recovered interrupted offline trial")
+    completed = db.results()
+    schedule = plan["schedule"]
+    ids = [f"{s['scenario']}/{s['repetition']}" for s in schedule]
+    if set(completed) != set(ids[:len(completed)]):
+        raise ValueError("noncontiguous ledger")
+    if sealed:
+        stored = b"".join(encode(completed[key]) for key in ids[:len(completed)])
+        if stored != (out / "trials.jsonl").read_bytes():
+            raise ValueError("checkpoint disagrees with sealed trials")
+    todo = list(zip(ids, schedule))[len(completed):][:limit]
+    by_id = {case["id"]: case for case in cases(suite)}
+    if todo:
+        (out / "SHA256SUMS").unlink(missing_ok=True)
+        runner = offline(ROOT, list(by_id.values())) if suite == "retrieval" else nullcontext(exercise)
+        with runner as run:
+            for key, spec in todo:
+                token = db.reserve(key, "agent" if suite == "retrieval" else "simulator", 0)
+                result = run(by_id[spec["scenario"]], spec["seed"])
+                db.finish(token, result["cost"], {**result, **spec})
+    if build_plan(suite, seed) != plan:
+        raise ValueError("inputs changed during execution, discard run")
+    completed = db.results()
+    rows = [completed[key] for key in ids[:len(completed)]]
+    summary = summarize(plan, rows, db.summary())
+    write(out / "trials.jsonl", b"".join(map(encode, rows)))
+    write(out / "report.json", encode(summary))
+    write(out / "SHA256SUMS", checksums(out))
+    return summary
+
+
+def checksums(out):
+    return "".join(f"{digest((out / name).read_bytes())}  {name}\n" for name in ARTIFACTS).encode()
+
+
+def verify(out):
+    if checksums(out) != (out / "SHA256SUMS").read_bytes():
+        raise ValueError("artifact checksum mismatch")
+    plan = json.loads((out / "manifest.json").read_bytes())["plan"]
+    rows = [json.loads(line) for line in (out / "trials.jsonl").read_bytes().splitlines()]
+    saved = json.loads((out / "report.json").read_bytes())
+    if summarize(plan, rows, saved["budget"]) != saved:
+        raise ValueError("report does not match recorded trials")
+    return saved
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("suite", choices=[*SUITES, "verify"])
+    parser.add_argument("--out", type=Path)
+    parser.add_argument("--seed", type=int, default=1729)
+    parser.add_argument("--limit", type=int, help="pause after this many new trials")
+    parser.add_argument("--plan", action="store_true", help="preflight without running")
+    args = parser.parse_args()
+    if args.suite == "verify":
+        if not args.out or args.limit or args.plan:
+            parser.error("verify requires --out only")
+        result = verify(args.out)
+    else:
+        plan = build_plan(args.suite, args.seed)
+        if args.plan:
+            print(json.dumps(plan, indent=2))
+            return
+        if not args.out:
+            parser.error("provide --out or --plan")
+        result = execute(plan, args.out, args.limit)
+    print(json.dumps(result, indent=2))
+    if not result["data_valid"] and not (args.limit and not result["complete"]):
+        raise SystemExit(2)
+
+
+if __name__ == "__main__":
+    main()
