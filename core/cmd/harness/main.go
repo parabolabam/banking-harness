@@ -17,7 +17,11 @@ import (
 func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
-	listener, err := net.Listen("tcp", ":50051")
+	address := os.Getenv("HARNESS_LISTEN")
+	if address == "" {
+		address = ":50051"
+	}
+	listener, err := net.Listen("tcp", address)
 	if err != nil {
 		log.Fatal(err)
 	}
