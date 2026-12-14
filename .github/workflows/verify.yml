@@ -1,0 +1,24 @@
+name: Verify
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
+      - name: Check Go service and probe
+        working-directory: core
+        run: |
+          test -z "$(gofmt -l .)"
+          go test -race -mod=readonly ./...
+          go vet ./...
+      - name: Check Docker startup and health
+        run: VERIFY_HOST_PORT=1 make verify
