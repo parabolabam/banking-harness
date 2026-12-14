@@ -1,10 +1,10 @@
 # Banking Harness design
 
-This is the target architecture. Phase 1 implements a single-instance Step service and explicit item replay. Tool plugins, retrieval and research services are future work. [ADR 0001](decisions/0001-component-boundaries.md) records the planned separation of repositories.
+This is the target architecture. Phase 2 implements a single-instance Step service, explicit item replay, in-process handlers and external read-only tools. Retrieval and research services are future work. [ADR 0001](decisions/0001-component-boundaries.md) records the planned separation of repositories.
 
 ## Execution
 
-A bank builds an image with its in-process tools and configuration. A gRPC caller can also supply tool schemas, execute requested actions externally and return the corresponding results. Correlate every result with its original call and isolate each conversation. The Go harness owns history. Each execution has immutable bank-defined context and one configured model. Inject typed memory dependencies into components. Adopters define memory operations, persistence, retention and access policy.
+A bank builds an image with its in-process tools and configuration. Trusted startup code registers the schemas. A gRPC caller can execute registered external reads and return the corresponding results. Correlate every result with its original call and isolate each conversation. The Go harness owns history. Each execution has immutable bank-defined context and one configured model. Inject typed memory dependencies into components. Adopters define memory operations, persistence, retention and access policy.
 
 Resolve instructions from a local or remote prompt provider and retain the resolved version for tracing. Send explicit input items to a Responses-compatible endpoint with storage disabled. Preserve required reasoning items, tool calls and results across iterations. Avoid provider conversation IDs. Validate arguments against registered schemas, invoke tools and append results until the model answers or a limit ends the execution.
 

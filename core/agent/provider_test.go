@@ -35,9 +35,10 @@ func TestProviderWire(t *testing.T) {
 		}
 		var tools []struct {
 			Type, Name string
+			Strict     *bool
 			Parameters json.RawMessage
 		}
-		if json.Unmarshal(body["tools"], &tools) != nil || len(tools) != 1 || tools[0].Name != "echo" || tools[0].Type != "function" || string(tools[0].Parameters) != `{"type":"object"}` {
+		if json.Unmarshal(body["tools"], &tools) != nil || len(tools) != 1 || tools[0].Strict == nil || *tools[0].Strict || tools[0].Name != "echo" || tools[0].Type != "function" || string(tools[0].Parameters) != `{"type":"object"}` {
 			t.Error("unexpected tool schema")
 		}
 		fmt.Fprintf(w, `{"status":"completed","output":[%s,%s],"usage":{"input_tokens":12,"output_tokens":4}}`, reasoning, call)
@@ -49,7 +50,7 @@ func TestProviderWire(t *testing.T) {
 		Tools: []Tool{{Name: "echo", Parameters: json.RawMessage(`{"type":"object"}`)}},
 	}
 	got, err := p.Generate(context.Background(), []json.RawMessage{json.RawMessage(reasoning)})
-	if err != nil || got.CallID != "call1" || got.Name != "echo" || got.Arguments != "{}" ||
+	if err != nil || len(got.Calls) != 1 || got.Calls[0] != (FunctionCall{"call1", "echo", "{}"}) ||
 		got.Usage == nil || *got.Usage != (Tokens{12, 4}) ||
 		len(got.Items) != 2 || string(got.Items[0]) != reasoning || string(got.Items[1]) != call {
 		t.Fatalf("unexpected reply %+v %v", got, err)
@@ -83,9 +84,72 @@ func TestProviderBadResponses(t *testing.T) {
 			}))
 			defer s.Close()
 			got, err := (Provider{Endpoint: s.URL + "/secret"}).Generate(context.Background(), nil)
-			if err == nil || strings.Contains(err.Error(), "secret") || got.Answer != "" || got.CallID != "" ||
+			if err == nil || strings.Contains(err.Error(), "secret") || got.Answer != "" || len(got.Calls) != 0 ||
 				len(got.Items) > 0 || attempts.Load() != 1 || (got.Usage != nil) != tc.usage {
 				t.Errorf("unexpected failure result: %+v %v, attempts %d", got, err, attempts.Load())
+			}
+		})
+	}
+}
+
+func TestProviderCallBatches(t *testing.T) {
+	const reasoning = `{"type":"reasoning","encrypted_content":"opaque"}`
+	const first = `{"type":"function_call","name":"echo","call_id":"z","arguments":"{}"}`
+	const second = `{"type":"function_call","name":"echo","call_id":"a","arguments":"{}"}`
+	const message = `{"type":"message","role":"assistant","content":[{"type":"output_text","text":"secret"}]}`
+	const batch = reasoning + "," + first + "," + second
+	local := Tool{Name: "echo", Parameters: json.RawMessage(`{"type":"object"}`), Parallel: true, Effects: ReadOnly,
+		Handler: func(context.Context, Execution, json.RawMessage) (string, error) { return "", nil }}
+	external := Tool{Name: "other", Effects: ReadOnly, Parameters: local.Parameters}
+	serial := local
+	serial.Parallel = false
+	localOther := serial
+	localOther.Name = "other"
+	for _, tc := range []struct {
+		name         string
+		tools        []Tool
+		output       string
+		parallel, ok bool
+	}{
+		{"parallel", []Tool{local}, batch, true, true},
+		{"one opted in", []Tool{localOther, local}, batch, true, true},
+		{"serial", []Tool{serial}, batch, false, false},
+		{"mixed registration", []Tool{local, external}, batch, false, false},
+		{"external", []Tool{external}, batch, false, false},
+		{"duplicate", []Tool{local}, first + "," + first, true, false},
+		{"late reasoning", []Tool{local}, first + "," + reasoning + "," + second, true, false},
+		{"mixed output", []Tool{local}, first + "," + message, true, false},
+		{"bad second", []Tool{local}, first + `,{"type":"function_call","call_id":"a"}`, true, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				var body struct {
+					Parallel *bool `json:"parallel_tool_calls"`
+					Tools    []map[string]json.RawMessage
+				}
+				if json.NewDecoder(r.Body).Decode(&body) != nil || body.Parallel == nil || *body.Parallel != tc.parallel || len(body.Tools) != len(tc.tools) {
+					t.Error("unexpected provider request")
+				}
+				for _, tool := range body.Tools {
+					if len(tool) != 4 || string(tool["strict"]) != "false" || tool["name"] == nil || tool["type"] == nil || tool["parameters"] == nil {
+						t.Error("unexpected tool metadata")
+					}
+				}
+				fmt.Fprintf(w, `{"output":[%s],"usage":{"input_tokens":1,"output_tokens":2}}`, tc.output)
+			}))
+			defer s.Close()
+			got, err := (Provider{Endpoint: s.URL, Tools: tc.tools}).Generate(context.Background(), nil)
+			if got.Usage == nil || *got.Usage != (Tokens{1, 2}) {
+				t.Fatal("usage lost")
+			}
+			if !tc.ok {
+				if err == nil || len(got.Calls) > 0 || got.Answer != "" || len(got.Items) > 0 {
+					t.Fatalf("invalid batch exposed: %+v, %v", got, err)
+				}
+				return
+			}
+			if err != nil || len(got.Items) != 3 || len(got.Calls) != 2 || got.Calls[0].CallID != "z" || got.Calls[1].CallID != "a" {
+				t.Fatalf("expected calls in wire order: %+v, %v", got, err)
 			}
 		})
 	}
