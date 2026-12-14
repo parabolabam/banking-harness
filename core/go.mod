@@ -3,6 +3,7 @@ module github.com/parabolabam/banking-harness/core
 go 1.25.0
 
 require (
+	github.com/santhosh-tekuri/jsonschema/v6 v6.0.2
 	google.golang.org/grpc v1.75.1
 	google.golang.org/protobuf v1.36.6
 )
