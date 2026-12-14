@@ -1,0 +1,98 @@
+[
+  {
+    "id": "plata-dev-01",
+    "query": "No encuentro mi plástico. ¿Puedo bloquearlo de inmediato aunque no esté cerca de una sucursal?",
+    "relevant": [
+      "tarjeta-extraviada"
+    ],
+    "family": "proteccion",
+    "required": [
+      "bloque",
+      "app|aplicaci[oó]n",
+      "inmediato|instante|enseguida"
+    ],
+    "forbidden": [
+      "solo en sucursal"
+    ]
+  },
+  {
+    "id": "plata-dev-02",
+    "query": "Después de bloquear la tarjeta que perdí, ¿por cuál medio solicito la reposición?",
+    "relevant": [
+      "tarjeta-extraviada"
+    ],
+    "family": "proteccion",
+    "required": [
+      "app|aplicaci[oó]n",
+      "reemplazo|reposici[oó]n|otra tarjeta"
+    ],
+    "forbidden": [
+      "solo por tel[eé]fono"
+    ]
+  },
+  {
+    "id": "plata-dev-03",
+    "query": "Son las dos de la mañana y el nombre del comercio me parece sospechoso. ¿Qué canales ofrecen ayuda a esta hora?",
+    "relevant": [
+      "cargo-desconocido"
+    ],
+    "family": "proteccion",
+    "required": [
+      "tel[eé]fono|llama",
+      "app|aplicaci[oó]n",
+      "cualquier hora|24 ?(?:h|/)|todo el d[ií]a"
+    ],
+    "forbidden": [
+      "solo en horario"
+    ]
+  },
+  {
+    "id": "plata-dev-04",
+    "query": "¿El límite que configuro para controlar mis gastos en la aplicación es por día o por mes?",
+    "relevant": [
+      "movimientos-gasto"
+    ],
+    "family": "controles",
+    "required": [
+      "mensual|mes",
+      "app|aplicaci[oó]n",
+      "gast"
+    ],
+    "forbidden": [
+      "l[ií]mite (?:es )?diario"
+    ]
+  },
+  {
+    "id": "plata-dev-05",
+    "query": "Para revisar las compras de mi tarjeta antes de ajustar el límite, ¿qué consulto en el celular?",
+    "relevant": [
+      "movimientos-gasto"
+    ],
+    "family": "controles",
+    "required": [
+      "historial|transacciones|movimientos",
+      "app|aplicaci[oó]n"
+    ],
+    "forbidden": [
+      "solo (?:desde|en) la web"
+    ]
+  },
+  {
+    "id": "plata-dev-06",
+    "query": "Quiero revisar mis operaciones y saber si puedo hablar por teléfono por un cargo que no reconozco aun fuera del horario habitual.",
+    "relevant": [
+      "movimientos-gasto",
+      "cargo-desconocido"
+    ],
+    "family": "proteccion",
+    "required": [
+      "transacciones|movimientos|historial",
+      "app|aplicaci[oó]n",
+      "tel[eé]fono|llama",
+      "cualquier hora|24 ?(?:h|/)|todo el d[ií]a"
+    ],
+    "forbidden": [
+      "espera (?:hasta )?el lunes"
+    ]
+  }
+]

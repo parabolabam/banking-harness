@@ -1,0 +1,98 @@
+[
+  {
+    "id": "nu-gate-01",
+    "family": "nu-ahorro",
+    "query": "Quiero pasar dinero de la Cajita de vacaciones a la de emergencias. ¿Por dónde tiene que pasar primero?",
+    "relevant": [
+      "nu-cajitas-mover"
+    ],
+    "required": [
+      "saldo principal",
+      "Cajita"
+    ],
+    "forbidden": [
+      "puedes (?:pasarlo|transferirlo) directamente"
+    ]
+  },
+  {
+    "id": "nu-gate-02",
+    "family": "nu-ahorro",
+    "query": "¿Qué saldo necesito para borrar una Cajita y qué ícono abre esa opción?",
+    "relevant": [
+      "nu-cajitas-borrar"
+    ],
+    "required": [
+      "cero|sin saldo|0",
+      "l[aá]piz"
+    ],
+    "forbidden": [
+      "con cualquier saldo"
+    ]
+  },
+  {
+    "id": "nu-gate-03",
+    "family": "nu-ahorro",
+    "query": "Ya confirmé un Ahorro Congelado. ¿Puedo acortar el plazo para disponer del dinero antes?",
+    "relevant": [
+      "nu-ahorro-plazo"
+    ],
+    "required": [
+      "no (?:se puede|puedes|es posible)",
+      "plazo",
+      "vencimiento|termine|finalice"
+    ],
+    "forbidden": [
+      "s[ií], puedes acortar"
+    ]
+  },
+  {
+    "id": "nu-gate-04",
+    "family": "nu-pago",
+    "query": "Programé el pago de mi crédito Nu. ¿Dónde dejo los fondos antes del cobro si los tengo en una Cajita?",
+    "relevant": [
+      "nu-pago-automatico"
+    ],
+    "required": [
+      "saldo principal",
+      "fuera|retira|saca|mueve|pasa",
+      "Cajita"
+    ],
+    "forbidden": [
+      "se cobra de la Cajita"
+    ]
+  },
+  {
+    "id": "nu-gate-05",
+    "family": "nu-virtual",
+    "query": "¿Qué versión de la virtual Nu sirve para pagos mensuales y cuál dura solo un día?",
+    "relevant": [
+      "nu-virtual-tipos"
+    ],
+    "required": [
+      "multiusos",
+      "suscripci|recurrente|mensual",
+      "temporal",
+      "d[ií]a|24 horas"
+    ],
+    "forbidden": [
+      "temporal para suscripciones"
+    ]
+  },
+  {
+    "id": "nu-gate-06",
+    "family": "nu-reposicion",
+    "query": "Se quebró mi tarjeta física Nu. ¿Cómo pido otra y con qué compro por internet mientras llega?",
+    "relevant": [
+      "nu-reposicion"
+    ],
+    "required": [
+      "bloqu",
+      "chat",
+      "virtual",
+      "en l[ií]nea|internet"
+    ],
+    "forbidden": [
+      "virtual queda bloqueada"
+    ]
+  }
+]

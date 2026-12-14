@@ -1,0 +1,58 @@
+[
+  {
+    "id": "nu-cajitas-mover",
+    "title": "Movimiento entre Cajitas",
+    "text": "El dinero pasa primero de la Cajita de origen al saldo principal de Cuenta Nu. Desde ese saldo se agrega a la otra Cajita. No hay traslado directo.",
+    "url": "https://blog.nu.com.mx/productos-nu/cuenta-nu/cajitas-nu-preguntas-respuestas/",
+    "retrieved": "2026-12-14"
+  },
+  {
+    "id": "nu-cajitas-borrar",
+    "title": "Eliminar una Cajita",
+    "text": "Deja la Cajita con saldo en cero. En Dinero en tus Cajitas, abre la que quieres borrar, toca el lápiz y selecciona Eliminar si la opción ya está disponible.",
+    "url": "https://blog.nu.com.mx/productos-nu/cuenta-nu/cajitas-nu-preguntas-respuestas/",
+    "retrieved": "2026-12-14"
+  },
+  {
+    "id": "nu-ahorro-plazo",
+    "title": "Plazo del Ahorro Congelado",
+    "text": "Una vez confirmado el Ahorro Congelado no se puede cambiar el plazo. Para retirar los fondos hay que esperar al vencimiento.",
+    "url": "https://blog.nu.com.mx/productos-nu/cuenta-nu/cajitas-nu-preguntas-respuestas/",
+    "retrieved": "2026-12-14"
+  },
+  {
+    "id": "nu-ahorro-aviso",
+    "title": "Aviso de descongelación",
+    "text": "El día de vencimiento se libera el ahorro automáticamente, sin una hora fija. Nu envía una notificación y un correo electrónico.",
+    "url": "https://blog.nu.com.mx/productos-nu/cuenta-nu/cajitas-nu-preguntas-respuestas/",
+    "retrieved": "2026-12-14"
+  },
+  {
+    "id": "nu-pago-automatico",
+    "title": "Pago automático de la tarjeta de crédito",
+    "text": "El cobro automático usa el saldo principal de la Cuenta Nu de débito. Antes de la fecha seleccionada, el dinero debe estar disponible fuera de las Cajitas.",
+    "url": "https://blog.nu.com.mx/nubank/organizar-finanzas-en-app-nu/",
+    "retrieved": "2026-12-14"
+  },
+  {
+    "id": "nu-virtual-tipos",
+    "title": "Tarjetas virtuales para compras en línea",
+    "text": "La virtual multiusos sirve para suscripciones y cargos recurrentes. La virtual temporal se usa durante un solo día. Ambas se crean desde la app.",
+    "url": "https://blog.nu.com.mx/nubank/organizar-finanzas-en-app-nu/",
+    "retrieved": "2026-12-14"
+  },
+  {
+    "id": "nu-reposicion",
+    "title": "Reposición del plástico dañado",
+    "text": "Si la tarjeta física se dañó, bloquéala en Mis Tarjetas y solicita el reemplazo por el chat de la app. La virtual sigue disponible para compras en línea durante la espera.",
+    "url": "https://blog.nu.com.mx/ayuda-nu/",
+    "retrieved": "2026-12-14"
+  },
+  {
+    "id": "nu-comercio",
+    "title": "Compra digital en un sitio sospechoso",
+    "text": "Si pagaste en un sitio posiblemente fraudulento con la tarjeta virtual, Nu recomienda desactivarla. Puedes generar otra en la app y reportar la compra desde el historial.",
+    "url": "https://blog.nu.com.mx/ayuda-nu/",
+    "retrieved": "2026-12-14"
+  }
+]
