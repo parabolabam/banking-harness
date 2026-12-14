@@ -92,7 +92,7 @@ def compare(out: Path, prompt: Path | None = None):
               "split": "plata_dev", "retrieval": "bm25", "bootstrap_draws": DRAWS,
               "prompt_sha256": hashlib.sha256(text.encode()).hexdigest()}
     files = [tune.PLATA] + [tune.HERE / f for f in (
-        "compare.py", "tune.py", "models.py", "local.py", "bridge.py", "plata_dev.json", "corpora.json")]
+        "compare.py", "grounding.py", "tune.py", "models.py", "local.py", "bridge.py", "plata_dev.json", "corpora.json")]
     manifest = freeze(tune.ROOT, files, config, BOOTSTRAP_SEED)
     out.mkdir(mode=0o700, parents=True)
     corpus = tune.corpus("pilot", out / "pilot.json")

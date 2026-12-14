@@ -14,7 +14,7 @@ import local
 
 
 @contextmanager
-def fixture(status=200):
+def fixture(status=200, search=False):
     seen = []
 
     class Handler(BaseHTTPRequestHandler):
@@ -26,6 +26,9 @@ def fixture(status=200):
             payload = {"output": [{"type": "message", "role": "assistant",
                                    "content": [{"type": "output_text", "text": "hello"}]}],
                        "usage": {"input_tokens": 23, "output_tokens": 4}, "status": "completed"}
+            if search and len(seen[-1][2]["input"]) == 1:
+                payload["output"] = [dict(type="function_call", name="search_knowledge",
+                                          call_id="a", arguments='{"query":"CLABE","limit":1}')]
             self.send_response(status)
             self.send_header("Location", "/other")
             self.end_headers()
@@ -77,3 +80,13 @@ class LocalTests(unittest.TestCase):
                     self.assertEqual(body["input"], [{"role": "user", "content": query}])
                     self.assertEqual(body["tools"][0]["name"], "search_knowledge")
                     self.assertEqual(body["max_output_tokens"], 128)
+
+    def test_search_evidence(self):
+        root = Path(bridge.__file__).resolve().parents[2]
+        corpus = root / "research/retrieval/plata.json"
+        with fixture(search=True) as (url, seen):
+            with local.agent(root, url, "local", corpus, "test") as ask:
+                result = ask("private")
+                self.assertEqual(result["searches"], [["clabe-destino"]])
+                self.assertEqual(len(seen), 2)
+                self.assertEqual(result["answer"], "hello")
