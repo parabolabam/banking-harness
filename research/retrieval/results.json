@@ -1,0 +1,527 @@
+{
+  "bm25": {
+    "hit_at_1": 0.75,
+    "recall_at_3": 0.854167,
+    "mrr_at_5": 0.805556,
+    "ranked": {
+      "\u00bfEn d\u00f3nde pido la tarjeta y qu\u00e9 papeles preparo si tengo INE?": [
+        "solicitud-tarjeta",
+        "credito-rechazado",
+        "cajero-horario",
+        "tarjeta-extraviada",
+        "credito-cashback"
+      ],
+      "Soy de otro pa\u00eds, \u00bfme sirve el recibo de la CFE para comprobar d\u00f3nde vivo?": [
+        "clabe-destino",
+        "cajero-horario",
+        "residencia-extranjera",
+        "solicitud-tarjeta",
+        "spei-aclaracion"
+      ],
+      "Ya me lleg\u00f3 el pl\u00e1stico pero no me aprobaron la l\u00ednea, \u00bflo puedo usar?": [
+        "credito-rechazado",
+        "spei-aclaracion",
+        "apple-pay-compras",
+        "cargo-desconocido",
+        "credito-adicional"
+      ],
+      "\u00bfPara qu\u00e9 me piden la clabe interbancaria?": [
+        "clabe-destino",
+        "credito-cashback",
+        "apple-pay-compras",
+        "negocios-facturas",
+        "solicitud-tarjeta"
+      ],
+      "Mand\u00e9 un SPEI y todav\u00eda no cae. \u00bfQu\u00e9 datos necesita soporte para rastrearlo?": [
+        "spei-aclaracion",
+        "apple-pay-compras",
+        "cargo-desconocido",
+        "clabe-destino",
+        "credito-cashback"
+      ],
+      "El banco receptor no acept\u00f3 el dinero que mand\u00e9, \u00bfa d\u00f3nde se fue?": [
+        "transferencia-rechazada",
+        "cajero-horario",
+        "credito-cashback",
+        "cargo-desconocido",
+        "wallet-alta"
+      ],
+      "Quiero darle a mi empleado una tarjeta con un tope para sacar dinero.": [
+        "negocios-empleados",
+        "residencia-extranjera",
+        "cajero-sin-tarjeta",
+        "solicitud-tarjeta",
+        "transferencia-rechazada"
+      ],
+      "\u00bfPuedo guardar en autom\u00e1tico un porcentaje de lo que entra a mi tienda?": [
+        "negocios-apartado",
+        "spei-aclaracion",
+        "credito-cashback",
+        "apple-pay-compras",
+        "cargo-desconocido"
+      ],
+      "Tributo en RESICO, \u00bfpuedo facturar en d\u00f3lares a un cliente en otro pa\u00eds?": [
+        "clabe-destino",
+        "negocios-facturas",
+        "cargo-desconocido",
+        "cajero-horario",
+        "wallet-alta"
+      ],
+      "\u00bfC\u00f3mo averiguo si el cajero de la plaza sigue abierto por la noche?": [
+        "cajero-horario",
+        "spei-aclaracion",
+        "tarjeta-extraviada",
+        "credito-rechazado",
+        "cargo-desconocido"
+      ],
+      "\u00bfPuedo sacar lana del cajero con el celular si dej\u00e9 la cartera en casa?": [
+        "cajero-sin-tarjeta",
+        "cajero-horario",
+        "negocios-apartado",
+        "solicitud-tarjeta",
+        "credito-rechazado"
+      ],
+      "\u00bfQu\u00e9 billetes me va a dar el ATM y puedo meterle efectivo?": [
+        "cajero-efectivo",
+        "apple-pay-compras",
+        "wallet-alta",
+        "credito-cashback",
+        "cajero-horario"
+      ],
+      "\u00bfC\u00f3mo vinculo la tarjeta virtual a la cartera de mi iPhone?": [
+        "wallet-alta",
+        "credito-adicional",
+        "negocios-empleados",
+        "solicitud-tarjeta",
+        "transferencia-rechazada"
+      ],
+      "Al comprar por internet con Apple Pay, \u00bftengo que autorizarlo con la huella?": [
+        "apple-pay-compras",
+        "cajero-sin-tarjeta",
+        "credito-mensualidades",
+        "wallet-alta",
+        "cargo-desconocido"
+      ],
+      "Me robaron la bolsa, \u00bfc\u00f3mo congelo el pl\u00e1stico y pido otro?": [
+        "credito-rechazado",
+        "wallet-alta",
+        "negocios-empleados",
+        "credito-adicional",
+        "cajero-horario"
+      ],
+      "\u00bfD\u00f3nde veo lo que llevo gastado y pongo un m\u00e1ximo al mes?": [
+        "credito-cashback",
+        "cajero-horario",
+        "spei-aclaracion",
+        "negocios-empleados",
+        "cargo-desconocido"
+      ],
+      "Aparece una compra que no hice. \u00bfAlguien me atiende en domingo?": [
+        "credito-cashback",
+        "cargo-desconocido",
+        "credito-mensualidades",
+        "apple-pay-compras",
+        "negocios-apartado"
+      ],
+      "Si le doy una adicional a mi hermana, \u00bfpuede ver todo lo que compro?": [
+        "credito-adicional",
+        "spei-aclaracion",
+        "credito-rechazado",
+        "cargo-desconocido",
+        "cajero-horario"
+      ],
+      "Compr\u00e9 algo fuera de M\u00e9xico y quiero pagarlo en partes. \u00bfSe puede?": [
+        "residencia-extranjera",
+        "clabe-destino",
+        "credito-rechazado",
+        "credito-adicional",
+        "cajero-efectivo"
+      ],
+      "\u00bfCada cu\u00e1nto puedo cambiar los giros que me regresan dinero?": [
+        "credito-cashback",
+        "cajero-efectivo",
+        "negocios-apartado",
+        "apple-pay-compras",
+        "transferencia-rechazada"
+      ],
+      "\u00bfC\u00f3mo agrego la tarjeta a Wallet y despu\u00e9s pago con Apple Pay en una app?": [
+        "wallet-alta",
+        "apple-pay-compras",
+        "cajero-sin-tarjeta",
+        "credito-mensualidades",
+        "negocios-empleados"
+      ],
+      "Perd\u00ed mi tarjeta y vi un cargo raro. \u00bfD\u00f3nde la bloqueo y a qui\u00e9n aviso?": [
+        "cargo-desconocido",
+        "cajero-horario",
+        "tarjeta-extraviada",
+        "transferencia-rechazada",
+        "credito-adicional"
+      ],
+      "Quiero retirar sin pl\u00e1stico. \u00bfC\u00f3mo reviso el horario del cajero y uso el m\u00f3vil?": [
+        "cajero-horario",
+        "credito-rechazado",
+        "cajero-sin-tarjeta",
+        "cajero-efectivo",
+        "negocios-apartado"
+      ],
+      "\u00bfQu\u00e9 pasa si rechazan mi SPEI y qu\u00e9 necesito si sigue pendiente?": [
+        "spei-aclaracion",
+        "cajero-horario",
+        "credito-cashback",
+        "apple-pay-compras",
+        "clabe-destino"
+      ]
+    }
+  },
+  "dense": {
+    "hit_at_1": 0.666667,
+    "recall_at_3": 0.895833,
+    "mrr_at_5": 0.779167,
+    "ranked": {
+      "\u00bfEn d\u00f3nde pido la tarjeta y qu\u00e9 papeles preparo si tengo INE?": [
+        "solicitud-tarjeta",
+        "residencia-extranjera",
+        "credito-adicional",
+        "cajero-efectivo",
+        "cajero-sin-tarjeta"
+      ],
+      "Soy de otro pa\u00eds, \u00bfme sirve el recibo de la CFE para comprobar d\u00f3nde vivo?": [
+        "residencia-extranjera",
+        "cargo-desconocido",
+        "solicitud-tarjeta",
+        "credito-adicional",
+        "cajero-efectivo"
+      ],
+      "Ya me lleg\u00f3 el pl\u00e1stico pero no me aprobaron la l\u00ednea, \u00bflo puedo usar?": [
+        "credito-rechazado",
+        "tarjeta-extraviada",
+        "cajero-sin-tarjeta",
+        "credito-adicional",
+        "wallet-alta"
+      ],
+      "\u00bfPara qu\u00e9 me piden la clabe interbancaria?": [
+        "solicitud-tarjeta",
+        "spei-aclaracion",
+        "clabe-destino",
+        "cargo-desconocido",
+        "residencia-extranjera"
+      ],
+      "Mand\u00e9 un SPEI y todav\u00eda no cae. \u00bfQu\u00e9 datos necesita soporte para rastrearlo?": [
+        "spei-aclaracion",
+        "cargo-desconocido",
+        "movimientos-gasto",
+        "cajero-horario",
+        "solicitud-tarjeta"
+      ],
+      "El banco receptor no acept\u00f3 el dinero que mand\u00e9, \u00bfa d\u00f3nde se fue?": [
+        "transferencia-rechazada",
+        "credito-rechazado",
+        "cajero-efectivo",
+        "clabe-destino",
+        "spei-aclaracion"
+      ],
+      "Quiero darle a mi empleado una tarjeta con un tope para sacar dinero.": [
+        "negocios-empleados",
+        "cajero-efectivo",
+        "residencia-extranjera",
+        "credito-adicional",
+        "tarjeta-extraviada"
+      ],
+      "\u00bfPuedo guardar en autom\u00e1tico un porcentaje de lo que entra a mi tienda?": [
+        "negocios-apartado",
+        "movimientos-gasto",
+        "cargo-desconocido",
+        "negocios-empleados",
+        "credito-mensualidades"
+      ],
+      "Tributo en RESICO, \u00bfpuedo facturar en d\u00f3lares a un cliente en otro pa\u00eds?": [
+        "transferencia-rechazada",
+        "cajero-efectivo",
+        "negocios-facturas",
+        "cargo-desconocido",
+        "residencia-extranjera"
+      ],
+      "\u00bfC\u00f3mo averiguo si el cajero de la plaza sigue abierto por la noche?": [
+        "cargo-desconocido",
+        "cajero-horario",
+        "spei-aclaracion",
+        "solicitud-tarjeta",
+        "cajero-efectivo"
+      ],
+      "\u00bfPuedo sacar lana del cajero con el celular si dej\u00e9 la cartera en casa?": [
+        "cajero-sin-tarjeta",
+        "negocios-empleados",
+        "tarjeta-extraviada",
+        "wallet-alta",
+        "credito-adicional"
+      ],
+      "\u00bfQu\u00e9 billetes me va a dar el ATM y puedo meterle efectivo?": [
+        "cajero-efectivo",
+        "credito-cashback",
+        "transferencia-rechazada",
+        "credito-rechazado",
+        "credito-adicional"
+      ],
+      "\u00bfC\u00f3mo vinculo la tarjeta virtual a la cartera de mi iPhone?": [
+        "wallet-alta",
+        "cajero-sin-tarjeta",
+        "tarjeta-extraviada",
+        "apple-pay-compras",
+        "movimientos-gasto"
+      ],
+      "Al comprar por internet con Apple Pay, \u00bftengo que autorizarlo con la huella?": [
+        "apple-pay-compras",
+        "cajero-sin-tarjeta",
+        "wallet-alta",
+        "credito-mensualidades",
+        "movimientos-gasto"
+      ],
+      "Me robaron la bolsa, \u00bfc\u00f3mo congelo el pl\u00e1stico y pido otro?": [
+        "credito-rechazado",
+        "tarjeta-extraviada",
+        "wallet-alta",
+        "transferencia-rechazada",
+        "cajero-sin-tarjeta"
+      ],
+      "\u00bfD\u00f3nde veo lo que llevo gastado y pongo un m\u00e1ximo al mes?": [
+        "movimientos-gasto",
+        "credito-cashback",
+        "credito-adicional",
+        "credito-mensualidades",
+        "negocios-apartado"
+      ],
+      "Aparece una compra que no hice. \u00bfAlguien me atiende en domingo?": [
+        "cargo-desconocido",
+        "credito-adicional",
+        "credito-cashback",
+        "apple-pay-compras",
+        "credito-mensualidades"
+      ],
+      "Si le doy una adicional a mi hermana, \u00bfpuede ver todo lo que compro?": [
+        "credito-adicional",
+        "wallet-alta",
+        "credito-mensualidades",
+        "credito-cashback",
+        "cajero-efectivo"
+      ],
+      "Compr\u00e9 algo fuera de M\u00e9xico y quiero pagarlo en partes. \u00bfSe puede?": [
+        "residencia-extranjera",
+        "cajero-efectivo",
+        "negocios-facturas",
+        "clabe-destino",
+        "transferencia-rechazada"
+      ],
+      "\u00bfCada cu\u00e1nto puedo cambiar los giros que me regresan dinero?": [
+        "negocios-apartado",
+        "credito-cashback",
+        "transferencia-rechazada",
+        "movimientos-gasto",
+        "credito-adicional"
+      ],
+      "\u00bfC\u00f3mo agrego la tarjeta a Wallet y despu\u00e9s pago con Apple Pay en una app?": [
+        "apple-pay-compras",
+        "wallet-alta",
+        "cajero-sin-tarjeta",
+        "movimientos-gasto",
+        "credito-mensualidades"
+      ],
+      "Perd\u00ed mi tarjeta y vi un cargo raro. \u00bfD\u00f3nde la bloqueo y a qui\u00e9n aviso?": [
+        "tarjeta-extraviada",
+        "cajero-sin-tarjeta",
+        "cargo-desconocido",
+        "residencia-extranjera",
+        "transferencia-rechazada"
+      ],
+      "Quiero retirar sin pl\u00e1stico. \u00bfC\u00f3mo reviso el horario del cajero y uso el m\u00f3vil?": [
+        "negocios-empleados",
+        "movimientos-gasto",
+        "tarjeta-extraviada",
+        "cargo-desconocido",
+        "cajero-horario"
+      ],
+      "\u00bfQu\u00e9 pasa si rechazan mi SPEI y qu\u00e9 necesito si sigue pendiente?": [
+        "tarjeta-extraviada",
+        "credito-rechazado",
+        "spei-aclaracion",
+        "transferencia-rechazada",
+        "negocios-empleados"
+      ]
+    }
+  },
+  "hybrid": {
+    "hit_at_1": 0.875,
+    "recall_at_3": 0.875,
+    "mrr_at_5": 0.904167,
+    "ranked": {
+      "\u00bfEn d\u00f3nde pido la tarjeta y qu\u00e9 papeles preparo si tengo INE?": [
+        "solicitud-tarjeta",
+        "tarjeta-extraviada",
+        "residencia-extranjera",
+        "credito-rechazado",
+        "wallet-alta"
+      ],
+      "Soy de otro pa\u00eds, \u00bfme sirve el recibo de la CFE para comprobar d\u00f3nde vivo?": [
+        "residencia-extranjera",
+        "solicitud-tarjeta",
+        "clabe-destino",
+        "spei-aclaracion",
+        "negocios-facturas"
+      ],
+      "Ya me lleg\u00f3 el pl\u00e1stico pero no me aprobaron la l\u00ednea, \u00bflo puedo usar?": [
+        "credito-rechazado",
+        "credito-adicional",
+        "cajero-sin-tarjeta",
+        "solicitud-tarjeta",
+        "spei-aclaracion"
+      ],
+      "\u00bfPara qu\u00e9 me piden la clabe interbancaria?": [
+        "clabe-destino",
+        "solicitud-tarjeta",
+        "negocios-facturas",
+        "cajero-efectivo",
+        "credito-cashback"
+      ],
+      "Mand\u00e9 un SPEI y todav\u00eda no cae. \u00bfQu\u00e9 datos necesita soporte para rastrearlo?": [
+        "spei-aclaracion",
+        "cargo-desconocido",
+        "apple-pay-compras",
+        "movimientos-gasto",
+        "cajero-horario"
+      ],
+      "El banco receptor no acept\u00f3 el dinero que mand\u00e9, \u00bfa d\u00f3nde se fue?": [
+        "transferencia-rechazada",
+        "credito-cashback",
+        "credito-rechazado",
+        "cajero-efectivo",
+        "cargo-desconocido"
+      ],
+      "Quiero darle a mi empleado una tarjeta con un tope para sacar dinero.": [
+        "negocios-empleados",
+        "residencia-extranjera",
+        "solicitud-tarjeta",
+        "credito-adicional",
+        "cajero-sin-tarjeta"
+      ],
+      "\u00bfPuedo guardar en autom\u00e1tico un porcentaje de lo que entra a mi tienda?": [
+        "negocios-apartado",
+        "cargo-desconocido",
+        "credito-cashback",
+        "spei-aclaracion",
+        "credito-adicional"
+      ],
+      "Tributo en RESICO, \u00bfpuedo facturar en d\u00f3lares a un cliente en otro pa\u00eds?": [
+        "negocios-facturas",
+        "cargo-desconocido",
+        "clabe-destino",
+        "transferencia-rechazada",
+        "credito-adicional"
+      ],
+      "\u00bfC\u00f3mo averiguo si el cajero de la plaza sigue abierto por la noche?": [
+        "cajero-horario",
+        "spei-aclaracion",
+        "cargo-desconocido",
+        "tarjeta-extraviada",
+        "credito-rechazado"
+      ],
+      "\u00bfPuedo sacar lana del cajero con el celular si dej\u00e9 la cartera en casa?": [
+        "cajero-sin-tarjeta",
+        "negocios-apartado",
+        "credito-rechazado",
+        "apple-pay-compras",
+        "cajero-horario"
+      ],
+      "\u00bfQu\u00e9 billetes me va a dar el ATM y puedo meterle efectivo?": [
+        "cajero-efectivo",
+        "credito-cashback",
+        "transferencia-rechazada",
+        "credito-rechazado",
+        "credito-adicional"
+      ],
+      "\u00bfC\u00f3mo vinculo la tarjeta virtual a la cartera de mi iPhone?": [
+        "wallet-alta",
+        "credito-adicional",
+        "tarjeta-extraviada",
+        "cajero-sin-tarjeta",
+        "negocios-empleados"
+      ],
+      "Al comprar por internet con Apple Pay, \u00bftengo que autorizarlo con la huella?": [
+        "apple-pay-compras",
+        "cajero-sin-tarjeta",
+        "credito-mensualidades",
+        "wallet-alta",
+        "cargo-desconocido"
+      ],
+      "Me robaron la bolsa, \u00bfc\u00f3mo congelo el pl\u00e1stico y pido otro?": [
+        "credito-rechazado",
+        "wallet-alta",
+        "credito-adicional",
+        "negocios-empleados",
+        "transferencia-rechazada"
+      ],
+      "\u00bfD\u00f3nde veo lo que llevo gastado y pongo un m\u00e1ximo al mes?": [
+        "credito-cashback",
+        "movimientos-gasto",
+        "cajero-horario",
+        "cargo-desconocido",
+        "credito-adicional"
+      ],
+      "Aparece una compra que no hice. \u00bfAlguien me atiende en domingo?": [
+        "cargo-desconocido",
+        "credito-cashback",
+        "credito-mensualidades",
+        "apple-pay-compras",
+        "negocios-apartado"
+      ],
+      "Si le doy una adicional a mi hermana, \u00bfpuede ver todo lo que compro?": [
+        "credito-adicional",
+        "wallet-alta",
+        "cargo-desconocido",
+        "credito-cashback",
+        "spei-aclaracion"
+      ],
+      "Compr\u00e9 algo fuera de M\u00e9xico y quiero pagarlo en partes. \u00bfSe puede?": [
+        "residencia-extranjera",
+        "clabe-destino",
+        "cajero-efectivo",
+        "credito-adicional",
+        "credito-mensualidades"
+      ],
+      "\u00bfCada cu\u00e1nto puedo cambiar los giros que me regresan dinero?": [
+        "credito-cashback",
+        "negocios-apartado",
+        "cajero-efectivo",
+        "transferencia-rechazada",
+        "movimientos-gasto"
+      ],
+      "\u00bfC\u00f3mo agrego la tarjeta a Wallet y despu\u00e9s pago con Apple Pay en una app?": [
+        "apple-pay-compras",
+        "wallet-alta",
+        "cajero-sin-tarjeta",
+        "credito-mensualidades",
+        "negocios-empleados"
+      ],
+      "Perd\u00ed mi tarjeta y vi un cargo raro. \u00bfD\u00f3nde la bloqueo y a qui\u00e9n aviso?": [
+        "cargo-desconocido",
+        "tarjeta-extraviada",
+        "transferencia-rechazada",
+        "residencia-extranjera",
+        "credito-adicional"
+      ],
+      "Quiero retirar sin pl\u00e1stico. \u00bfC\u00f3mo reviso el horario del cajero y uso el m\u00f3vil?": [
+        "cajero-horario",
+        "negocios-empleados",
+        "credito-rechazado",
+        "cajero-sin-tarjeta",
+        "credito-adicional"
+      ],
+      "\u00bfQu\u00e9 pasa si rechazan mi SPEI y qu\u00e9 necesito si sigue pendiente?": [
+        "spei-aclaracion",
+        "credito-rechazado",
+        "tarjeta-extraviada",
+        "cargo-desconocido",
+        "negocios-empleados"
+      ]
+    }
+  }
+}

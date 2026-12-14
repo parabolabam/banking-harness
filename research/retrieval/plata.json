@@ -1,0 +1,142 @@
+[
+  {
+    "id": "solicitud-tarjeta",
+    "title": "Solicitud de tarjeta con INE",
+    "text": "La solicitud se inicia en el sitio de Banco Plata o en su aplicación. Para el trámite con identificación electoral, ten a la mano tu INE vigente y tu RFC.",
+    "url": "https://bancoplata.mx/es/faq",
+    "retrieved": "2026-12-14"
+  },
+  {
+    "id": "residencia-extranjera",
+    "title": "Solicitud de tarjeta para extranjeros",
+    "text": "Las personas extranjeras pueden solicitar una tarjeta. Necesitan acreditar residencia vigente y domicilio en México, por ejemplo con un recibo de luz o un estado de cuenta.",
+    "url": "https://bancoplata.mx/es/faq",
+    "retrieved": "2026-12-14"
+  },
+  {
+    "id": "credito-rechazado",
+    "title": "Tarjeta entregada y crédito rechazado",
+    "text": "El banco puede entregar el plástico antes de decidir sobre el crédito. Si rechaza la solicitud, la tarjeta recibida queda sin uso.",
+    "url": "https://bancoplata.mx/es/faq",
+    "retrieved": "2026-12-14"
+  },
+  {
+    "id": "clabe-destino",
+    "title": "Función de la CLABE interbancaria",
+    "text": "La CLABE identifica una cuenta bancaria específica en México. Sirve para dirigir transferencias electrónicas por SPEI entre bancos del país.",
+    "url": "https://bancoplata.mx/es/faq",
+    "retrieved": "2026-12-14"
+  },
+  {
+    "id": "spei-aclaracion",
+    "title": "Aclaración de una transferencia SPEI",
+    "text": "Para reportar un envío o depósito pendiente por SPEI, indica en el chat de soporte cuándo se hizo, el importe y la referencia o clave de rastreo. Adjunta el comprobante si lo tienes.",
+    "url": "https://bancoplata.mx/es/faq",
+    "retrieved": "2026-12-14"
+  },
+  {
+    "id": "transferencia-rechazada",
+    "title": "Devolución de una transferencia rechazada",
+    "text": "Cuando el banco de destino rechaza el envío, devuelve los fondos al banco de origen. El dinero vuelve a la cuenta de quien hizo la transferencia ese día.",
+    "url": "https://bancoplata.mx/es/faq",
+    "retrieved": "2026-12-14"
+  },
+  {
+    "id": "negocios-empleados",
+    "title": "Tarjetas para empleados en Plata Negocios",
+    "text": "Registra al empleado con su teléfono y asígnale un rol. Puedes emitirle una tarjeta digital o física y limitar tanto sus gastos como sus retiros.",
+    "url": "https://bancoplata.mx/es/faq",
+    "retrieved": "2026-12-14"
+  },
+  {
+    "id": "negocios-apartado",
+    "title": "Apartado automático en Plata Negocios",
+    "text": "Apartado separa una parte de los ingresos del negocio sin costo. Puedes modificar el porcentaje o disponer del dinero reservado en cualquier momento.",
+    "url": "https://bancoplata.mx/es/faq",
+    "retrieved": "2026-12-14"
+  },
+  {
+    "id": "negocios-facturas",
+    "title": "Facturación en Plata Negocios",
+    "text": "La cuenta permite emitir facturas de ingreso PUE en pesos mexicanos para RESICO, General de Ley y PFAE. La función excluye las ventas en el extranjero.",
+    "url": "https://bancoplata.mx/es/faq",
+    "retrieved": "2026-12-14"
+  },
+  {
+    "id": "cajero-horario",
+    "title": "Ubicación y horario de un cajero Plata",
+    "text": "Cada cajero sigue el horario del establecimiento donde se encuentra. En el directorio de Plata, consulta la ficha de la ubicación para ver horarios, referencias dentro del local y el enlace a Google Maps.",
+    "url": "https://bancoplata.mx/es/atm",
+    "retrieved": "2026-12-14"
+  },
+  {
+    "id": "cajero-sin-tarjeta",
+    "title": "Uso del cajero Plata sin insertar la tarjeta",
+    "text": "El lector sin contacto de los cajeros Plata admite una tarjeta compatible o un celular con Apple Pay o Google Pay. Basta con acercar el dispositivo al lector para iniciar la operación.",
+    "url": "https://bancoplata.mx/es/atm",
+    "retrieved": "2026-12-14"
+  },
+  {
+    "id": "cajero-efectivo",
+    "title": "Retiros y depósitos en cajeros propios",
+    "text": "Los cajeros de Banco Plata admiten tarjetas Plata para depositar y retirar efectivo. Los retiros se entregan en pesos mexicanos. La ficha de cada cajero indica las denominaciones disponibles.",
+    "url": "https://bancoplata.mx/es/atm",
+    "retrieved": "2026-12-14"
+  },
+  {
+    "id": "wallet-alta",
+    "title": "Agregar una tarjeta Plata a Apple Wallet",
+    "text": "Tanto las tarjetas físicas como las digitales se pueden agregar a Apple Wallet. Abre la tarjeta en la app de Banco Plata, selecciona la opción de agregarla a Wallet y elige el dispositivo Apple.",
+    "url": "https://bancoplata.mx/es/apple-pay",
+    "retrieved": "2026-12-14"
+  },
+  {
+    "id": "apple-pay-compras",
+    "title": "Compras en línea con Apple Pay",
+    "text": "En las tiendas y aplicaciones que aceptan Apple Pay, selecciona ese medio de pago. Revisa los datos de envío y facturación antes de confirmar con Face ID, Touch ID o el código de tu dispositivo.",
+    "url": "https://bancoplata.mx/es/apple-pay",
+    "retrieved": "2026-12-14"
+  },
+  {
+    "id": "tarjeta-extraviada",
+    "title": "Bloqueo por pérdida o robo de tarjeta",
+    "text": "Si pierdes tu tarjeta o te la roban, puedes bloquearla de inmediato en la aplicación de Plata. La app también ofrece la opción de solicitar un reemplazo.",
+    "url": "https://bancoplata.mx/es/app",
+    "retrieved": "2026-12-14"
+  },
+  {
+    "id": "movimientos-gasto",
+    "title": "Historial de movimientos y control de gastos",
+    "text": "Desde la app puedes revisar las transacciones de tu tarjeta y establecer un límite mensual para controlar cuánto gastas.",
+    "url": "https://bancoplata.mx/es/app",
+    "retrieved": "2026-12-14"
+  },
+  {
+    "id": "cargo-desconocido",
+    "title": "Atención ante una transacción no reconocida",
+    "text": "Si detectas un cargo desconocido o un comercio sospechoso, puedes contactar al equipo de Banco Plata por teléfono o desde la app a cualquier hora, todos los días.",
+    "url": "https://bancoplata.mx/es/security",
+    "retrieved": "2026-12-14"
+  },
+  {
+    "id": "credito-adicional",
+    "title": "Tarjeta adicional para familiares",
+    "text": "La tarjeta adicional de Plata Crédito permite a un familiar usar tu saldo disponible. Puede consultar sus propios gastos sin ver tus movimientos. Como titular puedes revisar sus compras y ajustar su límite mensual.",
+    "url": "https://bancoplata.mx/es",
+    "retrieved": "2026-12-14"
+  },
+  {
+    "id": "credito-mensualidades",
+    "title": "Diferir compras con Plata Crédito",
+    "text": "Desde la app puedes seleccionar una compra para diferirla, elegir las condiciones de pago y consultar el avance de las mensualidades. También se contemplan compras por internet y en el extranjero.",
+    "url": "https://bancoplata.mx/es",
+    "retrieved": "2026-12-14"
+  },
+  {
+    "id": "credito-cashback",
+    "title": "Selección mensual de categorías de cashback",
+    "text": "Plata Crédito permite elegir cada mes las categorías de compra que generan cashback. La recompensa se entrega en dinero y depende de la categoría seleccionada.",
+    "url": "https://bancoplata.mx/es",
+    "retrieved": "2026-12-14"
+  }
+]
