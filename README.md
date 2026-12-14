@@ -59,12 +59,31 @@ Set `HARNESS_MODEL` and `HARNESS_ENDPOINT` together. The endpoint is the complet
 | HARNESS_TIMEOUT | 1m including time spent waiting for a tool |
 | HARNESS_INPUT_USD_PER_MILLION, HARNESS_OUTPUT_USD_PER_MILLION | Both absent. Cost is unknown until both prices and token counts are available. |
 
-[Agent.Step](protocols/harness/v1/agent.proto) accepts one user message or tool result per RPC. Omit IDs on the first message. For the next user message send only the conversation ID and message. To resume a pending call send the conversation ID, execution ID and result with the matching call ID. Each accepted step makes at most one inference. Responses contain cumulative usage for the turn and one outcome.
+[Agent.Step](protocols/harness/v1/agent.proto) accepts one user message or tool result per RPC. Omit IDs on the first message. For the next user message send only the conversation ID and message. To resume a pending call send the conversation ID, execution ID and result with the matching call ID. One Step can perform several inferences and local tool calls before returning. Responses contain cumulative usage for the turn and one outcome.
 
 - An answer commits the whole turn.
-- A call pauses the turn. Only read-only tools registered by trusted Go code at construction can be requested. Calls are serial.
-- A stop discards the incomplete turn. Reasons include `deadline`, `iteration_limit`, `tool_limit`, `invalid_tool` and `provider_error`. Reuse the returned conversation ID for a fresh message even if the first turn failed.
+- A call pauses the turn. Only registered external read-only tools yield this outcome. Resume with the matching IDs.
+- A stop discards the incomplete turn. Reasons include `deadline`, `iteration_limit`, `tool_limit`, `invalid_tool`, `provider_error`, `context_error` and `tool_error`. Reuse the returned conversation ID for a fresh message even if the first turn failed.
 
 The process holds history in memory. It reclaims idle sessions on subsequent requests. Pending calls stay active until their execution deadline. A restart clears all sessions. Only use synthetic data in this development setup. Long histories are replayed in full.
 
 To regenerate the checked-in bindings install protoc 25.5 and Go 1.25+, then run `sh scripts/generate.sh` from the repository root. The script installs pinned Go generators into a temporary directory.
+
+## Plug in a bank tool
+
+Start with the [two executable examples](core/examples/tools_test.go). One searches titles with optional nested filters. The other reads a numbered article in the language supplied by the bank. Run both and the local-to-external handoff without a provider account.
+
+```sh
+cd core
+go test -v ./examples ./agent -run 'TestBankTools|TestMixedToolsPreservePrivateContext|TestNestedOptionalFilters'
+```
+
+1. Define an `agent.Tool` with a unique name, description, object JSON Schema and explicit `Effects`. Add a Go `Handler` for local execution. Leave the handler nil for an external read. Supply `Validate` only for additional business rules.
+2. Pass the definitions in `agent.Config.Provider.Tools` to `agent.New` in your own Go entry point. Register the resulting service with `v1.RegisterAgentServer`. The default binary includes no bank or demo tools.
+3. Optionally supply `Config.ResolveContext` to derive trusted JSON from your authenticated caller. The resolver runs once per execution. Local handlers receive immutable IDs and a fresh copy from `Execution.Data()`. Return only model-safe output. The harness forwards successful tool outputs to the provider.
+
+Schemas compile at registration with external references disabled. The harness sends `strict: false` so optional fields remain optional and validates the entire batch locally before dispatch. Handlers receive normalized JSON. Do not use the original byte formatting as business identity. Resolution and handler failures stop the turn without leaking raw errors or retrying. Callbacks must honor context cancellation.
+
+All tools are serial by default. Only local `ReadOnly` tools may opt into `Parallel`. Adjacent opted-in reads can overlap, with outputs replayed in request order. An external definition disables batching for the registry because Step carries a single pending call.
+
+Local `Mutating` tools require a synchronous `Idempotency` wrapper. It can return an existing result or invoke the supplied operation once. The bank must enforce authorization, durable deduplication and reconciliation of uncertain outcomes. A discarded turn cannot undo a completed operation.
