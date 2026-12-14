@@ -60,3 +60,7 @@ Use `bank` for the isolated simulator or [`dialogue` for end-to-end conversation
 Verify checksums and recompute metrics with `verify`. The checksum list is unsigned. Keep a trusted external copy. Compare `outcome_sha256` across fresh executions of the same plan. CI stores synthetic reports for 30 days. Archive durable evidence separately for any published experiment. Retain the database locally for continuation.
 
 [Research protocol](protocol.md) · [Upstream compatibility](upstream.md) · [Storage and reproducibility decision](../../docs/decisions/0002-experiment-records.md)
+
+## Model experiments
+
+See the [local model setup and registered design](models.md), [Plata pilot results](pilot.md) and [isolated acceptance preflight](../acceptance/README.md). The pilot stopped before both validation gates. The synthetic integration tests require no provider or benchmark credentials.

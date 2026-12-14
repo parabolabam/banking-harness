@@ -33,3 +33,12 @@ for suite in ("bank", "retrieval", "dialogue"):
         baseline = json.loads(Path("research/retrieval/results.json").read_bytes())
         assert a["capability"]["pass1"] == baseline["bm25"]["hit_at_1"]
 PY
+
+# Exercise only synthetic adapter doubles. Never install or import the benchmark in CI.
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+python -m grpc_tools.protoc -Iprotocols --python_out="$work" --grpc_python_out="$work" protocols/harness/v1/agent.proto
+(cd core && go test -mod=readonly ../research/acceptance/trial.go ../research/acceptance/trial_test.go)
+(cd research/acceptance && PYTHONPATH="$work" python -m unittest test_adapter test_runner)
+(cd core && go build -mod=readonly -o "$work/trial" ../research/acceptance/trial.go)
+(cd research/acceptance && PYTHONPATH="$work" TRIAL_BINARY="$work/trial" python -m unittest test_process)

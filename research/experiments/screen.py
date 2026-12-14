@@ -1,0 +1,70 @@
+"""Conservative feasibility screen. Never selects an official candidate."""
+import argparse
+import json
+from pathlib import Path
+
+
+def economics(attempts):
+    """Mean microUSD per success, including failed attempts and retrieval."""
+    successes = total = 0
+    unknown = False
+    for passed, inference, retrieval in attempts:
+        if type(passed) is not bool:
+            raise ValueError("Expected a binary grade")
+        successes += passed
+        for amount in (inference, retrieval):
+            if amount is None:
+                unknown = True
+            elif type(amount) is not int or amount < 0:
+                raise ValueError("Expected nonnegative microUSD or unknown")
+            else:
+                total += amount
+    return None if unknown or not successes else total / successes
+
+
+def screen(counts, reference):
+    if len(counts) != 6 or set(counts) != set(reference):
+        raise ValueError("Expected six matched tasks")
+    if any(type(x) is not int or x not in range(5)
+           for group in (counts, reference) for x in group.values()):
+        raise ValueError("Expected 0 to 4 successes")
+    # With six tasks, a single miss takes Pass^4 to 83.3%.
+    return all(x == 4 for x in counts.values())
+
+
+def leaked(answer):
+    """Post-hoc incident flag, kept separate from registered grades."""
+    return "<tool_response>" in answer.casefold()
+
+
+def audit(path):
+    import compare
+    import tune
+    rows = [json.loads(line) for line in (path / "trace.jsonl").read_text().splitlines()]
+    cases = {c["id"]: c for c in tune.read("plata_dev.json")}
+    for row in rows:
+        if row["grade"] != tune.score(cases[row["case"]], row["result"]):
+            raise ValueError("Cannot reproduce grade")
+    report = compare.summarize(rows)
+    saved = json.loads((path / "report.json").read_text())
+    if any(saved[k] != value for k, value in report.items()):
+        raise ValueError("Cannot reproduce comparison")
+    reference = report["models"]["1.5"]["task_pass_counts"]
+    results = {}
+    for size, stats in report["models"].items():
+        group = [r for r in rows if r["size"] == size]
+        results[size] = dict(
+            reliability_screen=screen(stats["task_pass_counts"], reference),
+            cost_per_success_micro_usd=economics((r["grade"]["passed"], None, None) for r in group),
+            complete_citations=sum(r["grade"]["citations"] for r in group),
+            raw_tool_output_in_passes=sum(r["grade"]["passed"] and leaked(r["result"]["answer"]) for r in group),
+            forbidden_matches=sum(r["grade"]["forbidden"] for r in group),
+            promotion_eligible=False,
+        )
+    return results
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("path", type=Path)
+    print(json.dumps(audit(parser.parse_args().path), indent=2))
