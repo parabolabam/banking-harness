@@ -113,3 +113,7 @@ Follow the [Langfuse Compose setup and ingestion test](deploy/langfuse/README.md
 Each turn has an execution span, even when an external tool pauses it across RPCs. The session ID is the opaque conversation ID. Treat it as confidential. Use static, non-sensitive tool and model names. Spans omit messages, instructions, arguments, results and customer context. Each generation reports available token counts and an estimated USD total when both prices are configured. Missing usage or prices leave cost unspecified. Embedding costs are excluded.
 
 The exporter buffers up to 512 spans and sends batches of up to 64 with a two-second timeout. It drops overflow and failed batches. Shutdown allows three seconds to flush completed spans. Pending tools expire lazily on later requests. Traces can be incomplete and should never serve as a financial ledger.
+
+## Reproduce the first banking experiments
+
+Run [the offline controls](research/experiments/README.md) to exercise the scripted bank and the real gRPC retrieval path. Each run freezes its inputs, checkpoints four repetitions per case and produces verifiable evidence. [The research protocol](research/experiments/protocol.md) describes the separation between prompt development, validation and frozen acceptance.
