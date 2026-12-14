@@ -1,6 +1,6 @@
 # Banking Harness design
 
-This is the target architecture. Phase 3 includes a single-instance Step service, explicit item replay, in-process handlers and external read-only tools. An optional in-memory index provides knowledge search. The evaluation client runs separately. [ADR 0001](decisions/0001-component-boundaries.md) records the planned separation of repositories.
+This is the target architecture. Phase 4 includes a single-instance Step service, explicit item replay, in-process handlers and external read-only tools. An optional in-memory index provides knowledge search. The evaluation client runs separately. [ADR 0001](decisions/0001-component-boundaries.md) records the planned separation of repositories.
 
 ## Execution
 
@@ -12,7 +12,7 @@ Resolve instructions from a local or remote prompt provider and retain the resol
 - Default to sequential tools. Require explicit opt-in for safe parallel calls. Reject mutating registrations without adopter-provided idempotency handling. External execution must enforce the same guarantee at its owner. Distinguish unknown outcomes from definite failures.
 - Leave authorization and required consent with the bank. Keep automatic retries off unless explicitly configured. Return correctable validation errors and sanitized failures.
 - Limit model iterations, total tool calls and elapsed time. Return a structured stop by default. Record usage and cost.
-- Separate read-only observers from middleware that changes behavior. Export traces asynchronously to local Langfuse via OpenTelemetry. Restrict payload capture in production and redact before export. Trace export failure must not stop execution.
+- Separate read-only observers from middleware that changes behavior. The optional [local Langfuse integration](../deploy/langfuse/README.md) exports metadata asynchronously through OpenTelemetry. Exclude payloads from traces. Trace export failure must not stop execution.
 
 ## Independent evaluation
 
