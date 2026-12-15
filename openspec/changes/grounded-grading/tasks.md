@@ -49,3 +49,4 @@ All 174 Python tests, Go tests, vet and strict OpenSpec validation passed. The g
 
 - [ ] 6.1 Test disjoint schedules and preserve trial limits.
 - [ ] 6.2 Run and verify the remaining ten cases and record both cohorts.
+- [ ] 6.3 Separate post-run answer diagnostics from the frozen operational checks.

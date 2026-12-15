@@ -84,3 +84,7 @@ The development environment SHALL register local tools through the existing Agen
 #### Scenario: Complete the development set
 - **WHEN** the remaining finance cases are scheduled
 - **THEN** exclude every pilot case, keep the prompt and grading fixed, run four independent repetitions per route and report combined results with cohort provenance
+
+#### Scenario: Answer versus action errors
+- **WHEN** analysts review completed trials
+- **THEN** retain the original strict score and separately report presentation-only differences, missing or wrong statuses, blocked writes and skipped consent using the observed trajectory
