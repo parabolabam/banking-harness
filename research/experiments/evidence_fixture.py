@@ -54,7 +54,7 @@ class Fixture:
             hits = json.loads(items[-1]["output"])
             self.distractors += int(any("9999" in h["text"] for h in hits))
             text = resolve(hits, product, field)
-            item = dict(type="message", role="assistant", content=[dict(type="output_text", text=text)])
+            item = dict(type="message", role="assistant", content=[dict(type="output_text", text=json.dumps(dict(message=text)))])
         route = dict(provider=card["provider"], model=card["canonical_slug"], selected=True)
         meta = dict(requested=req["model"], is_byok=False, attempt=1, endpoints=dict(available=[route]))
         output = [item]

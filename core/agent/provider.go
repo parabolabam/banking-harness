@@ -12,6 +12,11 @@ import (
 	"unicode/utf8"
 )
 
+// Final messages have one public field. Native calls retain their tool schemas.
+const messageFormat = `{"format":{"type":"json_schema","name":"assistant_message","strict":true,
+ "schema":{"type":"object","properties":{"message":{"type":"string"}},
+ "required":["message"],"additionalProperties":false}}}`
+
 type Provider struct {
 	// Zero leaves the corresponding limit unset. Request size covers the
 	// serialized JSON body, including replay history, instructions and tools.
@@ -74,7 +79,7 @@ func (p Provider) Generate(ctx context.Context, input []json.RawMessage) (Reply,
 	parallel := allLocal && anyParallel
 	body := map[string]any{
 		"model": p.Model, "instructions": p.Instructions, "input": input,
-		"store": false, "parallel_tool_calls": parallel, "tools": tools,
+		"text": json.RawMessage(messageFormat), "store": false, "parallel_tool_calls": parallel, "tools": tools,
 		"include": []string{"reasoning.encrypted_content"},
 	}
 	if p.MaxOutputTokens > 0 {
@@ -239,7 +244,13 @@ func decodeResponse(data []byte, success, parallel bool) (Reply, error) {
 				return result, errOutput
 			}
 			if !commentary {
-				result.Answer = answer.String()
+				raw := []byte(answer.String())
+				var fields map[string]string
+				if !uniqueFields(raw) || json.Unmarshal(raw, &fields) != nil ||
+					len(fields) != 1 || strings.TrimSpace(fields["message"]) == "" {
+					return result, errOutput
+				}
+				result.Answer = fields["message"]
 			}
 		default:
 			return result, errOutput

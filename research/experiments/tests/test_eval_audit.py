@@ -110,7 +110,8 @@ class Audit(unittest.TestCase):
         def inject(body):
             reply=respond(body)
             if reply["output"][0]["type"]=="message":
-                reply["output"][0]["content"][0]["text"]+=" [fabricada]"
+                part=reply["output"][0]["content"][0]
+                part["text"]=json.dumps(dict(message=json.loads(part["text"])["message"]+" [fabricada]"))
             return reply
         with dialogue.simulate(n.ROOT,[c],actor=inject,judges=[(str(i),lambda *_:True) for i in range(3)]) as run:
             self.assertFalse(run(c,1)["diagnostic"]["checks"]["grounding"])
@@ -134,8 +135,10 @@ class Audit(unittest.TestCase):
             request=json.loads(body)
             if not request["tools"]:
                 packets.append(request["input"])
-                result=controller.answer("true")
+                self.assertEqual(request["text"], native_run.JUDGE_TEXT)
+                result=controller.answer(json.dumps(dict(passed=True, reason="OK", violations=[])))
             else:
+                self.assertIs(request["text"]["format"]["strict"], True)
                 result=n.scripted(request)
             card=meter.model
             return json.dumps(result),dict(provider=card["provider"],tag=card["tag"],

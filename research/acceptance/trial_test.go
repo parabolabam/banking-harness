@@ -64,7 +64,7 @@ func TestTrial(t *testing.T) {
 			t.Error("bad tool replay")
 			return
 		}
-		fmt.Fprint(w, `{"output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":"answer"}]}]}`)
+		fmt.Fprint(w, `{"output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":"{\"message\":\"answer\"}"}]}]}`)
 	}))
 	defer endpoint.Close()
 	svc, err := trial(writeConfig(t, fixture), endpoint.URL+"/v1/responses", "synthetic", "")

@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	answer  = `{"type":"message","role":"assistant","content":[{"type":"output_text","text":"done"}]}`
+	answer  = `{"type":"message","role":"assistant","content":[{"type":"output_text","text":"{\"message\":\"done\"}"}]}`
 	pending = `{"type":"reasoning","summary":[],"encrypted_content":"opaque"},{"type":"function_call","name":"echo","call_id":"call-1","arguments":"{\"text\":\"hello\"}"}`
 )
 

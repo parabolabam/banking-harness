@@ -28,7 +28,7 @@ func TestLangfuseCompose(t *testing.T) {
 		e[k] = os.Getenv(k)
 	}
 	model := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprint(w, `{"output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":"synthetic response"}]}],"usage":{"input_tokens":10,"output_tokens":3}}`)
+		fmt.Fprint(w, `{"output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":"{\"message\":\"synthetic response\"}"}]}],"usage":{"input_tokens":10,"output_tokens":3}}`)
 	}))
 	defer model.Close()
 	e["HARNESS_ENDPOINT"] = model.URL + "/v1/responses"

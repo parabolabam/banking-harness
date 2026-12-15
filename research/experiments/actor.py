@@ -6,7 +6,7 @@ import re
 
 def _answer(text):
     return {"output": [{"type": "message", "role": "assistant",
-                        "content": [{"type": "output_text", "text": text}]}]}
+                        "content": [{"type": "output_text", "text": json.dumps(dict(message=text), ensure_ascii=False)}]}]}
 
 
 def _replay(items):

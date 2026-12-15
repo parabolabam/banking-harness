@@ -48,7 +48,7 @@ class Fixture(BaseHTTPRequestHandler):
                 if item["call_id"] != "search":
                     raise ValueError("Mismatched call")
                 output = {"type": "message", "role": "assistant", "content": [
-                    {"type": "output_text", "text": item["output"]}
+                    {"type": "output_text", "text": json.dumps(dict(message=item["output"]))}
                 ]}
             else:
                 if [tool["name"] for tool in body["tools"]] != ["search_knowledge"]:

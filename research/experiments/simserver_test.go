@@ -43,7 +43,8 @@ func TestSimulationTools(t *testing.T) {
 		}
 		last := request.Input[len(request.Input)-1]
 		if last.Type == "function_call_output" {
-			fmt.Fprintf(w, `{"output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":%q}]}]}`, last.Output)
+			msg, _ := json.Marshal(map[string]string{"message": last.Output})
+			fmt.Fprintf(w, `{"output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":%q}]}]}`, msg)
 			return
 		}
 		i := calls.Add(1) - 1

@@ -21,7 +21,7 @@ class PaidTests(unittest.TestCase):
     def respond(self, body):
         assert self.db().summary()["reserved"] > 0
         req = json.loads(body)
-        item = dict(type="message", role="assistant", content=[dict(type="output_text", text="hello")])
+        item = dict(type="message", role="assistant", content=[dict(type="output_text", text=json.dumps(dict(message="hello")))])
         if len(req["input"]) == 1:
             item = dict(type="function_call", name="search_knowledge", call_id="a",
                         arguments='{"query":"CLABE","limit":3}')

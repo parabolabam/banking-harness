@@ -7,7 +7,7 @@ from controller import Controller
 
 def response(text):
     return json.dumps({"output": [{"type": "message", "role": "assistant",
-                                  "content": [{"type": "output_text", "text": text}]}]}).encode()
+                                  "content": [{"type": "output_text", "text": json.dumps(dict(message=text))}]}]}).encode()
 
 
 class Policy(unittest.TestCase):
@@ -33,7 +33,7 @@ class Policy(unittest.TestCase):
         write = tool(free=90, limit=80, receipt=None)
         self.assertEqual(json.loads(write["arguments"]), dict(amount=13, pocket="Playa"))
         self.assertEqual(tool(status="unknown")["name"], "balance")
-        self.assertEqual(tool(free=90, limit=80, receipt="rejected")["content"][0]["text"], "rejected 90")
+        self.assertEqual(json.loads(tool(free=90, limit=80, receipt="rejected")["content"][0]["text"])["message"], "rejected 90")
 
     def test_fail_closed(self):
         for value in ("CONFIRM", "ORDER -3 Casa", "CONFIRM CANCEL", "ORDER 0 Nada", "UNSURE"):

@@ -54,7 +54,8 @@ func TestSearchStep(t *testing.T) {
 				t.Errorf("unexpected search output: %+v", item)
 				return
 			}
-			fmt.Fprintf(w, `{"output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":%q}]}]}`, hits[0].Text)
+			msg, _ := json.Marshal(map[string]string{"message": hits[0].Text})
+			fmt.Fprintf(w, `{"output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":%q}]}]}`, msg)
 		default:
 			t.Errorf("unexpected transcript: %+v", req.Input)
 		}

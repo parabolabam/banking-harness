@@ -28,7 +28,7 @@ func TestProviderLimits(t *testing.T) {
 		} else if tokens != "128" {
 			t.Errorf("unexpected max_output_tokens %q", tokens)
 		}
-		fmt.Fprint(w, `{"output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":"ok"}]}]}`)
+		fmt.Fprint(w, `{"output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":"{\"message\":\"ok\"}"}]}]}`)
 	}))
 	defer server.Close()
 	p := Provider{Endpoint: server.URL}
@@ -85,7 +85,7 @@ func TestProviderRejectsAmbiguousCalls(t *testing.T) {
 func TestResponsePhases(t *testing.T) {
 	const preamble = `{"type":"message","phase":"commentary","role":"assistant","content":[{"type":"output_text","text":"Checking"}]}`
 	const call = `{"type":"function_call","name":"echo","call_id":"one","arguments":"{}"}`
-	const final = `{"type":"message","phase":"final_answer","role":"assistant","content":[{"type":"output_text","text":"Done"}]}`
+	const final = `{"type":"message","phase":"final_answer","role":"assistant","content":[{"type":"output_text","text":"{\"message\":\"Done\"}"}]}`
 	for _, tc := range []struct {
 		output, answer string
 		calls          int
@@ -107,7 +107,7 @@ func TestResponsePhases(t *testing.T) {
 }
 
 func TestNestedAmbiguousFields(t *testing.T) {
-	const valid = `{"usage":{"input_tokens":2,"output_tokens":3},"output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":"done"}]}]}`
+	const valid = `{"usage":{"input_tokens":2,"output_tokens":3},"output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":"{\"message\":\"done\"}"}]}]}`
 	for _, duplicate := range []string{`"input_tokens":7`, `"OUTPUT_TOKENS":12`, `"input_token\u017f":9`, `"input_to\u212aens":2`} {
 		raw := strings.Replace(valid, `"input_tokens":2`, duplicate+`,"input_tokens":2`, 1)
 		for _, ok := range []bool{true, false} {
@@ -118,7 +118,7 @@ func TestNestedAmbiguousFields(t *testing.T) {
 		}
 	}
 	for _, duplicate := range []string{`"text":"first"`, `"Text":"other"`, `"t\u0065xt":"other"`, `"TYPE":"other"`} {
-		raw := strings.Replace(valid, `"text":"done"`, duplicate+`,"text":"done"`, 1)
+		raw := strings.Replace(valid, `"text":"{\"message\":\"done\"}"`, duplicate+`,"text":"{\"message\":\"done\"}"`, 1)
 		got, err := decodeResponse([]byte(raw), true, false)
 		if !errors.Is(err, errOutput) || got.Answer != "" || len(got.Items) > 0 || got.Usage == nil {
 			t.Errorf("incorrect result for %s", raw)

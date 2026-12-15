@@ -27,7 +27,7 @@ class RouterTests(unittest.TestCase):
         card = next(m for m in self.plan["config"]["models"] if m["id"] == req["model"])
         route = dict(provider=card["provider"], model=card["canonical_slug"], selected=True)
         meta = dict(requested=req["model"], is_byok=False, attempt=1, endpoints=dict(available=[route]))
-        item = dict(type="message", role="assistant", content=[dict(type="output_text", text="hello")])
+        item = dict(type="message", role="assistant", content=[dict(type="output_text", text=json.dumps(dict(message="hello")))])
         if len(req["input"]) == 1:
             item = dict(type="function_call", name="search_knowledge", call_id="a",
                         arguments='{"query":"CLABE","limit":3}')
@@ -200,7 +200,7 @@ class RouterTests(unittest.TestCase):
             else:
                 value, refs = case["expected"][turn]
                 text = value + "".join(f" [{ref}]" for ref in refs)
-                data["output"][0]["content"][0]["text"] = text
+                data["output"][0]["content"][0]["text"] = json.dumps(dict(message=text))
             if req["model"] == "anthropic/claude-haiku-5.5" and data["output"][0]["type"] == "function_call":
                 data["output"].insert(0, dict(type="reasoning", status="completed",
                                               content=[dict(type="reasoning_text", text="fixture")]))

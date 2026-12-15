@@ -24,7 +24,7 @@ class Fixture(BaseHTTPRequestHandler):
             item = dict(type="function_call", name="lookup", call_id="a", arguments="{}")
         else:
             item = dict(type="message", role="assistant",
-                        content=[dict(type="output_text", text="done")])
+                        content=[dict(type="output_text", text=json.dumps(dict(message="done")))])
         self.send_response(200)
         self.end_headers()
         self.wfile.write(json.dumps(dict(output=[item], usage=dict(

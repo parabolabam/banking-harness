@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[3]
 
 def answer(text):
     return {"output": [{"type": "message", "role": "assistant",
-                        "content": [{"type": "output_text", "text": text}]}]}
+                        "content": [{"type": "output_text", "text": json.dumps(dict(message=text), ensure_ascii=False)}]}]}
 
 
 class DialogueTests(unittest.TestCase):

@@ -27,7 +27,7 @@ class ActorTests(unittest.TestCase):
 
     def text(self, item):
         self.assertEqual(item["role"], "assistant")
-        return item["content"][0]["text"]
+        return json.loads(item["content"][0]["text"])["message"]
 
     def test_deposit_after_disclosure_once(self):
         ask = self.next_item("Buenas, guarda cuatro pesos y dime cuántos quedan libres.")

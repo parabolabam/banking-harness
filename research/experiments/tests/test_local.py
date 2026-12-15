@@ -24,7 +24,7 @@ def fixture(status=200, search=False):
         def do_POST(self):
             seen.append((self.path, self.headers, json.loads(self.rfile.read(int(self.headers["Content-Length"])))))
             payload = {"output": [{"type": "message", "role": "assistant",
-                                   "content": [{"type": "output_text", "text": "hello"}]}],
+                                   "content": [{"type": "output_text", "text": json.dumps(dict(message="hello")) if "text" in seen[-1][2] else "hello"}]}],
                        "usage": {"input_tokens": 23, "output_tokens": 4}, "status": "completed"}
             if search and len(seen[-1][2]["input"]) == 1:
                 payload["output"] = [dict(type="function_call", name="search_knowledge",
