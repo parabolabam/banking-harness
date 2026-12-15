@@ -40,8 +40,8 @@ def score(case, result):
 
 
 @contextmanager
-def model_worker(model, prompt, meter):
-    with local.agent(plata.ROOT, None, model, DOCS, prompt, meter=meter) as ask:
+def model_worker(model, prompt, meter, docs=DOCS, scorer=score):
+    with local.agent(plata.ROOT, None, model, docs, prompt, meter=meter) as ask:
         def evaluate(case, seed):
             turns = [ask(case["query"])]
             if not turns[0]["stop"]:
@@ -53,7 +53,7 @@ def model_worker(model, prompt, meter):
             for key in ("input_tokens", "output_tokens"):
                 values = [t[key] for t in turns]
                 result[key] = None if None in values else sum(values)
-            grade = score(case, result)
+            grade = scorer(case, result)
             status = "pass" if grade["passed"] else "fail"
             if stop and stop not in plata.EARNED_FAILURES:
                 status = "outage"

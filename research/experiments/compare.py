@@ -24,7 +24,7 @@ def _paired(deltas):
 
 def summarize(rows, config=None):
     sizes = SIZES
-    if config and config["suite"] in ("paid", "openrouter", "banking"):
+    if config and config["suite"] in ("paid", "openrouter", "banking", "evidence"):
         from paid import variants
         sizes = tuple(variants(config))
     tasks = sorted({row["case"] for row in rows})
@@ -64,22 +64,34 @@ def summarize(rows, config=None):
                     passes=sum(wins[t] for t in ids), trials=len(ids) * len(REPS),
                     perfect_tasks=sum(wins[t] == len(REPS) for t in ids),
                     outages=sum(r["status"] == "outage" for r in group if r["case"] in ids))
+        if (config or {}).get("suite") == "evidence":
+            from evidence import metrics
+            stats.update(metrics(group))
         summaries[size] = stats
 
     def paired(candidate):
         a, b = (summaries[s]["task_pass_counts"] for s in (sizes[0], candidate))
+        matched = (config or {}).get("suite") == "evidence"
+
+        def estimate(deltas):
+            if matched:
+                # Sorted tasks contain all of A followed by all of B.
+                deltas = [statistics.mean(deltas[i:i+2] + deltas[12+i:14+i]) for i in range(0, 12, 2)]
+            return _paired(deltas)
+
         return {
             "direction": "1.5B minus 0.5B" if sizes == SIZES else f"{candidate} minus {sizes[0]}",
-            "uncertainty": ("Exploratory task bootstrap. Six tasks can yield degenerate intervals."
+            "uncertainty": ("Exploratory bootstrap across six follow-up groups." if matched else
+                            "Exploratory task bootstrap. Six tasks can yield degenerate intervals."
                             if len(tasks) == 6 else "Exploratory only. Repeated topics limit independence."),
-            "pass1": _paired([(b[t] - a[t]) / 4 for t in tasks]),
-            "pass4": _paired([int(b[t] == 4) - int(a[t] == 4) for t in tasks]),
+            "pass1": estimate([(b[t] - a[t]) / 4 for t in tasks]),
+            "pass4": estimate([int(b[t] == 4) - int(a[t] == 4) for t in tasks]),
         }
 
     return {
         "promotion_eligible": False, "models": summaries,
         "scope": ("Plata development only. Stops count as failures. Local compute cost is unknown."
-                  if sizes == SIZES else "Synthetic banking development only." if config["suite"] == "banking"
+                  if sizes == SIZES else "Synthetic banking development only." if config["suite"] in ("banking", "evidence")
                   else "Plata development only. Standard inference charges in USD."),
         "paired": paired(sizes[1]) if sizes == SIZES else {s: paired(s) for s in sizes[1:]},
     }

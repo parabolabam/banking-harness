@@ -22,10 +22,11 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 DATA = HERE.parent / "retrieval"
 SETS = HERE / "datasets"
-ROUTER_SUITES = {"openrouter", "banking"}
-GATEWAYS = {"banking": "OPENROUTER_API_KEY", "paid": "OPENAI_API_KEY", "openrouter": "OPENROUTER_API_KEY"}
+BANKING = {"banking", "evidence"}
+ROUTER_SUITES = {"openrouter", *BANKING}
+GATEWAYS = {**dict.fromkeys(ROUTER_SUITES, "OPENROUTER_API_KEY"), "paid": "OPENAI_API_KEY"}
 MODEL_SUITES = {"plata", *GATEWAYS}
-SUITES = {"banking": SETS / "banking.json", "dialogue": SETS / "knowledge.json", "bank": SETS / "synthetic.json",
+SUITES = {"evidence": SETS / "banking_pairs.json", "banking": SETS / "banking.json", "dialogue": SETS / "knowledge.json", "bank": SETS / "synthetic.json",
           "retrieval": DATA / "queries.json", "plata": SETS / "plata_dev.json",
           "paid": SETS / "plata_dev.json", "openrouter": SETS / "plata_dev_v3.json"}
 LIMITS = {"total": 0, "trial": 0, "concurrency": 1,
@@ -42,6 +43,9 @@ def digest(data):
 
 
 def cases(suite):
+    if suite == "evidence":
+        import evidence
+        return evidence.cases()
     rows = load_cases() if suite == "dialogue" else json.loads(SUITES[suite].read_bytes())
     if suite == "retrieval":
         for row in rows:
@@ -51,7 +55,9 @@ def cases(suite):
     return rows
 
 
-def build_plan(suite, seed, prompt=None):
+def build_plan(suite, seed, prompt=None, *, pilot=False):
+    if pilot and suite != "evidence":
+        raise ValueError("Pilot requires the matched evidence suite")
     if suite not in SUITES or type(seed) is not int or not 0 <= seed < 2**63:
         raise ValueError("expected a development suite and a nonnegative 63-bit seed")
     files = [SUITES[suite], HERE / "requirements.txt", HERE / "Dockerfile",
@@ -73,7 +79,7 @@ def build_plan(suite, seed, prompt=None):
         import plata
 
         text = plata.instruction() if prompt is None else prompt.strip()
-        task_count = 12 if suite == "openrouter" else 6
+        task_count = {"openrouter": 12, "evidence": 24}.get(suite, 6)
         if not text or len(cases(suite)) != task_count:
             raise ValueError("Expected a nonempty prompt and registered development tasks")
         files += plata.INPUTS + [HERE / "compare.py", HERE / "replay.go"]
@@ -92,7 +98,7 @@ def build_plan(suite, seed, prompt=None):
                 import openrouter
                 files += [openrouter.CONFIG, openrouter.LOCK, HERE / "openrouter.py"]
                 config.update(openrouter.settings(), task_count=task_count)
-                if suite == "banking":
+                if suite in BANKING:
                     import banking
                     files += [HERE / "banking.py", banking.DOCS, banking.PROMPT]
                     text = banking.PROMPT.read_text().strip()
@@ -103,8 +109,16 @@ def build_plan(suite, seed, prompt=None):
             config.update(purpose="paid development", metric="grounded Plata paid v3" if suite == "openrouter" else "grounded Plata paid v2",
                           settings={k: v for k, v in models.SETTINGS.items()
                                     if k not in ("sampling", "max_output_tokens")})
-            if suite == "banking":
+            if suite in BANKING:
                 config["metric"] = "Synthetic banking knowledge v1"
+            if suite == "evidence":
+                import evidence
+                files.extend(evidence.INPUTS)
+                config["metric"] = "Matched banking evidence v1"
+                if pilot:
+                    config.update(pilot=True, repetitions=1, task_count=2, metric="Evidence transport pilot")
+                    cap = min(1_000_000, config["limits"]["total"])
+                    config["limits"].update(total=cap, roles={"agent": cap})
             sizes = paid.variants(config)
     snapshot = freeze(ROOT, files, config, seed)
     # Same randomization across matched candidates, even when the code SHA changes.
@@ -116,6 +130,10 @@ def build_plan(suite, seed, prompt=None):
         schedule = [{**trial, "size": size, "case": trial["scenario"],
                      "scenario": size + "/" + trial["scenario"]}
                     for size in sizes for trial in schedule]
+    if suite == "evidence":
+        schedule = evidence.schedule(sizes, seed)
+        if pilot:
+            schedule = [t for t in schedule if t["case"].endswith("-04") and t["repetition"] == 1]
     return dict(snapshot, seed=seed, config=config, schedule=schedule)
 
 
@@ -133,12 +151,17 @@ def summarize(plan, rows, budget):
         any(row[k] != v for k, v in spec.items()) for spec, row in zip(scheduled, rows)
     ):
         raise ValueError("trial order or seed mismatch")
-    summary = report(rows, [r["scenario"] for r in scheduled if r["repetition"] == 1])
+    pilot = plan["config"].get("pilot", False)
+    summary = report(rows, [r["scenario"] for r in scheduled if r["repetition"] == 1],
+                     repetitions=1 if pilot else 4)
     if plan["config"]["suite"] in GATEWAYS:
         import paid
         paid.verify_costs(plan["config"], rows, budget)
     summary["data_valid"] = summary["promotion_eligible"] and not budget["pending"]
-    if plan["config"]["suite"] in MODEL_SUITES and summary["complete"]:
+    if pilot and summary["complete"]:
+        from evidence import pilot_summary
+        summary["pilot_routes"] = pilot_summary(rows)
+    elif plan["config"]["suite"] in MODEL_SUITES and summary["complete"]:
         import compare
         summary.update(compare.summarize(rows, plan["config"]))
     summary["promotion_eligible"] = False  # Development runs cannot qualify a candidate.
@@ -155,7 +178,8 @@ def summarize(plan, rows, budget):
 
 def execute(plan, out, limit=None, *, approval=None):
     if plan["config"]["suite"] in GATEWAYS:
-        if not approval or approval != plan["fingerprint"] or plan != build_plan(plan["config"]["suite"], plan["seed"]):
+        if not approval or approval != plan["fingerprint"] or plan != build_plan(
+                plan["config"]["suite"], plan["seed"], pilot=plan["config"].get("pilot", False)):
             raise ValueError("Approve the exact paid plan fingerprint with --approve")
         key = GATEWAYS[plan["config"]["suite"]]
         if not os.getenv(key, "").strip():
@@ -211,9 +235,12 @@ def _execute(plan, out, limit):
     if todo:
         if suite in MODEL_SUITES:
             import plata
-            if suite == "banking":
-                import banking
-                banking.preflight()
+            if suite == "evidence":
+                import evidence as worker_module
+                worker_module.preflight()
+            elif suite == "banking":
+                import banking as worker_module
+                worker_module.preflight()
             else:
                 plata.preflight(SUITES[suite])
         if suite in ROUTER_SUITES:
@@ -223,7 +250,7 @@ def _execute(plan, out, limit):
         for size, group in groupby(todo, key=lambda pair: pair[1].get("size")):
             if suite in MODEL_SUITES:
                 model = meter.models[size]["id"] if meter else size
-                worker = banking.model_worker if suite == "banking" else plata.model_worker
+                worker = worker_module.model_worker if suite in BANKING else plata.model_worker
                 runner = worker(model, plan["config"]["prompt"], meter)
             elif suite == "bank":
                 runner = nullcontext(exercise)
@@ -235,7 +262,7 @@ def _execute(plan, out, limit):
                     case = by_id[spec.get("case", spec["scenario"])]
                     role = "simulator" if suite == "bank" else "agent"
                     if meter:
-                        script = (case["query"], case["followup"]) if suite == "banking" else case["query"]
+                        script = (case["query"], case["followup"]) if suite in BANKING else case["query"]
                         result = meter.run(key, size, script, lambda: run(case, spec["seed"]))
                         # Per-call charges are settled. Commit only the trial result here.
                         db.finish(db.reserve(key, role, 0), 0, {**result, **spec})
@@ -244,7 +271,7 @@ def _execute(plan, out, limit):
                         result = run(case, spec["seed"])
                         db.finish(token, 0 if suite == "plata" else result["cost"], {**result, **spec})
     override = plan["config"].get("prompt") if suite == "plata" else None
-    if build_plan(suite, seed, override) != plan:
+    if build_plan(suite, seed, override, pilot=plan["config"].get("pilot", False)) != plan:
         raise ValueError("inputs changed during execution, discard run")
     completed = db.results()
     rows = [completed[key] for key in ids[:len(completed)]]
@@ -278,10 +305,13 @@ def main():
     parser.add_argument("--limit", type=int, help="pause after this many new trials")
     parser.add_argument("--plan", action="store_true", help="preflight without running")
     parser.add_argument("--prompt", type=Path, help="Plata only. Store resolved text in the manifest")
+    parser.add_argument("--pilot", action="store_true", help="Evidence only. One dialogue on both snapshots per model")
     parser.add_argument("--approve", help="Exact fingerprint of the paid development plan")
     args = parser.parse_args()
+    if args.pilot and args.suite != "evidence":
+        parser.error("--pilot requires evidence")
     if args.approve and args.suite not in GATEWAYS:
-        parser.error("--approve requires paid, openrouter or banking")
+        parser.error("--approve requires a paid suite")
     if args.prompt and args.suite != "plata":
         parser.error("--prompt requires plata")
     if args.suite == "verify":
@@ -289,7 +319,7 @@ def main():
             parser.error("verify requires --out only")
         result = verify(args.out)
     else:
-        plan = build_plan(args.suite, args.seed, args.prompt.read_text() if args.prompt else None)
+        plan = build_plan(args.suite, args.seed, args.prompt.read_text() if args.prompt else None, pilot=args.pilot)
         if args.plan:
             print(json.dumps(plan, indent=2))
             return

@@ -23,8 +23,8 @@ def economics(attempts):
 
 
 def screen(counts, reference):
-    if len(counts) not in (6, 12) or set(counts) != set(reference):
-        raise ValueError("Expected six or twelve matched tasks")
+    if len(counts) not in (6, 12, 24) or set(counts) != set(reference):
+        raise ValueError("Expected six, twelve or twenty-four matched tasks")
     if any(type(x) is not int or x not in range(5)
            for group in (counts, reference) for x in group.values()):
         raise ValueError("Expected 0 to 4 successes")
@@ -56,11 +56,20 @@ def audit(path):
     scorer = plata.score if grounded else plata.original_score
     if dataset == "banking.json":
         from banking import score as scorer
+    if (config or {}).get("suite") == "evidence":
+        import evidence
+        cases = {c["id"]: c for c in evidence.cases()}
+        scorer = evidence.score
     for row in rows:
         if row["grade"] != scorer(cases[row["case"]], row["result"]):
             raise ValueError("Cannot reproduce grade")
-    report = compare.summarize(rows, config)
     saved = json.loads((path / "report.json").read_text())
+    if (config or {}).get("pilot"):
+        routes = evidence.pilot_summary(rows)
+        if routes != saved["pilot_routes"]:
+            raise ValueError("Cannot reproduce pilot")
+        return routes
+    report = compare.summarize(rows, config)
     if any(saved[k] != value for k, value in report.items()):
         raise ValueError("Cannot reproduce comparison")
     reference = next(iter(report["models"].values()))["task_pass_counts"]

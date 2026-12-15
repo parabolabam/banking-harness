@@ -8,3 +8,4 @@
 - [x] 1.7 Restrict the active routes to OpenAI and Anthropic. Exercise two-turn synthetic evidence checks, isolation and metered continuations offline.
 - [x] 1.8 Audit case design and scorer sensitivity offline, prepare a separate paired draft and compare blind reviews.
 - [x] 1.9 Import independent blind and adversarial votes and block disputed pairs before candidate evaluation.
+- [x] 1.10 Isolate reviewed policy snapshots, test shortcut answers and constrain the transport pilot (refs #26, #28).

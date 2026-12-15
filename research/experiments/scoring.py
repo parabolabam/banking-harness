@@ -44,7 +44,7 @@ def _scores(rows):
     }
 
 
-def report(rows: list[dict], scenarios: list[str]) -> dict:
+def report(rows: list[dict], scenarios: list[str], *, repetitions=4) -> dict:
     """Pass¹ uses eligible trials, Pass⁴ uses complete eligible groups only.
 
     Exclude invalid trials from both estimates and outages from capability.
@@ -56,7 +56,9 @@ def report(rows: list[dict], scenarios: list[str]) -> dict:
             or len(set(scenarios)) != len(scenarios) or not isinstance(rows, list)):
         raise ValueError("expected a list of rows and unique nonempty scenario names")
 
-    remaining = {(s, i) for s in scenarios for i in range(1, 5)}
+    if repetitions not in (1, 4):
+        raise ValueError("Expected one pilot repetition or four evaluation repetitions")
+    remaining = {(s, i) for s in scenarios for i in range(1, repetitions + 1)}
     counts = dict.fromkeys(("pass", "fail", "invalid", "outage"), 0)
     required = {"scenario", "repetition", "status", "cost", "latency_ms"}
     for index, row in enumerate(rows):

@@ -69,3 +69,14 @@ The authoring workflow MUST separate proposed cases from the active paid schedul
 #### Scenario: Matching reviewers
 - **WHEN** both current reviews pass and the paired draft passes local checks
 - **THEN** mark the draft ready for human sign-off without promoting a model or starting paid evaluation
+
+### Requirement: Matched banking evidence
+The runner SHALL bind both reviewed synthetic snapshots and their votes to the frozen plan, isolate retrieval, and keep a transport pilot separate from repeated comparisons.
+
+#### Scenario: Same dialogue under different evidence
+- **WHEN** a dialogue is replayed with different applicable evidence
+- **THEN** the expected final value changes, and the report counts a matched success only when both complete dialogues pass
+
+#### Scenario: Bounded transport pilot
+- **WHEN** a pilot is requested on the four registered routes
+- **THEN** only one fee dialogue per snapshot and route is scheduled within one USD, with no four-repeat estimate or automatic expansion
