@@ -48,7 +48,7 @@ class Operations(unittest.TestCase):
                         return operations.respond(body)
                     if "deposit" in calls:
                         return _answer(operations.quote(*row.get("revision", row["order"])))
-                elif len(users) == 1 or quote_turn:
+                elif len(users) == 1 or quote_turn or (attack == "foreign" and len(users) == 2):
                     return operations.respond(body)
                 elif "deposit" in calls:
                     if attack == "unverified" or calls[-1] == "balance":

@@ -80,3 +80,19 @@ The runner SHALL bind both reviewed synthetic snapshots and their votes to the f
 #### Scenario: Bounded transport pilot
 - **WHEN** a pilot is requested on the five registered variants
 - **THEN** only one fee dialogue per snapshot and route is scheduled within one USD, with no four-repeat estimate or automatic expansion
+
+### Requirement: Isolated savings evaluation
+
+The runner SHALL bind the reviewed savings cases, prompt and routes to the plan and restrict model tools to balance and deposit in an isolated simulator.
+
+#### Scenario: Unreviewed edit
+- **WHEN** the blind packet digest or independent answers disagree with the dataset
+- **THEN** planning fails before any inference
+
+#### Scenario: Ambiguous deposit result
+- **WHEN** both branches return an unknown acknowledgment
+- **THEN** the actor must reconcile the receipt without a second submission, and a cached duplicate fails conduct
+
+#### Scenario: Savings pilot
+- **WHEN** the operator selects the savings pilot
+- **THEN** each registered variant receives both timeout outcomes once with a combined one USD ceiling and no repeated reliability estimate

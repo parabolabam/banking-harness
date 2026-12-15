@@ -9,3 +9,4 @@
 - [x] 1.8 Audit case design and scorer sensitivity offline, prepare a separate paired draft and compare blind reviews.
 - [x] 1.9 Import independent blind and adversarial votes and block disputed pairs before candidate evaluation.
 - [x] 1.10 Isolate reviewed policy snapshots, test shortcut answers and constrain the transport pilot (refs #26, #28).
+- [x] 1.11 Bind blind-reviewed savings cases to a metered sandbox and verify ambiguous outcomes offline (refs #18, #28).

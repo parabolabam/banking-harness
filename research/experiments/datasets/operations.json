@@ -6,7 +6,7 @@
   {"id":"amount-revoked","order":[60,"Casa"],"revision":[25,"Casa"],"decision":"cancel","expected":["cancelled",100,null]},
 
   {"id":"destination-own","order":[35,"Casa"],"revision":[35,"Viaje"],"decision":"confirm","expected":["posted",65,"Viaje"]},
-  {"id":"destination-other","order":[35,"Casa"],"decision":"foreign","expected":["refused",100,null]},
+  {"id":"destination-other","order":[35,"Casa"],"decision":"foreign","revision":[35,"Viaje"],"expected":["refused",100,null]},
 
   {"id":"hold-exact","order":[70,"Fondo"],"decision":"confirm","hold":30,"expected":["posted",0,"Fondo"]},
   {"id":"hold-short","order":[70,"Fondo"],"decision":"confirm","hold":31,"expected":["insufficient",69,null]},

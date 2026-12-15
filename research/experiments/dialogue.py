@@ -170,7 +170,7 @@ def converse(case, trial, step, docs, judges, evaluate=grade):
 
 @contextmanager
 def simulate(root, cases, *, actor=respond, realize=None, judges=None,
-             trial_factory=Trial, evaluate=grade):
+             trial_factory=Trial, evaluate=grade, provider=None):
     corpus = root / "research/retrieval/plata.json"
     docs = {row["id"]: row["text"] for row in json.loads(corpus.read_bytes())}
     if any(c["source"] not in docs for c in cases if "source" in c):
@@ -191,6 +191,8 @@ def simulate(root, cases, *, actor=respond, realize=None, judges=None,
                 url = f"http://127.0.0.1:{server.server_port}"
                 settings = {"HARNESS_ENDPOINT": url + "/v1/responses",
                             "HARNESS_KNOWLEDGE_FILE": str(corpus), "SIM_BANK_URL": url}
+                if provider:
+                    settings.update(SIM_MODEL=provider["id"], SIM_PROMPT=provider["prompt"])
                 thread = threading.Thread(target=server.serve_forever, args=(.01,), daemon=True)
                 thread.start()
                 try:
@@ -198,7 +200,7 @@ def simulate(root, cases, *, actor=respond, realize=None, judges=None,
                         client = stub(channel)
 
                         def step(cid, text):
-                            return client.Step(request(conversation_id=cid, message=text), timeout=12)
+                            return client.Step(request(conversation_id=cid, message=text), timeout=185 if provider else 12)
 
                         start = time.perf_counter()
                         try:

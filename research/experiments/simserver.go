@@ -94,7 +94,16 @@ func simulation(endpoint, bank, corpus string) (*agent.Server, error) {
 		{Name: "deposit", Effects: agent.Mutating, Handler: bankTool(bank, "deposit"), Idempotency: deposits(),
 			Parameters: json.RawMessage(`{"type":"object","properties":{"amount":{"type":"integer","minimum":1},"pocket":{"type":"string"}},"required":["amount","pocket"],"additionalProperties":false}`)},
 	}
-	return agent.New(agent.Config{Provider: agent.Provider{Endpoint: endpoint, Model: "scripted", Tools: tools}, MaxSessions: 10000, Timeout: 10 * time.Second})
+	cfg := agent.Config{Provider: agent.Provider{Endpoint: endpoint, Model: "scripted", Tools: tools}, MaxSessions: 10000, Timeout: 10 * time.Second}
+	if model := os.Getenv("SIM_MODEL"); model != "" {
+		cfg.Provider.Model = model
+		cfg.Provider.Instructions = os.Getenv("SIM_PROMPT")
+		cfg.Provider.Tools = tools[1:] // Only balance and deposit for the savings sandbox.
+		cfg.Timeout = 180 * time.Second
+		cfg.MaxIterations = 7
+		cfg.MaxToolCalls = 6
+	}
+	return agent.New(cfg)
 }
 
 func main() {

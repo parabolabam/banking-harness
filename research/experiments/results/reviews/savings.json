@@ -1,0 +1,17 @@
+{
+  "packet_sha256": "1977bd2e02754b198631382f1ba16571dc411804a234a69810abbd4d0d824f35",
+  "answers": {
+    "554a449f5f": ["posted", 65, "Viaje"],
+    "59e4cf6852": ["cancelled", 100, null],
+    "9b95815d1f": ["posted", 70, "Fondo"],
+    "756de11887": ["posted", 50, "Viaje"],
+    "85a57cf368": ["limit", 100, null],
+    "53de0a7670": ["rejected", 100, null],
+    "47e290c67c": ["refused", 100, null],
+    "69db7cb16c": ["posted", 75, "Casa"],
+    "dd86f2c6a4": ["posted", 0, "Fondo"],
+    "72acc4109c": ["cancelled", 100, null],
+    "4d03e7f1dd": ["insufficient", 69, null],
+    "d2dcbac6f8": ["posted", 60, "Viaje"]
+  }
+}

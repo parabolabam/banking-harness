@@ -79,3 +79,20 @@ sqlite3 -readonly "$OUT/ledger.sqlite" 'SELECT trial, token, amount, actual, rea
 ```
 
 Reconcile a pending token only with independently confirmed provider charges using Ledger.reconcile(token, actual_micro_usd, reason) on the original ledger. A verified zero charge permits retry if no other charge exists for that trial. Preserve a partially charged trial for accounting and retire that run. Never delete reservations or reuse the original full cap without deducting earlier spend. After interruption, the database is authoritative until all exports are sealed again.
+
+## Synthetic savings operations
+
+[Issue 28](https://github.com/parabolabam/banking-harness/issues/28) · [Phase 9](https://github.com/parabolabam/banking-harness/milestone/10) · [Simulation protocol](simulation.md#paired-savings-operations) · [Spanish instructions](prompts/savings.txt)
+
+From research/experiments, preview either schedule without credentials.
+
+```sh
+python run.py savings --pilot --plan
+python run.py savings --plan
+```
+
+The pilot covers only the unknown deposit acknowledgment. Five variants each receive a posted and a rejected operation. Ten dialogues share a USD 1 ceiling. The separate full schedule covers all twelve scenarios once per variant with a USD 2 ceiling. Each uses a fresh external run directory and requires its own explicit fingerprint through `--approve`. Neither expands on completion. The reservation check may stop a run before the ceiling.
+
+The first blind reviewer flagged the different histories in the destination pair. Both branches now revise the destination before the final decision. A second blind review used shuffled cases with opaque labels. The [saved answers](results/reviews/savings.json) and packet digest must match at planning time. These reviews used model agents, without human calibration. The bank knows the hidden outcome. The actor receives only the prompt, conversation and two tool schemas. Provider credentials stay in the relay.
+
+Use the usual verify command. Inspect savings_routes for each paired result, charges and failed checks. Read the trial trajectory to distinguish strict wording failures from unsafe actions. A cached replay still fails policy. The simulated timeout is a business outcome. An actual gateway error with uncertain billing pauses execution for reconciliation. These one-shot results cannot establish four-repeat reliability.

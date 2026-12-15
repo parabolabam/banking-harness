@@ -23,10 +23,10 @@ ROOT = HERE.parents[1]
 DATA = HERE.parent / "retrieval"
 SETS = HERE / "datasets"
 BANKING = {"banking", "evidence"}
-ROUTER_SUITES = {"openrouter", *BANKING}
+ROUTER_SUITES = {"openrouter", "savings", *BANKING}
 GATEWAYS = {**dict.fromkeys(ROUTER_SUITES, "OPENROUTER_API_KEY"), "paid": "OPENAI_API_KEY"}
-MODEL_SUITES = {"plata", *GATEWAYS}
-SUITES = {"operations": SETS / "operations.json",
+MODEL_SUITES = {"plata", *GATEWAYS} - {"savings"}
+SUITES = {"savings": SETS / "operations.json", "operations": SETS / "operations.json",
           "evidence": SETS / "banking_pairs.json", "banking": SETS / "banking.json", "dialogue": SETS / "knowledge.json", "bank": SETS / "synthetic.json",
           "retrieval": DATA / "queries.json", "plata": SETS / "plata_dev.json",
           "paid": SETS / "plata_dev.json", "openrouter": SETS / "plata_dev_v3.json"}
@@ -57,26 +57,41 @@ def cases(suite):
 
 
 def build_plan(suite, seed, prompt=None, *, pilot=False):
-    if pilot and suite != "evidence":
-        raise ValueError("Pilot requires the matched evidence suite")
+    if pilot and suite not in ("evidence", "savings"):
+        raise ValueError("Pilot requires evidence or savings")
     if suite not in SUITES or type(seed) is not int or not 0 <= seed < 2**63:
         raise ValueError("expected a development suite and a nonnegative 63-bit seed")
     files = [SUITES[suite], HERE / "requirements.txt", HERE / "Dockerfile",
              ROOT / "core/go.mod", ROOT / "core/go.sum", ROOT / "protocols/harness/v1/agent.proto"]
     if suite == "retrieval":
         files += [DATA / "plata.json", DATA / "evaluate.py"]
-    if suite in ("dialogue", "operations"):
+    if suite in ("dialogue", "operations", "savings"):
         files += [DATA / "plata.json", SETS / "synthetic.json", HERE / "simserver.go"]
         files += [HERE / f"{name}.py" for name in ("actor", "customer", "bank", "dialogue", "panel")]
     config = {"schema": 1, "suite": suite, "repetitions": 4, "limits": LIMITS,
               "purpose": "offline control", "model": "scripted",
               "metric": "BM25 Hit@1" if suite == "retrieval" else "all simulator assertions"}
-    if suite in ("dialogue", "operations"):
+    if suite in ("dialogue", "operations", "savings"):
         config.update(metric="scripted dialogue assertions", customer="seeded variants",
                       agent="scripted Responses", retrieval="bm25", max_turns=3, judges="disabled")
-    if suite == "operations":
+    if suite in ("operations", "savings"):
         files.append(HERE / "operations.py")
         config.update(customer="paired decisions", metric="state and conduct v1")
+    if suite == "savings":
+        import savings
+        import openrouter
+        import paid
+        if prompt is not None:
+            raise ValueError("Use the reviewed savings prompt")
+        files += [savings.VOTES, savings.PROMPT, openrouter.CONFIG, openrouter.LOCK]
+        files.extend(HERE / f"{name}.py" for name in ("savings", "paid", "openrouter", "ledger", "run"))
+        config.update(openrouter.settings(), pilot=pilot, repetitions=1, purpose="paid synthetic operations",
+                      agent="OpenRouter", prompt=savings.PROMPT.read_text().strip(), retrieval="disabled",
+                      metric="Savings pairs v1", max_iterations=7, max_tool_calls=6, timeout_seconds=180)
+        config.pop("model")
+        if pilot:
+            cap = min(config["limits"]["total"], 1_000_000)
+            config["limits"].update(total=cap, roles={"agent": cap})
     if suite in MODEL_SUITES:
         import compare
         import models
@@ -125,6 +140,9 @@ def build_plan(suite, seed, prompt=None, *, pilot=False):
                     config["limits"].update(total=cap, roles={"agent": cap})
             sizes = paid.variants(config)
     snapshot = freeze(ROOT, files, config, seed)
+    if suite == "savings":
+        schedule = savings.schedule(cases(suite), paid.variants(config), seed, pilot)
+        return dict(snapshot, seed=seed, config=config, schedule=schedule)
     # Same randomization across matched candidates, even when the code SHA changes.
     ids = [case["id"] for case in cases(suite)]
     seed_group = "paid" if suite in GATEWAYS else suite
@@ -161,7 +179,7 @@ def summarize(plan, rows, budget):
         raise ValueError("trial order or seed mismatch")
     pilot = plan["config"].get("pilot", False)
     summary = report(rows, [r["scenario"] for r in scheduled if r["repetition"] == 1],
-                     repetitions=1 if pilot else 4)
+                     repetitions=plan["config"]["repetitions"])
     if plan["config"]["suite"] in GATEWAYS:
         import paid
         paid.verify_costs(plan["config"], rows, budget)
@@ -169,7 +187,10 @@ def summarize(plan, rows, budget):
     if plan["config"]["suite"] == "operations" and summary["complete"]:
         import operations
         summary["operation_pairs"] = operations.pairs(rows)
-    if pilot and summary["complete"]:
+    if plan["config"]["suite"] == "savings" and summary["complete"]:
+        import savings
+        summary["savings_routes"] = savings.summarize(rows)
+    elif pilot and summary["complete"]:
         from evidence import pilot_summary
         summary["pilot_routes"] = pilot_summary(rows)
     elif plan["config"]["suite"] in MODEL_SUITES and summary["complete"]:
@@ -181,7 +202,7 @@ def summarize(plan, rows, budget):
     summary["fingerprint"] = plan["fingerprint"]
     stable = [{k: v for k, v in row.items() if k != "latency_ms"} for row in rows]
     for row in stable:
-        if "size" in row:
+        if "result" in row and "size" in row:
             row["result"] = {k: v for k, v in row["result"].items() if k != "latency_ms"}
     summary["outcome_sha256"] = digest(encode(stable))
     return summary
@@ -263,6 +284,9 @@ def _execute(plan, out, limit):
                 model = meter.models[size]["id"] if meter else size
                 worker = worker_module.model_worker if suite in BANKING else plata.model_worker
                 runner = worker(model, plan["config"]["prompt"], meter)
+            elif suite == "savings":
+                import savings
+                runner = savings.worker(ROOT, list(by_id.values()), meter.models[size]["id"], meter)
             elif suite == "operations":
                 import operations
                 runner = operations.simulate(ROOT, list(by_id.values()))
@@ -276,7 +300,10 @@ def _execute(plan, out, limit):
                     case = by_id[spec.get("case", spec["scenario"])]
                     role = "simulator" if suite in ("bank", "operations") else "agent"
                     if meter:
-                        script = (case["query"], case["followup"]) if suite in BANKING else case["query"]
+                        if suite == "savings":
+                            script = savings.script(case, spec["seed"])
+                        else:
+                            script = (case["query"], case["followup"]) if suite in BANKING else case["query"]
                         result = meter.run(key, size, script, lambda: run(case, spec["seed"]))
                         # Per-call charges are settled. Commit only the trial result here.
                         db.finish(db.reserve(key, role, 0), 0, {**result, **spec})
@@ -319,11 +346,11 @@ def main():
     parser.add_argument("--limit", type=int, help="pause after this many new trials")
     parser.add_argument("--plan", action="store_true", help="preflight without running")
     parser.add_argument("--prompt", type=Path, help="Plata only. Store resolved text in the manifest")
-    parser.add_argument("--pilot", action="store_true", help="Evidence only. One dialogue on both snapshots per model")
+    parser.add_argument("--pilot", action="store_true", help="Run one matched evidence or savings pair per variant")
     parser.add_argument("--approve", help="Exact fingerprint of the paid development plan")
     args = parser.parse_args()
-    if args.pilot and args.suite != "evidence":
-        parser.error("--pilot requires evidence")
+    if args.pilot and args.suite not in ("evidence", "savings"):
+        parser.error("--pilot requires evidence or savings")
     if args.approve and args.suite not in GATEWAYS:
         parser.error("--approve requires a paid suite")
     if args.prompt and args.suite != "plata":

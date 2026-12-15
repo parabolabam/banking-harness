@@ -117,6 +117,7 @@ class Meter:
         self.db = db
         self.models = variants(config)
         self.maximum = config["max_output_tokens"]
+        self.savings_prompt = config["prompt"] if config.get("suite") == "savings" else None
         self.lock = threading.Lock()
         self.active = False
 
@@ -151,9 +152,13 @@ class Meter:
         script = self.query if isinstance(self.query, tuple) else (self.query,)
         users = [item for item in request["input"] if item.get("role") == "user"]
         expected = [{"role": "user", "content": text} for text in script]
+        allowed = {"balance", "deposit"} if self.savings_prompt else {"search_knowledge"}
+        if self.savings_prompt and (request.get("instructions") != self.savings_prompt
+                                    or {t["name"] for t in request["tools"]} != allowed):
+            raise ValueError("Unexpected savings protocol")
         if (request["model"] != model["id"] or not users or request["input"][0] != expected[0]
                 or users != expected[:len(users)]
-                or any(t["type"] != "function" or t["name"] != "search_knowledge" for t in request["tools"])):
+                or any(t["type"] != "function" or t["name"] not in allowed for t in request["tools"])):
             raise ValueError("Unexpected model, task or tool")
         request.update(store=False, service_tier="default", reasoning={"effort": model["effort"]},
                        max_output_tokens=self.maximum)
