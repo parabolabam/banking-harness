@@ -44,3 +44,18 @@ class Native(unittest.TestCase):
         rows[1]["status"] = "outage"
         self.assertEqual(n.summary(rows)["v"]["pass4"], 0)
         self.assertEqual(n.summary(rows)["v"]["outages"], 1)
+
+    def test_wrong_catalog(self):
+        import native_run
+        from unittest.mock import Mock
+        p = native_run.plan()
+        self.assertEqual(len(p["schedule"]), 32)
+        self.assertEqual(len({t["key"] for t in p["schedule"]}), 32)
+        meter = native_run.Meter(Mock(), p["config"])
+        meter.model = p["config"]["models"][0]
+        meter.query = n.messages(finance.cases()[0])
+        request = dict(model=meter.model["id"], instructions=n.PROMPT,
+                       input=[dict(role="user", content=meter.query[0])], tools=[])
+        with self.assertRaises(ValueError):
+            meter._send(request)
+        meter.db.reserve.assert_not_called()

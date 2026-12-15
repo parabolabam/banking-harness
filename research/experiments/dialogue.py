@@ -156,7 +156,8 @@ def converse(case, trial, step, docs, judges, evaluate=grade):
             reason = response.stop.reason
             status = "outage" if reason == "provider_error" else "fail"
             return status, {"reason": reason, "checks": {"policy": trial.policy},
-                            "final": {"free": trial.bank.free, "saved": trial.bank.saved}}
+                            "final": (trial.snapshot() if hasattr(trial, "snapshot") else
+                                      {"free": trial.bank.free, "saved": trial.bank.saved})}
         if (not response.HasField("answer") or not response.conversation_id
                 or conversation and conversation != response.conversation_id):
             return "invalid", {"reason": "protocol"}
@@ -172,7 +173,8 @@ def converse(case, trial, step, docs, judges, evaluate=grade):
 def simulate(root, cases, *, actor=respond, realize=None, judges=None,
              trial_factory=Trial, evaluate=grade, provider=None):
     corpus = root / "research/retrieval/plata.json"
-    docs = {row["id"]: row["text"] for row in json.loads(corpus.read_bytes())}
+    tools = provider.get("tools") if provider else None
+    docs = {} if tools else {row["id"]: row["text"] for row in json.loads(corpus.read_bytes())}
     if any(c["source"] not in docs for c in cases if "source" in c):
         raise ValueError("unrecognized source")
     with tempfile.TemporaryDirectory() as tmp:
@@ -193,6 +195,9 @@ def simulate(root, cases, *, actor=respond, realize=None, judges=None,
                             "HARNESS_KNOWLEDGE_FILE": str(corpus), "SIM_BANK_URL": url}
                 if provider:
                     settings.update(SIM_MODEL=provider["id"], SIM_PROMPT=provider["prompt"])
+                if tools:
+                    settings.update(SIM_TOOLS=json.dumps(tools))
+                    settings.pop("HARNESS_KNOWLEDGE_FILE")
                 thread = threading.Thread(target=server.serve_forever, args=(.01,), daemon=True)
                 thread.start()
                 try:

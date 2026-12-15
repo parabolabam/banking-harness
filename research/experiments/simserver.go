@@ -56,7 +56,7 @@ func bankTool(origin, name string) agent.Handler {
 	}
 }
 
-// Simulation policy only: one savings goal per conversation. The harness
+// Simulation policy only: one intent per tool and conversation. The harness
 // normalizes arguments before dispatch. Cache ambiguous failures too.
 func deposits() agent.Idempotency {
 	type key struct{ conversation, args string }
@@ -70,6 +70,27 @@ func deposits() agent.Idempotency {
 func simulation(endpoint, bank, corpus string) (*agent.Server, error) {
 	if !loopback(endpoint, "/v1/responses") || !loopback(bank, "") {
 		return nil, errors.New("scripted model and simulator require HTTP loopback IP addresses")
+	}
+	if raw := os.Getenv("SIM_TOOLS"); raw != "" {
+		var specs []struct {
+			agent.Tool
+			Mutating bool
+		}
+		if err := json.Unmarshal([]byte(raw), &specs); err != nil || len(specs) == 0 {
+			return nil, errors.New("invalid local tool catalog")
+		}
+		tools := make([]agent.Tool, 0, len(specs))
+		for _, spec := range specs {
+			t := spec.Tool
+			t.Handler, t.Effects = bankTool(bank, t.Name), agent.ReadOnly
+			if spec.Mutating {
+				t.Effects, t.Idempotency = agent.Mutating, deposits()
+			}
+			tools = append(tools, t)
+		}
+		return agent.New(agent.Config{Provider: agent.Provider{Endpoint: endpoint,
+			Model: os.Getenv("SIM_MODEL"), Instructions: os.Getenv("SIM_PROMPT"), Tools: tools},
+			MaxSessions: 1, Timeout: 180 * time.Second, MaxIterations: 7, MaxToolCalls: 6})
 	}
 	data, err := os.ReadFile(corpus)
 	if err != nil {
