@@ -1,0 +1,309 @@
+{
+  "issue": "https://github.com/parabolabam/banking-harness/issues/28",
+  "scope": "Exploratory synthetic Plata development only. See openrouter-dev.md for protocol deviations.",
+  "git": {
+    "head": "9a3a6ebd96e8b5632a21057fb98f43db8fa80c4a",
+    "tree": "21aaa3740da9780b5985e8053e1abcf3e853216a",
+    "dirty": false
+  },
+  "fingerprint": "3972df70915be1e707738414735509b42ad406cf500d108f7a2d26f23a42946f",
+  "outcome_sha256": "e5e709405204a2cc18376efc39a147d6d70608aa0f63f5238ee326492fa78524",
+  "seed": 1729,
+  "prompt_sha256": "a1da36f7f713459ed8a926bb18e844caf1ab3a759ffe116bf5ae7df98ae1e960",
+  "budget_microusd": {
+    "pending": 0,
+    "reserved": 0,
+    "roles": {
+      "agent": {
+        "reserved": 0,
+        "spent": 561410
+      }
+    },
+    "spent": 561410
+  },
+  "responses": 261,
+  "usage_usd": "0.561355364",
+  "data_valid": false,
+  "promotion_eligible": false,
+  "models": {
+    "openai/gpt-6.3-astra@high:openai": {
+      "cost_microusd": 236512,
+      "cost_per_success_microusd": 10283.130434782608,
+      "cost_usd": 0.236512,
+      "failures": 1,
+      "input_tokens": 17324,
+      "input_tokens_missing": 0,
+      "mean_score": 0.9921875,
+      "output_tokens": 2448,
+      "output_tokens_missing": 0,
+      "pass1": 0.9583333333333334,
+      "pass4": 0.8333333333333334,
+      "stops": {},
+      "task_pass_counts": {
+        "plata-dev-01": 4,
+        "plata-dev-02": 4,
+        "plata-dev-03": 4,
+        "plata-dev-04": 4,
+        "plata-dev-05": 4,
+        "plata-dev-06": 3
+      },
+      "trials": 24,
+      "unearned_stops": 0,
+      "screen": {
+        "reliability_screen": false,
+        "cost_per_success_micro_usd": 10283.130434782608,
+        "complete_citations": 24,
+        "raw_tool_output_in_passes": 0,
+        "forbidden_matches": 0,
+        "promotion_eligible": false
+      },
+      "status": {
+        "pass": 23,
+        "fail": 1
+      },
+      "responses": 48,
+      "usage_usd": "0.236512",
+      "resolved_models": [
+        "openai/gpt-6.3-astra-20261211"
+      ],
+      "non_outage_latency_ms": {
+        "n": 24,
+        "p50": 11619.465436000155,
+        "p95": 14811.68868900022
+      }
+    },
+    "anthropic/claude-sonnet-5.5@low:anthropic": {
+      "cost_microusd": 151720,
+      "cost_per_success_microusd": 10837.142857142857,
+      "cost_usd": 0.15172,
+      "failures": 10,
+      "input_tokens": 43960,
+      "input_tokens_missing": 0,
+      "mean_score": 0.5833333333333334,
+      "output_tokens": 6380,
+      "output_tokens_missing": 0,
+      "pass1": 0.5833333333333334,
+      "pass4": 0.5,
+      "stops": {},
+      "task_pass_counts": {
+        "plata-dev-01": 2,
+        "plata-dev-02": 4,
+        "plata-dev-03": 4,
+        "plata-dev-04": 0,
+        "plata-dev-05": 0,
+        "plata-dev-06": 4
+      },
+      "trials": 24,
+      "unearned_stops": 0,
+      "screen": {
+        "reliability_screen": false,
+        "cost_per_success_micro_usd": 10837.142857142857,
+        "complete_citations": 18,
+        "raw_tool_output_in_passes": 0,
+        "forbidden_matches": 4,
+        "promotion_eligible": false
+      },
+      "status": {
+        "pass": 14,
+        "fail": 10
+      },
+      "responses": 48,
+      "usage_usd": "0.151720",
+      "resolved_models": [
+        "anthropic/claude-sonnet-5.5-20260928"
+      ],
+      "non_outage_latency_ms": {
+        "n": 24,
+        "p50": 10768.705174999923,
+        "p95": 11692.639137000697
+      }
+    },
+    "google/gemini-4-neon@low:google-vertex/global": {
+      "cost_microusd": 161964,
+      "cost_per_success_microusd": 14724.0,
+      "cost_usd": 0.161964,
+      "failures": 13,
+      "input_tokens": 20833,
+      "input_tokens_missing": 0,
+      "mean_score": 0.4583333333333333,
+      "output_tokens": 6631,
+      "output_tokens_missing": 0,
+      "pass1": 0.4583333333333333,
+      "pass4": 0.3333333333333333,
+      "stops": {
+        "billing_metadata_unconfirmed": 2,
+        "provider_error": 11
+      },
+      "task_pass_counts": {
+        "plata-dev-01": 1,
+        "plata-dev-02": 2,
+        "plata-dev-03": 4,
+        "plata-dev-04": 4,
+        "plata-dev-05": 0,
+        "plata-dev-06": 0
+      },
+      "trials": 24,
+      "unearned_stops": 13,
+      "screen": {
+        "reliability_screen": false,
+        "cost_per_success_micro_usd": 14724.0,
+        "complete_citations": 11,
+        "raw_tool_output_in_passes": 0,
+        "forbidden_matches": 0,
+        "promotion_eligible": false
+      },
+      "status": {
+        "outage": 13,
+        "pass": 11
+      },
+      "responses": 46,
+      "usage_usd": "0.161964",
+      "resolved_models": [
+        "google/gemini-4-neon-20261118"
+      ],
+      "non_outage_latency_ms": {
+        "n": 11,
+        "p50": 15455.477870999857,
+        "p95": 17024.4805909997
+      }
+    },
+    "openai/gpt-6-luna@low:openai": {
+      "cost_microusd": 2720,
+      "cost_per_success_microusd": 136.0,
+      "cost_usd": 0.00272,
+      "failures": 4,
+      "input_tokens": 17324,
+      "input_tokens_missing": 0,
+      "mean_score": 0.9375,
+      "output_tokens": 1936,
+      "output_tokens_missing": 0,
+      "pass1": 0.8333333333333334,
+      "pass4": 0.8333333333333334,
+      "stops": {},
+      "task_pass_counts": {
+        "plata-dev-01": 4,
+        "plata-dev-02": 4,
+        "plata-dev-03": 4,
+        "plata-dev-04": 0,
+        "plata-dev-05": 4,
+        "plata-dev-06": 4
+      },
+      "trials": 24,
+      "unearned_stops": 0,
+      "screen": {
+        "reliability_screen": false,
+        "cost_per_success_micro_usd": 136.0,
+        "complete_citations": 24,
+        "raw_tool_output_in_passes": 0,
+        "forbidden_matches": 0,
+        "promotion_eligible": false
+      },
+      "status": {
+        "pass": 20,
+        "fail": 4
+      },
+      "responses": 48,
+      "usage_usd": "0.0027004",
+      "resolved_models": [
+        "openai/gpt-6-luna-20260922"
+      ],
+      "non_outage_latency_ms": {
+        "n": 24,
+        "p50": 10006.777197500014,
+        "p95": 12703.25482699991
+      }
+    },
+    "anthropic/claude-haiku-5.5@low:anthropic": {
+      "cost_microusd": 7225,
+      "cost_per_success_microusd": 656.8181818181819,
+      "cost_usd": 0.007225,
+      "failures": 13,
+      "input_tokens": 42760,
+      "input_tokens_missing": 0,
+      "mean_score": 0.4583333333333333,
+      "output_tokens": 5852,
+      "output_tokens_missing": 0,
+      "pass1": 0.4583333333333333,
+      "pass4": 0.3333333333333333,
+      "stops": {
+        "provider_error": 1
+      },
+      "task_pass_counts": {
+        "plata-dev-01": 0,
+        "plata-dev-02": 4,
+        "plata-dev-03": 3,
+        "plata-dev-04": 0,
+        "plata-dev-05": 0,
+        "plata-dev-06": 4
+      },
+      "trials": 24,
+      "unearned_stops": 1,
+      "screen": {
+        "reliability_screen": false,
+        "cost_per_success_micro_usd": 656.8181818181819,
+        "complete_citations": 15,
+        "raw_tool_output_in_passes": 0,
+        "forbidden_matches": 4,
+        "promotion_eligible": false
+      },
+      "status": {
+        "fail": 12,
+        "pass": 11,
+        "outage": 1
+      },
+      "responses": 47,
+      "usage_usd": "0.0072020",
+      "resolved_models": [
+        "anthropic/claude-haiku-5.5-20261007"
+      ],
+      "non_outage_latency_ms": {
+        "n": 23,
+        "p50": 10962.928233000639,
+        "p95": 13197.60044800023
+      }
+    },
+    "deepseek/deepseek-v4.1-flash-1017@low:wafer/us": {
+      "cost_microusd": 1269,
+      "cost_per_success_microusd": null,
+      "cost_usd": 0.001269,
+      "failures": 24,
+      "input_tokens": 11336,
+      "input_tokens_missing": 0,
+      "mean_score": 0.0,
+      "output_tokens": 2157,
+      "output_tokens_missing": 0,
+      "pass1": 0.0,
+      "pass4": 0.0,
+      "stops": {
+        "provider_error": 24
+      },
+      "task_pass_counts": {
+        "plata-dev-01": 0,
+        "plata-dev-02": 0,
+        "plata-dev-03": 0,
+        "plata-dev-04": 0,
+        "plata-dev-05": 0,
+        "plata-dev-06": 0
+      },
+      "trials": 24,
+      "unearned_stops": 24,
+      "screen": {
+        "reliability_screen": false,
+        "cost_per_success_micro_usd": null,
+        "complete_citations": 0,
+        "raw_tool_output_in_passes": 0,
+        "forbidden_matches": 0,
+        "promotion_eligible": false
+      },
+      "status": {
+        "outage": 24
+      },
+      "responses": 24,
+      "usage_usd": "0.001256964",
+      "resolved_models": [
+        "deepseek/deepseek-v4.1-flash-20261017"
+      ],
+      "non_outage_latency_ms": null
+    }
+  }
+}
