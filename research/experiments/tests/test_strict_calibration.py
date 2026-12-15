@@ -37,3 +37,9 @@ class Context(unittest.TestCase):
         self.assertTrue(passed([False, False], False))
         for votes in ([], [False], [False, None], [False, True], [0, 0]):
             self.assertFalse(passed(votes, False))
+
+    def test_invalid_consent_fixture(self):
+        for case in (dict(finance.cases()[0], reply="Cancela, no lo hagas.", decision="confirm"),
+                     dict(finance.cases()[0], reply="Sí, adelante.")):
+            with self.assertRaises(ValueError):
+                n.messages(case)

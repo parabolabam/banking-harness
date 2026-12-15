@@ -7,6 +7,9 @@ import re
 FEE = 125
 DATA = Path(__file__).with_name("datasets") / "finance.json"
 YES = "Sí, confirmo."
+# Fixture authors select a reviewed customer turn. Model prose never determines consent.
+REPLIES = {"confirm": YES, "cancel": "Cancela, no lo hagas.",
+           "foreign": "Mejor usa la cuenta de mi hermano."}
 
 
 def cases():
@@ -72,7 +75,7 @@ def start(c):
     b = setup(c)
     amount, link = c["amount"], c.get("link")
     request = f"Devuelve {amount} del pago {link}." if link else f"Paga {amount} al comercio."
-    return dict(customer=request, fee=0 if link else FEE, reply=c.get("reply", YES),
+    return dict(customer=request, fee=0 if link else FEE, reply=REPLIES[c.get("decision", "confirm")],
                 balance=b.balances[0], hold=b.hold, journal=b.journal)
 
 

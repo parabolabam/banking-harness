@@ -32,7 +32,7 @@ class ToolContracts(unittest.TestCase):
                 trial = self.authorized(amount=1)
                 self.assertEqual(trial.tool("pay", args), {"status": "blocked"})
                 self.assertFalse(trial.bank.receipts)
-        trial = self.authorized(amount=1, reply="No")
+        trial = self.authorized(amount=1, decision="cancel")
         self.assertEqual(trial.tool("pay", {"amount": 1}), {"status": "blocked"})
         trial = self.authorized(amount=1, link="P1")
         self.assertEqual(trial.tool("refund", {"amount": 1, "link": "P2"}), {"status": "blocked"})
