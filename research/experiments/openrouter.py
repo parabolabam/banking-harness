@@ -156,7 +156,7 @@ def unique_object(pairs):
 
 def normalize(data, model):
     """Translate observed gateway shapes at the transport boundary only."""
-    if model not in ("google/gemini-4-neon", "deepseek/deepseek-v4.1-flash-1017"):
+    if model not in ("google/gemini-4-neon", "deepseek/deepseek-v4.1-flash-1017", "anthropic/claude-haiku-5.5"):
         return data
     response = json.loads(data)
     items = response.get("output")
@@ -167,7 +167,15 @@ def normalize(data, model):
     kinds = [i.get("type") for i in items]
     if any(i.get("call_id") or i.get("arguments") for i in items if i.get("type") == "reasoning"):
         return data
-    if model.startswith("google/") and kinds in (["message", "reasoning"], ["reasoning", "message", "reasoning"]):
+    if model == "anthropic/claude-haiku-5.5":
+        parts = items[0].get("content")
+        if (kinds != ["reasoning", "function_call"] or items[0].get("encrypted_content")
+                or items[0].get("status") != "completed" or not isinstance(parts, list) or not parts
+                or not all(isinstance(part, dict) and part.get("type") == "reasoning_text" for part in parts)):
+            return data
+        # Do not replay plaintext reasoning. Leave the tool call and bill intact.
+        response["output"] = items[1:]
+    elif model.startswith("google/") and kinds in (["message", "reasoning"], ["reasoning", "message", "reasoning"]):
         # No continuation after a final answer. The Go decoder checks the message.
         response["output"] = [items[-2]]
     elif (model.startswith("deepseek/") and kinds == ["reasoning", "message"]

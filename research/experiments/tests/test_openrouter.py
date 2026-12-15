@@ -111,6 +111,17 @@ class RouterTests(unittest.TestCase):
         self.assertEqual([r["seed"] for r in direct["schedule"][:24]],
                          [r["seed"] for r in self.plan["schedule"][:48] if r["case"] in original])
 
+    def test_haiku_tool_prefix(self):
+        import openrouter
+        tool = dict(type="function_call", name="search_knowledge", call_id="a", arguments="{}")
+        prefix = dict(type="reasoning", status="completed", content=[dict(type="reasoning_text", text="fixture")])
+        for item in (prefix, dict(prefix, encrypted_content="opaque"), dict(prefix, status="incomplete"),
+                     dict(prefix, call_id="unexpected"), dict(prefix, content=[])):
+            raw = json.dumps(dict(output=[item, tool])).encode()
+            result = json.loads(openrouter.normalize(raw, "anthropic/claude-haiku-5.5"))
+            self.assertEqual(result["output"], [tool] if item == prefix else [item, tool])
+            self.assertEqual(openrouter.normalize(raw, "openai/gpt-6-luna"), raw)
+
     def test_gateway_shapes(self):
         import openrouter
         reason = dict(type="reasoning", summary=[])
@@ -190,6 +201,9 @@ class RouterTests(unittest.TestCase):
                 value, refs = case["expected"][turn]
                 text = value + "".join(f" [{ref}]" for ref in refs)
                 data["output"][0]["content"][0]["text"] = text
+            if req["model"] == "anthropic/claude-haiku-5.5" and data["output"][0]["type"] == "function_call":
+                data["output"].insert(0, dict(type="reasoning", status="completed",
+                                              content=[dict(type="reasoning_text", text="fixture")]))
             return json.dumps(data).encode()
 
         self.post.side_effect = respond
