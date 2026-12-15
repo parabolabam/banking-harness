@@ -73,5 +73,7 @@ An independent agent reproduced false passes and false failures and reviewed the
 
 ## 9. Strict Responses contracts (#26, #28)
 
-- [ ] 9.1 Require schema on actor turns, preserve tool calls and reject malformed answers.
-- [ ] 9.2 Validate native judge verdicts and preserve diagnostics.
+- [x] 9.1 Require schema on actor turns, preserve tool calls and reject malformed answers.
+- [x] 9.2 Validate native judge verdicts and preserve diagnostics.
+
+208 experiment tests passed and 28 related checks passed after stricter duplicate handling. Nine synthetic adapter tests passed. Go tests, vet, simulator and trial tests passed. Docker unavailable for make verify. Both live ledgers verified. Results and limitations are in research/experiments/native-finance.md. No official tasks or merge.

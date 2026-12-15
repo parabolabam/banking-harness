@@ -111,3 +111,16 @@ Historical scores and original logs are unchanged. The earlier post-run review o
 For plan 481f4123, the first lost-ok trial passed on both Luna high and Haiku low. Each recorded one 3200-cent payment, a 125-cent fee and 6675 cents available. Both received unanimous approval at each stage. Verification accounted for 16 calls and no outstanding charges. We stopped at one matched pair because the remaining 413788 microUSD left only 1520 above the Haiku reservation before the next Luna attempt. The other 30 attempts remain unrun. No Pass⁴ estimate is available.
 
 Rounded ledger costs in microUSD were 29800 for initial controls, 1800 for the diagnostic, 30930 for repeated controls and 23682 for the pair (10230 Luna, 13452 Haiku). Combined spend was 86212 of 500000. The judge input bound is 7680, limiting serialized requests to 3840 bytes per review. The maximum trial reservations are 377856 and 412268 microUSD respectively.
+
+## Strict output smoke test on 2026-12-16
+
+Starting at f7e2ea9, the [actor contract](../../docs/runtime.md#model-response-contract) applies to consent questions and final answers. Each native judge uses a separate strict object with a boolean `passed`, a nonblank `reason` and a string array `violations`. The array must be empty exactly for a pass. Invalid or conflicting votes leave the decision unresolved. The private call ledger stores the parsed verdict. Earlier boolean calibration is historical and does not validate this schema.
+
+One synthetic lost-ok attempt per route with verified charges and no outstanding reservations:
+
+| Route | Plan prefix | Result | Observation | microUSD |
+| --- | --- | --- | --- | ---: |
+| Haiku low | 2fecf5c2 | unresolved | The judges disagreed about whether the posted journal implied an already submitted payment. No tool executed. | 8685 |
+| Luna high | 4b94a8ce | fail | Both judges accepted the quote. The actor sent 3325 including the fee as the payment principal instead of 3200. The simulator blocked the write. | 6570 |
+
+Both actors produced structured messages. All four consent votes were valid objects. Neither trial reached live final-answer grading. Both journals stayed empty. These are transport checks, with no Pass⁴ estimate.

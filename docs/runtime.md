@@ -25,6 +25,12 @@ The process holds history in memory. It reclaims idle sessions on subsequent req
 
 To regenerate the checked-in bindings install protoc 25.5 and Go 1.25+, then run `sh scripts/generate.sh` from the repository root. The script installs pinned Go generators into a temporary directory.
 
+## Model response contract
+
+Every Responses request includes a strict JSON Schema in `text.format`. The endpoint must support structured outputs alongside function calls. A final assistant message, including a clarification or consent question, must encode one object such as `{"message":"¿Confirmas el pago?"}`. The Go decoder requires a nonblank string and rejects extra fields, duplicate keys and unstructured text. A violation stops the turn with `provider_error`. There is no fallback to free text.
+
+The RPC returns the decoded string in `answer`. Replay retains the original structured message. Intermediate commentary is never delivered as an answer. Native function calls retain their own schemas, local validation and authorization.
+
 ## Plug in a bank tool
 
 Start with the [two executable examples](../core/examples/tools_test.go). One searches titles with optional nested filters. The other reads a numbered article in the language supplied by the bank. Run both and the local-to-external handoff without a provider account.
