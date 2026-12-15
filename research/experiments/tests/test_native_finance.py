@@ -59,3 +59,30 @@ class Native(unittest.TestCase):
         with self.assertRaises(ValueError):
             meter._send(request)
         meter.db.reserve.assert_not_called()
+
+    def test_transport_prefix(self):
+        import json
+        import openrouter
+        model = "anthropic/claude-haiku-5.5"
+        prefix = dict(type="reasoning", status="completed", content=[dict(type="reasoning_text", text="fixture")])
+        message = dict(type="message", status="completed", role="assistant",
+                       content=[dict(type="output_text", text="Unrelated greeting")])
+        for first, second in [(prefix,message), (dict(prefix,status="incomplete"),message),
+                              (dict(prefix,encrypted_content="opaque"),message),
+                              (dict(prefix,call_id="x"),message), (prefix,dict(message,role="user")),
+                              (prefix,dict(message,status="incomplete")), (prefix,dict(message,phase="commentary"))]:
+            envelope = dict(status="completed", output=[first,second], usage=dict(cost=1))
+            raw = json.dumps(envelope).encode()
+            actual = json.loads(openrouter.normalize(raw,model))
+            if first == prefix and second == message:
+                envelope["output"] = [message]
+            self.assertEqual(actual,envelope)
+            self.assertEqual(openrouter.normalize(raw,"openai/gpt-6-luna"),raw)
+
+    def test_one_route(self):
+        import native_run
+        p = native_run.plan("anthropic/claude-haiku-5.5@low:anthropic")
+        self.assertEqual(len(p["schedule"]),16)
+        self.assertEqual(len(p["config"]["models"]),1)
+        with self.assertRaises(ValueError):
+            native_run.plan("unknown")
