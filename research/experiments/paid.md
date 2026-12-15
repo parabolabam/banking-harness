@@ -6,7 +6,7 @@ Both suites send synthetic development questions, the versioned prompt and retri
 
 ## OpenRouter
 
-The `openrouter` suite uses only OPENROUTER_API_KEY and the [OpenRouter Responses endpoint](https://openrouter.ai/docs/api/reference/responses/overview). The default matrix has six routes, six questions and four conversations per question. The first variant is the reference. GPT-6.3 Astra and Luna use the same prompts and scheduled seeds as the direct runs.
+The `openrouter` suite uses only OPENROUTER_API_KEY and the [OpenRouter Responses endpoint](https://openrouter.ai/docs/api/reference/responses/overview). The default matrix has six routes, twelve questions and four conversations per question (288 attempts). [Version 3](datasets/plata_dev_v3.json) retains six previously inspected questions with revised lexical rules and adds six questions on the same public sources. Report questions 01–06 and 07–12 separately. The direct and local controls retain version 2. The first variant is the reference. GPT-6.3 Astra and Luna use the same prompts and scheduled seeds as the direct runs.
 
 From the repository root, list paid text candidates advertising tools and reasoning with indicative USD per million input and output tokens. The second command reads the committed [route lock](configs/openrouter.lock.json) offline.
 
@@ -17,11 +17,11 @@ python research/experiments/run.py openrouter --plan
 
 Edit [the route list](configs/openrouter.toml) using tags from `https://openrouter.ai/api/v1/models/{author}/{model}/endpoints`. Run `python research/experiments/openrouter.py --refresh` to download endpoint prices without credentials. Review and commit both files before planning. Public metadata cannot guarantee account access, supported reasoning levels or privacy eligibility.
 
-For a real run, use the approval process below with `openrouter` in place of `paid`, its own fingerprint, its own key and a fresh directory. Each directory has an independent budget. The example sets $10 per directory and $0.60 per conversation. Use an OpenRouter credit limit as a second control. No fallback to a direct key is available.
+For a real run, use the approval process below with `openrouter` in place of `paid`, its own fingerprint, its own key and a fresh directory. Each directory has an independent budget. The OpenRouter example sets $2 per directory and $0.60 per conversation. Use an OpenRouter credit limit as a second control. No fallback to a direct key is available.
 
 Before starting or resuming inference, the runner checks the public prices against the frozen plan. It restricts [routing](https://openrouter.ai/docs/guides/routing/provider-selection) to the configured tag, rejects fallback and data collection, requires parameter support and caps prompt and completion rates. A base slug can cover multiple deployments. The response must confirm a single attempt, matching provider name and model, and no BYOK. The route tag records the requested constraint. It does not prove a specific physical server or region.
 
-The ledger reserves the highest applicable input or cache rate plus the output allowance. Settlement uses the returned positive USD credit cost, rounded up to microUSD, including cache effects. Credit purchase fees are excluded. Unknown cost, unexpected metadata and overages pause the run for review. Standard text calls only. Do not send production traces or customer data.
+The ledger reserves the highest applicable input or cache rate plus the output allowance. Settlement uses the returned positive USD credit cost, rounded up to microUSD, including cache effects. Credit purchase fees are excluded. Unknown cost, unexpected metadata and overages pause the run for review. Gemini provisioned responses require explicit non-BYOK usage within locked text rates. The adapter retains encrypted reasoning for tool replay, drops unsupported reasoning on known response shapes and labels intermediate DeepSeek messages as commentary. Do not send production traces or customer data.
 
 ## OpenAI Direct
 

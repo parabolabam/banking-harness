@@ -26,7 +26,7 @@ GATEWAYS = {"paid": "OPENAI_API_KEY", "openrouter": "OPENROUTER_API_KEY"}
 MODEL_SUITES = {"plata", *GATEWAYS}
 SUITES = {"dialogue": SETS / "knowledge.json", "bank": SETS / "synthetic.json",
           "retrieval": DATA / "queries.json", "plata": SETS / "plata_dev.json",
-          **dict.fromkeys(GATEWAYS, SETS / "plata_dev.json")}
+          "paid": SETS / "plata_dev.json", "openrouter": SETS / "plata_dev_v3.json"}
 LIMITS = {"total": 0, "trial": 0, "concurrency": 1,
           "roles": dict.fromkeys(["agent", "simulator", "judges", "optimizer"], 0)}
 ARTIFACTS = ("manifest.json", "trials.jsonl", "report.json")
@@ -72,8 +72,9 @@ def build_plan(suite, seed, prompt=None):
         import plata
 
         text = plata.instruction() if prompt is None else prompt.strip()
-        if not text or len(cases(suite)) != 6:
-            raise ValueError("Expected a nonempty prompt and six development tasks")
+        task_count = 12 if suite == "openrouter" else 6
+        if not text or len(cases(suite)) != task_count:
+            raise ValueError("Expected a nonempty prompt and registered development tasks")
         files += plata.INPUTS + [HERE / "compare.py", HERE / "replay.go"]
         config = dict(schema=2, suite=suite, repetitions=4, limits=LIMITS,
                       purpose="local development", metric="grounded Plata v2",
@@ -89,11 +90,11 @@ def build_plan(suite, seed, prompt=None):
             if suite == "openrouter":
                 import openrouter
                 files += [openrouter.CONFIG, openrouter.LOCK, HERE / "openrouter.py"]
-                config.update(openrouter.settings())
+                config.update(openrouter.settings(), task_count=task_count)
             else:
                 files.append(paid.CONFIG)
                 config.update(paid.settings())
-            config.update(purpose="paid development", metric="grounded Plata paid v2",
+            config.update(purpose="paid development", metric="grounded Plata paid v3" if suite == "openrouter" else "grounded Plata paid v2",
                           settings={k: v for k, v in models.SETTINGS.items()
                                     if k not in ("sampling", "max_output_tokens")})
             sizes = paid.variants(config)
@@ -202,7 +203,7 @@ def _execute(plan, out, limit):
     if todo:
         if suite in MODEL_SUITES:
             import plata
-            plata.preflight()
+            plata.preflight(SUITES[suite])
         if suite == "openrouter":
             import openrouter
             openrouter.check_prices(plan["config"]["models"])

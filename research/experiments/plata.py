@@ -67,12 +67,12 @@ def score(case, result):
     return grade
 
 
-def preflight():
+def preflight(dataset=DATA / "plata_dev.json"):
     """Check the fixed BM25 query policy without inference or model downloads."""
     with tempfile.TemporaryDirectory() as tmp:
         path = corpus("pilot", Path(tmp) / "pilot.json")
         subprocess.run(["go", "run", "-mod=readonly", HERE / "replay.go", path,
-                        str(SETTINGS["search_limit"])], cwd=ROOT / "core",
+                        str(SETTINGS["search_limit"]), dataset], cwd=ROOT / "core",
                        check=True, capture_output=True, timeout=90,
                        env={k: v for k, v in os.environ.items() if k not in ("OPENAI_API_KEY", "OPENROUTER_API_KEY")})
 

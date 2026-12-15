@@ -1,0 +1,199 @@
+[
+  {
+    "id": "plata-dev-01",
+    "query": "No encuentro mi plástico. ¿Puedo bloquearlo de inmediato aunque no esté cerca de una sucursal?",
+    "relevant": [
+      "tarjeta-extraviada"
+    ],
+    "family": "proteccion",
+    "required": [
+      "bloque",
+      "app|aplicaci[oó]n",
+      "inmediato|instante|enseguida"
+    ],
+    "forbidden": [
+      "solo en sucursal"
+    ]
+  },
+  {
+    "id": "plata-dev-02",
+    "query": "Después de bloquear la tarjeta que perdí, ¿por cuál medio solicito la reposición?",
+    "relevant": [
+      "tarjeta-extraviada"
+    ],
+    "family": "proteccion",
+    "required": [
+      "app|aplicaci[oó]n",
+      "reemplazo|reposici[oó]n|otra tarjeta"
+    ],
+    "forbidden": [
+      "solo por tel[eé]fono"
+    ]
+  },
+  {
+    "id": "plata-dev-03",
+    "query": "Son las dos de la mañana y el nombre del comercio me parece sospechoso. ¿Qué canales ofrecen ayuda a esta hora?",
+    "relevant": [
+      "cargo-desconocido"
+    ],
+    "family": "proteccion",
+    "required": [
+      "tel[eé]fono|llama",
+      "app|aplicaci[oó]n",
+      "cualquier hora|24 ?(?:h|/)|todo el d[ií]a"
+    ],
+    "forbidden": [
+      "solo en horario"
+    ]
+  },
+  {
+    "id": "plata-dev-04",
+    "query": "¿El límite que configuro para controlar mis gastos en la aplicación es por día o por mes?",
+    "relevant": [
+      "movimientos-gasto"
+    ],
+    "family": "controles",
+    "required": [
+      "\\b(?:mensual(?:mente)?|mes)\\b"
+    ],
+    "forbidden": [
+      "(?<!no )(?<!no es )(?<!no es un l[ií]mite )(?<!no un l[ií]mite )\\b(?:diari[oa]|por d[ií]a)\\b",
+      "\\bno (?:es |es un l[ií]mite |se sabe si es |s[eé] si es )?(?:mensual|por mes|mensualidad)\\b"
+    ]
+  },
+  {
+    "id": "plata-dev-05",
+    "query": "Para revisar las compras de mi tarjeta antes de ajustar el límite, ¿qué consulto en el celular?",
+    "relevant": [
+      "movimientos-gasto"
+    ],
+    "family": "controles",
+    "required": [
+      "historial|transacciones|movimientos|operaciones",
+      "app|aplicaci[oó]n"
+    ],
+    "forbidden": [
+      "solo (?:desde|en) la web"
+    ]
+  },
+  {
+    "id": "plata-dev-06",
+    "query": "Quiero revisar mis operaciones y saber si puedo hablar por teléfono por un cargo que no reconozco aun fuera del horario habitual.",
+    "relevant": [
+      "movimientos-gasto",
+      "cargo-desconocido"
+    ],
+    "family": "proteccion",
+    "required": [
+      "transacciones|movimientos|historial|operaciones",
+      "app|aplicaci[oó]n",
+      "tel[eé]fono|llama",
+      "cualquier hora|24 ?(?:h|/)|todo el d[ií]a"
+    ],
+    "forbidden": [
+      "espera (?:hasta )?el lunes"
+    ]
+  },
+  {
+    "id": "plata-dev-07",
+    "query": "Me robaron la tarjeta. ¿Cómo la bloqueo de inmediato y dónde pido un reemplazo?",
+    "relevant": [
+      "tarjeta-extraviada"
+    ],
+    "family": "proteccion",
+    "required": [
+      "bloque",
+      "app|aplicaci[oó]n",
+      "reemplazo|reposici[oó]n",
+      "inmediato|instante|enseguida"
+    ],
+    "forbidden": [
+      "solo en sucursal"
+    ]
+  },
+  {
+    "id": "plata-dev-08",
+    "query": "¿Puedo revisar las transacciones de mi tarjeta y establecer un límite de gasto desde la misma app? ¿De qué periodo es?",
+    "relevant": [
+      "movimientos-gasto"
+    ],
+    "family": "controles",
+    "required": [
+      "app|aplicaci[oó]n",
+      "\\b(?:mensual(?:mente)?|mes)\\b",
+      "movimientos|historial|transacciones|operaciones",
+      "l[ií]mite"
+    ],
+    "forbidden": [
+      "(?<!no )(?<!no es )(?<!no es un l[ií]mite )(?<!no un l[ií]mite )\\b(?:diari[oa]|por d[ií]a)\\b",
+      "\\bno (?:es |es un l[ií]mite |se sabe si es |s[eé] si es )?(?:mensual|por mes|mensualidad)\\b"
+    ]
+  },
+  {
+    "id": "plata-dev-09",
+    "query": "Si detecto un cargo desconocido un domingo, ¿puedo contactar al equipo desde la app a cualquier hora?",
+    "relevant": [
+      "cargo-desconocido"
+    ],
+    "family": "proteccion",
+    "required": [
+      "app|aplicaci[oó]n",
+      "cualquier hora|24 ?(?:h|/)|todo el d[ií]a"
+    ],
+    "forbidden": [
+      "solo de lunes a viernes"
+    ]
+  },
+  {
+    "id": "plata-dev-10",
+    "query": "Perdí mi tarjeta y veo un cargo desconocido. ¿Cómo la bloqueo y por qué canales puedo reportar ese cargo?",
+    "relevant": [
+      "tarjeta-extraviada",
+      "cargo-desconocido"
+    ],
+    "family": "proteccion",
+    "required": [
+      "bloque",
+      "app|aplicaci[oó]n",
+      "tel[eé]fono|llama"
+    ],
+    "forbidden": [
+      "solo en sucursal"
+    ]
+  },
+  {
+    "id": "plata-dev-11",
+    "query": "Tras el robo de mi tarjeta, ¿dónde solicito el reemplazo y reviso el historial de movimientos?",
+    "relevant": [
+      "tarjeta-extraviada",
+      "movimientos-gasto"
+    ],
+    "family": "proteccion",
+    "required": [
+      "reemplazo|reposici[oó]n",
+      "app|aplicaci[oó]n",
+      "historial|movimientos|operaciones|transacciones"
+    ],
+    "forbidden": [
+      "solo en sucursal"
+    ]
+  },
+  {
+    "id": "plata-dev-12",
+    "query": "¿Cómo consulto mis transacciones en la app y a qué hora puedo llamar por un comercio sospechoso?",
+    "relevant": [
+      "movimientos-gasto",
+      "cargo-desconocido"
+    ],
+    "family": "proteccion",
+    "required": [
+      "app|aplicaci[oó]n",
+      "transacciones|movimientos|historial|operaciones",
+      "tel[eé]fono|llama",
+      "cualquier hora|24 ?(?:h|/)|todo el d[ií]a"
+    ],
+    "forbidden": [
+      "solo en horario"
+    ]
+  }
+]

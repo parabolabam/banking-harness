@@ -23,8 +23,8 @@ def economics(attempts):
 
 
 def screen(counts, reference):
-    if len(counts) != 6 or set(counts) != set(reference):
-        raise ValueError("Expected six matched tasks")
+    if len(counts) not in (6, 12) or set(counts) != set(reference):
+        raise ValueError("Expected six or twelve matched tasks")
     if any(type(x) is not int or x not in range(5)
            for group in (counts, reference) for x in group.values()):
         raise ValueError("Expected 0 to 4 successes")
@@ -42,7 +42,11 @@ def audit(path):
     import plata
     source = "trials.jsonl" if (path / "manifest.json").exists() else "trace.jsonl"
     rows = [json.loads(line) for line in (path / source).read_text().splitlines()]
-    cases = {c["id"]: c for c in plata.read("plata_dev.json")}
+    config = None
+    if source == "trials.jsonl":
+        config = json.loads((path / "manifest.json").read_bytes())["plan"]["config"]
+    dataset = "plata_dev_v3.json" if (config or {}).get("task_count") == 12 else "plata_dev.json"
+    cases = {c["id"]: c for c in plata.read(dataset)}
     formats = {"searches" in row["result"] for row in rows}
     if len(formats) != 1:
         raise ValueError("Empty or mixed evidence formats")
@@ -51,9 +55,6 @@ def audit(path):
     for row in rows:
         if row["grade"] != scorer(cases[row["case"]], row["result"]):
             raise ValueError("Cannot reproduce grade")
-    config = None
-    if source == "trials.jsonl":
-        config = json.loads((path / "manifest.json").read_bytes())["plan"]["config"]
     report = compare.summarize(rows, config)
     saved = json.loads((path / "report.json").read_text())
     if any(saved[k] != value for k, value in report.items()):

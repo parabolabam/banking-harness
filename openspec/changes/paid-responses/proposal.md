@@ -1,6 +1,6 @@
 ## Why
 
-[Issue 28](https://github.com/parabolabam/banking-harness/issues/28) supports [Phase 9](https://github.com/parabolabam/banking-harness/milestone/10) and #26. Compare pinned models on six development cases and account for every inference.
+[Issue 28](https://github.com/parabolabam/banking-harness/issues/28) supports [Phase 9](https://github.com/parabolabam/banking-harness/milestone/10) and #26. Compare pinned models on matched development cases and account for every inference.
 
 ## What Changes
 

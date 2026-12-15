@@ -1,4 +1,4 @@
-"""Exploratory paired comparison on six Plata development tasks only."""
+"""Exploratory paired comparison on Plata development tasks only."""
 
 import math
 import random
@@ -30,8 +30,8 @@ def summarize(rows, config=None):
     tasks = sorted({row["case"] for row in rows})
     index = {(r["size"], r["case"], r.get("repetition", r.get("rep"))): r for r in rows}
     expected = {(s, t, i) for s in sizes for t in tasks for i in REPS}
-    if len(tasks) != 6 or len(rows) != len(expected) or set(index) != expected:
-        raise ValueError("Expected all models with four trials on each of six matching tasks")
+    if len(tasks) != (config or {}).get("task_count", 6) or len(rows) != len(expected) or set(index) != expected:
+        raise ValueError("Expected all models with four trials on each registered task")
 
     summaries = {}
     for size in sizes:
@@ -57,13 +57,21 @@ def summarize(rows, config=None):
             stats["cost_usd"] = stats["cost_microusd"] / 1_000_000
             stats["cost_per_success_microusd"] = (stats["cost_microusd"] / sum(wins.values())
                                                   if sum(wins.values()) else None)
+        if (config or {}).get("task_count") == 12:
+            stats["cohorts"] = {}
+            for name, ids in (("original", tasks[:6]), ("additional", tasks[6:])):
+                stats["cohorts"][name] = dict(
+                    passes=sum(wins[t] for t in ids), trials=len(ids) * len(REPS),
+                    perfect_tasks=sum(wins[t] == len(REPS) for t in ids),
+                    outages=sum(r["status"] == "outage" for r in group if r["case"] in ids))
         summaries[size] = stats
 
     def paired(candidate):
         a, b = (summaries[s]["task_pass_counts"] for s in (sizes[0], candidate))
         return {
             "direction": "1.5B minus 0.5B" if sizes == SIZES else f"{candidate} minus {sizes[0]}",
-            "uncertainty": "Exploratory task bootstrap. Six tasks can yield degenerate intervals.",
+            "uncertainty": ("Exploratory task bootstrap. Six tasks can yield degenerate intervals."
+                            if len(tasks) == 6 else "Exploratory only. Repeated topics limit independence."),
             "pass1": _paired([(b[t] - a[t]) / 4 for t in tasks]),
             "pass4": _paired([int(b[t] == 4) - int(a[t] == 4) for t in tasks]),
         }

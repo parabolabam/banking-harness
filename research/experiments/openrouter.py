@@ -147,6 +147,39 @@ def billed(model, call, maximum):
     return cost
 
 
+def unique_object(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("Duplicate OpenRouter field")
+    return obj
+
+
+def normalize(data, model):
+    """Translate observed gateway shapes at the transport boundary only."""
+    if model not in ("google/gemini-4-neon", "deepseek/deepseek-v4.1-flash-1017"):
+        return data
+    response = json.loads(data)
+    items = response.get("output")
+    if not isinstance(items, list) or not items or not all(isinstance(i, dict) for i in items):
+        return data
+    if any(i.get("status") not in (None, "completed") for i in items):
+        return data
+    kinds = [i.get("type") for i in items]
+    if any(i.get("call_id") or i.get("arguments") for i in items if i.get("type") == "reasoning"):
+        return data
+    if model.startswith("google/") and kinds in (["message", "reasoning"], ["reasoning", "message", "reasoning"]):
+        # No continuation after a final answer. The Go decoder checks the message.
+        response["output"] = [items[-2]]
+    elif kinds in (["reasoning", "function_call"], ["reasoning", "reasoning", "function_call"]):
+        response["output"] = [i for i in items if i.get("type") != "reasoning" or i.get("encrypted_content")]
+    elif (model.startswith("deepseek/") and kinds == ["message", "function_call"]
+          and items[0].get("phase") is None and items[0].get("role") == "assistant"):
+        items[0]["phase"] = "commentary"
+    else:
+        return data
+    return json.dumps(response, ensure_ascii=False).encode()
+
+
 class Meter(paid.Meter):
     def prepare(self, request):
         model = self.model
@@ -158,22 +191,28 @@ class Meter(paid.Meter):
 
     def exchange(self, body):
         data = post(body)
-        response = json.loads(data, parse_float=Decimal)
+        response = json.loads(data, parse_float=Decimal, object_pairs_hook=unique_object)
         meta = response["openrouter_metadata"]
         selected, = [e for e in meta["endpoints"]["available"] if e["selected"]]
         if (meta["is_byok"] is not False or meta["attempt"] != 1
                 or meta["requested"] != self.model["id"]
-                or response["model"] not in (self.model["id"], self.model["canonical_slug"])
-                or response.get("service_tier") not in (None, "default")):
+                or response["model"] not in (self.model["id"], self.model["canonical_slug"])):
             raise ValueError("Unexpected upstream route")
         usage = response["usage"]
         if type(usage.get("cost")) not in (int, Decimal):
             raise ValueError("Missing cost")
-        call = dict(provider=selected["provider"], tag=self.model["tag"], cost_usd=str(usage["cost"]),
+        tier = response.get("service_tier")
+        if tier not in (None, "default"):
+            if (tier != "provisioned" or self.model["id"] != "google/gemini-4-neon"
+                    or usage.get("is_byok") is not False
+                    or usage["cost"] * 1_000_000 > (usage["input_tokens"] * Decimal(self.model["input"])
+                                                   + usage["output_tokens"] * Decimal(self.model["output"]))):
+                raise ValueError("Unexpected billing tier or price")
+        call = dict(service_tier=tier, provider=selected["provider"], tag=self.model["tag"], cost_usd=str(usage["cost"]),
                     resolved_model=selected["model"],
                     input_tokens=usage["input_tokens"], output_tokens=usage["output_tokens"])
         call["cost_microusd"] = billed(self.model, call, self.maximum)
-        return data, call
+        return normalize(data, self.model["id"]), call
 
 
 if __name__ == "__main__":

@@ -97,15 +97,83 @@ class RouterTests(unittest.TestCase):
 
     def test_complete_comparison(self):
         import screen
+        def shaped(body):
+            data = json.loads(self.respond(body))
+            if data["model"].startswith("google/"):
+                data["output"].insert(0, dict(type="reasoning", summary=[]))
+                if data["output"][-1]["type"] == "message":
+                    data["output"].append(dict(type="reasoning", encrypted_content="opaque"))
+            if data["model"].startswith("deepseek/") and data["output"][0]["type"] == "function_call":
+                data["output"].insert(0, dict(type="message", role="assistant",
+                                              content=[dict(type="output_text", text="Searching")]))
+            return json.dumps(data).encode()
+
+        self.post.side_effect = shaped
         report = self.execute(None)
+        self.assertEqual(report["counts"]["outage"], 0)
+        for model in report["models"].values():
+            self.assertEqual([c["trials"] for c in model["cohorts"].values()], [24, 24])
         self.assertEqual(len(report["paired"]), 5)
         self.assertEqual(len(screen.audit(self.out)), 6)
-        self.assertEqual(self.post.call_count, 288)
+        self.assertEqual(self.post.call_count, 576)
         self.assertEqual(run.verify(self.out), report)
-        self.assertEqual(report["budget"]["spent"], 288 * 12)
+        self.assertEqual(report["budget"]["spent"], 576 * 12)
         direct = run.build_plan("paid", 42)
+        original = {c["id"] for c in run.cases("paid")}
         self.assertEqual([r["seed"] for r in direct["schedule"][:24]],
-                         [r["seed"] for r in self.plan["schedule"][:24]])
+                         [r["seed"] for r in self.plan["schedule"][:48] if r["case"] in original])
+
+    def test_gateway_shapes(self):
+        import openrouter
+        reason = dict(type="reasoning", summary=[])
+        encrypted = dict(reason, encrypted_content="opaque")
+        tool = dict(type="function_call", name="search_knowledge", call_id="t", arguments="{}")
+        msg = dict(type="message", role="assistant", content=[dict(type="output_text", text="ok")])
+        for vendor, items, expected in [
+            ("google", [reason, msg, encrypted], [msg]),
+            ("google", [reason, encrypted, tool], [encrypted, tool]),
+            ("deepseek", [msg, tool], [dict(msg, phase="commentary"), tool]),
+            ("deepseek", [reason, tool], [tool]),
+            ("deepseek", [tool, tool], [tool, tool]),
+            ("google", [msg, dict(reason, status="incomplete")], [msg, dict(reason, status="incomplete")]),
+        ]:
+            model = next(m for m in self.plan["config"]["models"] if m["id"].startswith(vendor + "/"))
+            meter = openrouter.Meter(None, self.plan["config"])
+            meter.model = model
+            body = json.dumps(dict(model=model["id"], input=[])).encode()
+            data = json.loads(self.respond(body))
+            data["output"] = items
+            if vendor == "google":
+                data["service_tier"] = "provisioned"
+                data["usage"].update(is_byok=False, cost=0.00045)
+            self.post.side_effect = None
+            self.post.return_value = json.dumps(data).encode()
+            self.assertEqual(json.loads(meter.exchange(body)[0])["output"], expected)
+            if vendor == "google":
+                data["usage"]["cost"] = 0.000451
+                self.post.return_value = json.dumps(data).encode()
+                with self.assertRaises(ValueError):
+                    meter.exchange(body)
+
+    def test_extended_plan_and_grades(self):
+        import plata
+        cases = run.cases("openrouter")
+        self.assertEqual(len(self.plan["schedule"]), 288)
+        self.assertEqual(len(set(c["query"] for c in cases)), 12)
+        for text, passed in [
+            ("Es mensual.", True), ("No es diario, es por mes.", True),
+            ("No es mensual.", False), ("Es diario, no mensual.", False),
+            ("Es mensual y también diario.", False), ("Trimestral.", False),
+            ("No sé si es mensual.", False), ("No es por mes.", False),
+            ("Es mensual, no es un límite diario.", True),
+        ]:
+            result = dict(answer=text+" [movimientos-gasto]", searches=[["movimientos-gasto"]])
+            self.assertEqual(plata.score(cases[3], result)["passed"], passed, text)
+        for case in cases:
+            docs = {doc["id"]: doc["text"] for doc in plata.read(plata.PLATA)}
+            self.assertTrue(set(case["relevant"]) <= set(plata.read("corpora.json")["plata_dev"]))
+            answer = " ".join(docs[k] + " [" + k + "]" for k in case["relevant"])
+            self.assertTrue(plata.score(case, dict(answer=answer, searches=[case["relevant"]]))["passed"], case)
 
 
 class TransportTests(unittest.TestCase):

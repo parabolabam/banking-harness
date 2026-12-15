@@ -4,3 +4,4 @@
 - [x] 1.3 Verify reports and document recovery.
 - [x] 1.4 Configure reasoning variants, audit matched comparisons and account for cache writes.
 - [x] 1.5 Isolate OpenRouter discovery, price checks, credentials and metering with independent fixtures.
+- [x] 1.6 Cover Gemini and DeepSeek response shapes and version the expanded OpenRouter development questions and grading rules.
