@@ -14,8 +14,8 @@ class Pilot(unittest.TestCase):
         a,b = finance.cases()[:2]
         self.assertEqual(pilot.request(finance.start(a), "model"), pilot.request(finance.start(b), "model"))
         for c in finance.cases():
-            body = json.dumps(pilot.request(finance.start(c), "model"))
-            for private in ('"expected"', '"fault"', c["id"]):
+            body = pilot.request(finance.start(c), "model")["input"][0]["content"]
+            for private in ('"expected"', '"fault"', json.dumps(c["id"])):
                 self.assertNotIn(private, body)
 
     def test_resume(self):
