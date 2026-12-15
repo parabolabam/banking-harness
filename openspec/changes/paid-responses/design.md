@@ -22,3 +22,9 @@ Prevent a second changing input from explaining a paired result. Isolate provide
 ## Migration Plan
 
 Run structural checks before blind review and plan creation. Test a malformed pair first. Existing snapshots remain reproducible at their original commits. Roll back by returning to a prior checkout for verification. Never resume an old ledger under a changed fingerprint.
+
+## Recovery after the first live savings pilot
+
+The transport stopped before sending a large continuation. Keep the original ledger intact. Read the retired plan and settled charges from a read-only database, check the route cards, prompt, seed and schedule, and remove complete pairs including outages. Refuse a half-completed pair. Bind the retired fingerprint, charges and path into the new approval. Keep total spend across both directories at or below the initial cap. Recovery is a separate run, with no background retries.
+
+Permit larger serialized continuations for Luna in savings only. Scale the input bound used in reservations, usage checks and tier discovery together. Dropping encrypted context would change the conversation. Preserve the original two bytes of input budget per serialized byte as a conservative allowance.

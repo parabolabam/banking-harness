@@ -111,3 +111,15 @@ The authoring and planning paths SHALL reject ambiguous savings pairs before com
 #### Scenario: Reviewed draft
 - **WHEN** all six families satisfy their individual contrasts
 - **THEN** preserve the existing shuffled label-free packet and verify its digest and independent answers
+
+### Requirement: Retired pilot recovery
+
+A recovery plan MUST reconcile earlier spend, bind the retired pilot and keep the original aggregate ceiling. The provider tier check and worst-case reservation MUST cover the configured input bound.
+
+#### Scenario: Charged interruption
+- **WHEN** a savings pilot halted after confirmed charges and before a complete pair
+- **THEN** a separately approved plan may restart the interrupted pair only if neither branch completed, include untouched pairs, and subtract all prior charges
+
+#### Scenario: Incompatible recovery
+- **WHEN** a charge is pending, an original pair is only half complete, or the schedule, route prices or user prompt changed
+- **THEN** reject recovery before inference
