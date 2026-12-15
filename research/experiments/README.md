@@ -1,5 +1,7 @@
 # Reproducible development controls
 
+For Spanish questions from six jurisdictions, see the [public banking development set](datasets/public_bank/README.md) and its offline retrieval check.
+
 Use a **clean Git checkout** and a dedicated output directory outside it. The four controls below are offline after setup. The runner supports POSIX hosts and one local SQLite database per run.
 
 | Suite | Intervention | What a pass means |

@@ -1,0 +1,1416 @@
+[
+  {
+    "id": "q001",
+    "country": "US",
+    "query": "Cofirmé un préstamo de auto. ¿Un atraso del titular puede aparecer en mi historial y a quién reclamo si la fecha reportada es falsa?",
+    "choices": {
+      "A": "No, solo al concesionario",
+      "B": "Sí, a la agencia de informes y al proveedor del dato",
+      "C": "Sí, únicamente al conductor"
+    },
+    "answer": "B",
+    "relevant": [
+      "ref028",
+      "ref032"
+    ]
+  },
+  {
+    "id": "q002",
+    "country": "AU",
+    "query": "Compré un artículo con CommBank y no llegó el reembolso prometido. ¿A quién contacto primero?",
+    "choices": {
+      "A": "Al banco del comercio",
+      "B": "Al equipo de disputas antes de hablar con el comercio",
+      "C": "Al comercio"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref038"
+    ]
+  },
+  {
+    "id": "q003",
+    "country": "US",
+    "query": "Cofirmé el préstamo de un automóvil y el titular dejó de pagar. ¿Cuál es mi exposición económica?",
+    "choices": {
+      "A": "Solo me corresponde la mitad",
+      "B": "Respondo solo por las penalizaciones",
+      "C": "Podrían reclamarme el total adeudado"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref032"
+    ]
+  },
+  {
+    "id": "q004",
+    "country": "AU",
+    "query": "Inicié el traslado de PayID en ANZ pero falta la confirmación. ¿Adónde llega un pago?",
+    "choices": {
+      "A": "A la cuenta nueva",
+      "B": "A la cuenta anterior",
+      "C": "Queda retenido hasta la confirmación"
+    },
+    "answer": "B",
+    "relevant": [
+      "ref036"
+    ]
+  },
+  {
+    "id": "q005",
+    "country": "US",
+    "query": "Detuve el débito automático de una suscripción. ¿Se rescinde el contrato y estaban exentos de sobregiro los pagos recurrentes sin aceptación?",
+    "choices": {
+      "A": "No necesariamente y los recurrentes pueden generar cargos",
+      "B": "El contrato sigue y todo recurrente está exento",
+      "C": "El contrato termina y no puede haber cargos"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref026",
+      "ref027"
+    ]
+  },
+  {
+    "id": "q006",
+    "country": "GB",
+    "query": "¿Cuánto tarda el servicio británico de cambio de cuenta corriente?",
+    "choices": {
+      "A": "Cinco días hábiles",
+      "B": "Siete días hábiles",
+      "C": "Diez días naturales"
+    },
+    "answer": "B",
+    "relevant": [
+      "ref042"
+    ]
+  },
+  {
+    "id": "q007",
+    "country": "CO",
+    "query": "Bloqueé definitivamente mi tarjeta de crédito Bancolombia y apareció. ¿Cómo vuelvo a tener una tarjeta utilizable?",
+    "choices": {
+      "A": "Deshacer el bloqueo definitivo en la app",
+      "B": "Solicitar una nueva",
+      "C": "Cambiar el NIP de la misma tarjeta"
+    },
+    "answer": "B",
+    "relevant": [
+      "ref024"
+    ]
+  },
+  {
+    "id": "q008",
+    "country": "MX",
+    "query": "Cargo desconocido en BBVA México. ¿Cómo prevengo nuevos usos y con qué identificador doy seguimiento a la aclaración?",
+    "choices": {
+      "A": "Cambiar la fecha de corte y guardar el importe",
+      "B": "Cancelar la tarjeta y conservar el folio",
+      "C": "Mantener la tarjeta activa y usar el nombre del comercio como folio"
+    },
+    "answer": "B",
+    "relevant": [
+      "ref006",
+      "ref012"
+    ]
+  },
+  {
+    "id": "q009",
+    "country": "US",
+    "query": "¿Dónde confirmo si hay una excepción que impida a mi cotitular cerrar nuestra cuenta conjunta sin mi firma?",
+    "choices": {
+      "A": "En el contrato o con el banco",
+      "B": "En el informe de crédito",
+      "C": "En el registro de seguros"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref034"
+    ]
+  },
+  {
+    "id": "q010",
+    "country": "US",
+    "query": "Necesito permitir una consulta por un tiempo. ¿Qué opción tengo con el congelamiento de crédito?",
+    "choices": {
+      "A": "Pagar por cada levantamiento temporal",
+      "B": "Eliminarlo permanentemente como única opción",
+      "C": "Levantarlo temporalmente sin costo"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref033"
+    ]
+  },
+  {
+    "id": "q011",
+    "country": "GB",
+    "query": "En el Reino Unido la factura de luz varía y quiero que la empresa cobre el importe correspondiente. ¿Qué mecanismo permite eso?",
+    "choices": {
+      "A": "Direct Debit",
+      "B": "Standing order",
+      "C": "Transferencia única"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref041"
+    ]
+  },
+  {
+    "id": "q012",
+    "country": "MX",
+    "query": "Mi padre falleció. Quiero cancelar su tarjeta de crédito Banamex y buscar si soy beneficiaria de un depósito en México. ¿Qué vías corresponden?",
+    "choices": {
+      "A": "Cancelar la tarjeta por RUT y buscar el depósito con el NIP",
+      "B": "Sucursal Banamex y registro REUS",
+      "C": "Sucursal Banamex y búsqueda BCD mediante RUT"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref016",
+      "ref023"
+    ]
+  },
+  {
+    "id": "q013",
+    "country": "US",
+    "query": "¿Cuánto puede tardar el banco en detectar un cheque falso aunque ya esté disponible el dinero?",
+    "choices": {
+      "A": "Incluso semanas",
+      "B": "Como máximo un día hábil",
+      "C": "Solo hasta la liberación de los fondos"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref035"
+    ]
+  },
+  {
+    "id": "q014",
+    "country": "MX",
+    "query": "Mi familiar falleció y no conozco la póliza. ¿A quién señala BBVA para buscar beneficiarios de un seguro de vida?",
+    "choices": {
+      "A": "CONDUSEF",
+      "B": "IPAB",
+      "C": "Banco de México"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref017"
+    ]
+  },
+  {
+    "id": "q015",
+    "country": "GB",
+    "query": "En Reino Unido cambio de cuenta con el servicio de traslado. ¿Cómo programo una renta fija y cuánto tarda el cambio de banco?",
+    "choices": {
+      "A": "Direct Debit de importe variable y cambio inmediato",
+      "B": "Standing order y siete días naturales",
+      "C": "Standing order y siete días hábiles"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref041",
+      "ref042"
+    ]
+  },
+  {
+    "id": "q016",
+    "country": "MX",
+    "query": "Mi estado de tarjeta muestra dos fechas. ¿Cuándo calcula el banco la deuda del periodo?",
+    "choices": {
+      "A": "En la fecha de corte",
+      "B": "En la fecha límite de pago",
+      "C": "En la fecha de activación"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref009"
+    ]
+  },
+  {
+    "id": "q017",
+    "country": "MX",
+    "query": "Copié mal el importe para buscar el CEP. ¿Qué reviso?",
+    "choices": {
+      "A": "El límite diario y la fecha de corte",
+      "B": "El horario de la sucursal emisora",
+      "C": "Importe y cuenta contra la referencia"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref004"
+    ]
+  },
+  {
+    "id": "q018",
+    "country": "MX",
+    "query": "Si pido cancelar hoy la portabilidad en Banamex, ¿cuánto tarda el trámite?",
+    "choices": {
+      "A": "Cinco días hábiles bancarios",
+      "B": "Dos días hábiles bancarios",
+      "C": "Un día natural"
+    },
+    "answer": "B",
+    "relevant": [
+      "ref013"
+    ]
+  },
+  {
+    "id": "q019",
+    "country": "US",
+    "query": "Ya detuve el débito del gimnasio. ¿Qué falta si quiero dejar el servicio?",
+    "choices": {
+      "A": "Esperar la baja automática al detener el débito",
+      "B": "Cancelar también el contrato con la empresa",
+      "C": "Cerrar la cuenta para extinguir el contrato"
+    },
+    "answer": "B",
+    "relevant": [
+      "ref026"
+    ]
+  },
+  {
+    "id": "q020",
+    "country": "MX",
+    "query": "Me llegó una solicitud CoDi como comprador. ¿Qué paso falta para autorizar?",
+    "choices": {
+      "A": "Revisar los datos y aceptar el pago",
+      "B": "Esperar al cargo automático al abrir la solicitud",
+      "C": "Confirmar la recepción sin aprobar el pago"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref018"
+    ]
+  },
+  {
+    "id": "q021",
+    "country": "AU",
+    "query": "En ANZ Australia quiero trasladar mi PayID a otra cuenta. ¿Qué canal ofrece el banco?",
+    "choices": {
+      "A": "El portal de tarjetas de crédito",
+      "B": "La web del comercio que envía el pago",
+      "C": "ANZ Internet Banking"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref036"
+    ]
+  },
+  {
+    "id": "q022",
+    "country": "MX",
+    "query": "Mi SPEI aparece cancelado. ¿Quién frenó la orden?",
+    "choices": {
+      "A": "La institución receptora después de abonarla",
+      "B": "El beneficiario al recibirla",
+      "C": "La institución emisora antes de liquidarla"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref002"
+    ]
+  },
+  {
+    "id": "q023",
+    "country": "MX",
+    "query": "Tras un fallecimiento busco seguro de vida y cuentas de depósito. ¿Puedo resolver ambos con una búsqueda BCD?",
+    "choices": {
+      "A": "BCD cubre solo seguros de vida",
+      "B": "BCD cubre depósitos, la consulta de seguro de vida es distinta",
+      "C": "BCD cubre el seguro y los depósitos juntos"
+    },
+    "answer": "B",
+    "relevant": [
+      "ref017",
+      "ref023"
+    ]
+  },
+  {
+    "id": "q024",
+    "country": "MX",
+    "query": "Quiero saber cuánto debía al cerrar el periodo de mi tarjeta. ¿Qué campo reviso?",
+    "choices": {
+      "A": "Crédito disponible",
+      "B": "Pago mínimo",
+      "C": "Saldo al corte"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref010"
+    ]
+  },
+  {
+    "id": "q025",
+    "country": "US",
+    "query": "Mi cotitular retiró todo y cerró la cuenta corriente conjunta. ¿Es posible sin mi firma?",
+    "choices": {
+      "A": "Siempre hacen falta las dos firmas",
+      "B": "Suele ser posible",
+      "C": "Se exige una orden judicial para cualquier retiro"
+    },
+    "answer": "B",
+    "relevant": [
+      "ref034"
+    ]
+  },
+  {
+    "id": "q026",
+    "country": "CO",
+    "query": "Perdí mi tarjeta de Bancolombia fuera de horario. ¿Qué canales permiten bloquearla?",
+    "choices": {
+      "A": "Solo la oficina de apertura",
+      "B": "El portal de comercios",
+      "C": "App Mi Bancolombia o Sucursal Virtual Personas"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref024"
+    ]
+  },
+  {
+    "id": "q027",
+    "country": "MX",
+    "query": "Han pasado seis minutos desde que vi el CVV dinámico de BBVA México. ¿Sigue vigente?",
+    "choices": {
+      "A": "Ya expiró el plazo de cinco minutos",
+      "B": "Sí, dura diez minutos",
+      "C": "Sí, dura hasta la primera compra"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref015"
+    ]
+  },
+  {
+    "id": "q028",
+    "country": "CA",
+    "query": "Para cobrar un cheque federal en Canadá solo traje fotocopias. ¿Qué documentación necesito?",
+    "choices": {
+      "A": "Fotocopia simple del documento",
+      "B": "Identificación original admisible",
+      "C": "Una captura de pantalla del documento"
+    },
+    "answer": "B",
+    "relevant": [
+      "ref040"
+    ]
+  },
+  {
+    "id": "q029",
+    "country": "MX",
+    "query": "Tengo dos depósitos elegibles por 300 mil UDIS cada uno en un banco. ¿Qué límite agregado corresponde?",
+    "choices": {
+      "A": "600 mil UDIS en total",
+      "B": "400 mil UDIS en total",
+      "C": "300 mil UDIS en total"
+    },
+    "answer": "B",
+    "relevant": [
+      "ref020"
+    ]
+  },
+  {
+    "id": "q030",
+    "country": "GB",
+    "query": "¿Qué instrucciones de pago traslada el servicio británico de cambio de banco?",
+    "choices": {
+      "A": "Solo órdenes permanentes",
+      "B": "Solo domiciliaciones",
+      "C": "Domiciliaciones y órdenes permanentes"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref042"
+    ]
+  },
+  {
+    "id": "q031",
+    "country": "MX",
+    "query": "Tengo depósitos elegibles a mi nombre en dos bancos distintos. ¿Cómo se aplica el seguro IPAB?",
+    "choices": {
+      "A": "Un límite conjunto para ambos bancos",
+      "B": "Solo se cubre el banco con mayor antigüedad",
+      "C": "Un límite separado por institución"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref020"
+    ]
+  },
+  {
+    "id": "q032",
+    "country": "US",
+    "query": "Deposité un cheque y ya veo saldo disponible. ¿Eso demuestra que el cheque es auténtico?",
+    "choices": {
+      "A": "Sí, al liberarse el saldo se verifica la firma",
+      "B": "Sí, si el saldo cubre el cheque",
+      "C": "La disponibilidad no acredita autenticidad"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref035"
+    ]
+  },
+  {
+    "id": "q033",
+    "country": "MX",
+    "query": "Me cobran por trasladar mi nómina y quiero cancelar la portabilidad en Banamex. ¿Hay costo por el traslado y cuánto tarda cancelar?",
+    "choices": {
+      "A": "Traslado con comisión y dos días naturales",
+      "B": "Traslado gratuito y dos días hábiles bancarios",
+      "C": "Traslado gratuito y cancelación inmediata garantizada"
+    },
+    "answer": "B",
+    "relevant": [
+      "ref011",
+      "ref013"
+    ]
+  },
+  {
+    "id": "q034",
+    "country": "MX",
+    "query": "No puedo ir a sucursal. ¿Qué canales de Banamex cancelan la portabilidad de nómina?",
+    "choices": {
+      "A": "Solo cajeros Banamex",
+      "B": "Solo la línea telefónica",
+      "C": "App Banamex o BancaNet"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref013"
+    ]
+  },
+  {
+    "id": "q035",
+    "country": "MX",
+    "query": "Ahora dice «Liquidado» en MiSPEI. ¿Qué acredita?",
+    "choices": {
+      "A": "El emisor aún espera la liquidación",
+      "B": "El receptor ya devolvió los fondos",
+      "C": "Liquidación en el sistema y aviso al receptor"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref001"
+    ]
+  },
+  {
+    "id": "q036",
+    "country": "MX",
+    "query": "Quiero evitar publicidad financiera y verificar el registro de una entidad que ofrece crédito. ¿Qué uso en cada caso?",
+    "choices": {
+      "A": "REUS para publicidad y SIPRES para verificar",
+      "B": "REUS para ambos",
+      "C": "SIPRES para publicidad y REUS para verificar"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref021",
+      "ref022"
+    ]
+  },
+  {
+    "id": "q037",
+    "country": "GB",
+    "query": "Mi emisor británico confirmó la cancelación y después se cobró otra cuota en tarjeta. ¿Cómo se trata ese cargo?",
+    "choices": {
+      "A": "Como autorizado hasta que el comercio lo confirme",
+      "B": "Como no autorizado, sujeto a reembolso",
+      "C": "Como autorizado hasta el siguiente corte"
+    },
+    "answer": "B",
+    "relevant": [
+      "ref043"
+    ]
+  },
+  {
+    "id": "q038",
+    "country": "MX",
+    "query": "Comparo dos tarjetas con tasas iguales y quiero mantenerme al corriente. ¿Qué indicador incluye la anualidad y qué cubro al vencimiento como mínimo?",
+    "choices": {
+      "A": "Pago mínimo y CAT",
+      "B": "CAT y pago mínimo",
+      "C": "Saldo al corte y anualidad"
+    },
+    "answer": "B",
+    "relevant": [
+      "ref009",
+      "ref010"
+    ]
+  },
+  {
+    "id": "q039",
+    "country": "US",
+    "query": "El historial crediticio estadounidense muestra un atraso que nunca ocurrió. ¿A quién reclamo?",
+    "choices": {
+      "A": "Solo al banco donde recibo mi sueldo",
+      "B": "Solo al regulador de seguros",
+      "C": "A la agencia de informes y al proveedor del dato"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref028"
+    ]
+  },
+  {
+    "id": "q040",
+    "country": "MX",
+    "query": "Voy a comprar en línea con tarjeta digital de BBVA México. ¿Dónde consulto el CVV dinámico?",
+    "choices": {
+      "A": "En el estado de cuenta",
+      "B": "En el reverso de la tarjeta física",
+      "C": "En la app de BBVA"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref015"
+    ]
+  },
+  {
+    "id": "q041",
+    "country": "MX",
+    "query": "Falleció el titular de una tarjeta de crédito Banamex. ¿Dónde inicio la cancelación?",
+    "choices": {
+      "A": "En el módulo de cobranza de otro banco",
+      "B": "En el registro civil",
+      "C": "En atención a clientes de una sucursal"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref016"
+    ]
+  },
+  {
+    "id": "q042",
+    "country": "US",
+    "query": "Cofirmé un préstamo de auto. ¿Qué efecto pueden tener los atrasos del titular en mi informe de crédito?",
+    "choices": {
+      "A": "Afectan solo al historial del titular",
+      "B": "También pueden figurar en mi historial",
+      "C": "Aparecen solo si soy propietario del vehículo"
+    },
+    "answer": "B",
+    "relevant": [
+      "ref032"
+    ]
+  },
+  {
+    "id": "q043",
+    "country": "US",
+    "query": "¿Para qué conceptos habituales sirve mi cuenta hipotecaria escrow?",
+    "choices": {
+      "A": "Capital e intereses ordinarios",
+      "B": "Reparaciones y gastos de mudanza",
+      "C": "Impuesto inmobiliario y seguro de la vivienda"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref031"
+    ]
+  },
+  {
+    "id": "q044",
+    "country": "CO",
+    "query": "Mi cuenta de Bancolombia muestra dos saldos. ¿Cuál puedo usar de inmediato?",
+    "choices": {
+      "A": "El saldo de Bolsillos",
+      "B": "El saldo disponible",
+      "C": "El saldo proyectado al corte"
+    },
+    "answer": "B",
+    "relevant": [
+      "ref025"
+    ]
+  },
+  {
+    "id": "q045",
+    "country": "MX",
+    "query": "Ya acordamos una quita con el despacho. ¿Con quién debo formalizar el convenio?",
+    "choices": {
+      "A": "Con la entidad que otorgó el crédito",
+      "B": "Solo con el despacho",
+      "C": "Con el registro de despachos"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref019"
+    ]
+  },
+  {
+    "id": "q046",
+    "country": "MX",
+    "query": "¿Dónde pido en persona el cambio de NIP de débito de Banamex?",
+    "choices": {
+      "A": "Atención a clientes de la sucursal",
+      "B": "En el módulo de seguros",
+      "C": "En la caja de otro banco"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref014"
+    ]
+  },
+  {
+    "id": "q047",
+    "country": "CO",
+    "query": "En Bancolombia bloqueé definitivamente mi tarjeta de crédito y aparté plata en Bolsillos. ¿Recupero esa tarjeta y cuento el apartado como disponible?",
+    "choices": {
+      "A": "Puedo desbloquear esa tarjeta y el dinero se muestra separado",
+      "B": "Necesito otra tarjeta y el apartado ya está incluido en el disponible",
+      "C": "Necesito otra tarjeta y el apartado se muestra separado"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref024",
+      "ref025"
+    ]
+  },
+  {
+    "id": "q048",
+    "country": "AU",
+    "query": "En CommBank veo un duplicado de una compra mía que sigue pendiente. ¿Cuándo inicio la disputa del duplicado?",
+    "choices": {
+      "A": "Mientras sigue pendiente",
+      "B": "Al primer aviso de autorización",
+      "C": "Tras esperar a que se procese si persiste"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref038"
+    ]
+  },
+  {
+    "id": "q049",
+    "country": "MX",
+    "query": "Sigue sin aparecer el saldo tras la devolución SPEI. ¿Qué gestión corresponde?",
+    "choices": {
+      "A": "Presentar el estado al banco emisor y solicitar el abono",
+      "B": "Pedir el abono al banco del beneficiario",
+      "C": "Solicitar al beneficiario la reversión manual"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref003"
+    ]
+  },
+  {
+    "id": "q050",
+    "country": "MX",
+    "query": "Un desconocido ofrece arreglar el cajero que me dio menos. ¿Qué hago con su ayuda?",
+    "choices": {
+      "A": "Aceptarla si conoce el modelo del cajero",
+      "B": "Rechazarla",
+      "C": "Aceptarla si muestra un comprobante"
+    },
+    "answer": "B",
+    "relevant": [
+      "ref007"
+    ]
+  },
+  {
+    "id": "q051",
+    "country": "MX",
+    "query": "Mi padre falleció. ¿Qué resultado puedo esperar de la consulta sobre su seguro de vida en CONDUSEF?",
+    "choices": {
+      "A": "Comprobar si figuro como beneficiaria",
+      "B": "El pago inmediato de la indemnización",
+      "C": "Un cambio de beneficiarios de la póliza"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref017"
+    ]
+  },
+  {
+    "id": "q052",
+    "country": "US",
+    "query": "Mi tarjeta ofrece periodo de gracia. ¿Qué clase de operación suele cubrir?",
+    "choices": {
+      "A": "Adelantos de efectivo",
+      "B": "Compras",
+      "C": "Transferencias de saldo en todos los casos"
+    },
+    "answer": "B",
+    "relevant": [
+      "ref029"
+    ]
+  },
+  {
+    "id": "q053",
+    "country": "MX",
+    "query": "Ya estoy en REUS y me llaman por una deuda. ¿Lo impide el registro?",
+    "choices": {
+      "A": "Sí, cubre también la cobranza",
+      "B": "La cobranza queda fuera de su alcance",
+      "C": "Sí, si la deuda es bancaria"
+    },
+    "answer": "B",
+    "relevant": [
+      "ref021"
+    ]
+  },
+  {
+    "id": "q054",
+    "country": "US",
+    "query": "Mi gimnasio cobra por débito automático. Quiero pagar de otra forma. ¿Qué permiso retiro?",
+    "choices": {
+      "A": "La autorización de débito",
+      "B": "La autorización para consultar el historial",
+      "C": "El permiso de envío de estados de cuenta"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref026"
+    ]
+  },
+  {
+    "id": "q055",
+    "country": "MX",
+    "query": "Veo un cargo que no hice. ¿Qué hago para prevenir otro?",
+    "choices": {
+      "A": "Esperar al corte para reportarlo",
+      "B": "Cambiar la fecha de corte",
+      "C": "Reportar al banco y cancelar la tarjeta"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref006"
+    ]
+  },
+  {
+    "id": "q056",
+    "country": "MX",
+    "query": "¿Por qué plataforma de CONDUSEF se pide la búsqueda BCD en línea?",
+    "choices": {
+      "A": "REDECO",
+      "B": "SIPRES",
+      "C": "RUT"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref023"
+    ]
+  },
+  {
+    "id": "q057",
+    "country": "MX",
+    "query": "En SPEI, ¿quién aporta la confirmación de depósito para el CEP?",
+    "choices": {
+      "A": "El banco emisor",
+      "B": "El ordenante",
+      "C": "El banco receptor"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref005"
+    ]
+  },
+  {
+    "id": "q058",
+    "country": "MX",
+    "query": "Mandé una transferencia por error a otro cliente de mi banco. ¿Qué puedo esperar?",
+    "choices": {
+      "A": "Solicitar ayuda sin garantía de reversión",
+      "B": "Una reversión automática al avisar",
+      "C": "Una devolución garantizada al cierre del día"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref008"
+    ]
+  },
+  {
+    "id": "q059",
+    "country": "MX",
+    "query": "Recibí una transferencia equivocada en mi cuenta. ¿Qué hago con el saldo?",
+    "choices": {
+      "A": "No disponer del dinero y avisar al banco",
+      "B": "Usarlo una vez que figure disponible",
+      "C": "Descontar una comisión y conservar el resto"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref008"
+    ]
+  },
+  {
+    "id": "q060",
+    "country": "MX",
+    "query": "Dos tarjetas tienen la misma tasa y distinta anualidad. ¿Qué indicador de costo comparo?",
+    "choices": {
+      "A": "CAT",
+      "B": "Tasa ordinaria",
+      "C": "Tasa moratoria"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref010"
+    ]
+  },
+  {
+    "id": "q061",
+    "country": "CA",
+    "query": "Para abrir la cuenta en Canadá, ¿qué requisito de identidad sigue vigente?",
+    "choices": {
+      "A": "Presentar solo un contrato de trabajo",
+      "B": "Proporcionar identificación aceptable",
+      "C": "Sustituir la identificación por un depósito"
+    },
+    "answer": "B",
+    "relevant": [
+      "ref039"
+    ]
+  },
+  {
+    "id": "q062",
+    "country": "GB",
+    "query": "Quiero que mi banco británico mande el mismo importe de renta cada mes por instrucción mía. ¿Qué mecanismo uso?",
+    "choices": {
+      "A": "Standing order",
+      "B": "Direct Debit",
+      "C": "Pago único por transferencia"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref041"
+    ]
+  },
+  {
+    "id": "q063",
+    "country": "US",
+    "query": "No acepté cobertura de sobregiro. ¿Puede el banco cobrarme por cubrir una compra única con débito?",
+    "choices": {
+      "A": "Sí, basta con tener la tarjeta activa",
+      "B": "Se requiere aceptación para ese cargo",
+      "C": "Sí, si es la primera compra del mes"
+    },
+    "answer": "B",
+    "relevant": [
+      "ref027"
+    ]
+  },
+  {
+    "id": "q064",
+    "country": "MX",
+    "query": "Estoy en REUS y un despacho llama por mi deuda. ¿Queda bloqueada la cobranza y con quién formalizo una quita?",
+    "choices": {
+      "A": "Sí, formalizo con el despacho",
+      "B": "No, formalizo exclusivamente con el despacho",
+      "C": "No, formalizo con la entidad acreedora"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref019",
+      "ref021"
+    ]
+  },
+  {
+    "id": "q065",
+    "country": "CO",
+    "query": "Separé dinero en Bolsillos Bancolombia. ¿Dónde se refleja lo apartado?",
+    "choices": {
+      "A": "En el disponible para compras",
+      "B": "En el cupo de crédito",
+      "C": "En el saldo de Bolsillos"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref025"
+    ]
+  },
+  {
+    "id": "q066",
+    "country": "MX",
+    "query": "Al buscar mi CEP de SPEI puse otro importe. ¿Qué corrijo y quién confirma el depósito?",
+    "choices": {
+      "A": "Cambiar únicamente la fecha, confirma el emisor",
+      "B": "No corregir datos, confirma el ordenante",
+      "C": "Revisar importe y cuenta, confirma el receptor"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref004",
+      "ref005"
+    ]
+  },
+  {
+    "id": "q067",
+    "country": "MX",
+    "query": "Solicité la portabilidad de mi nómina. ¿Qué comisión debe cobrar el banco de origen por el traslado?",
+    "choices": {
+      "A": "Ninguna por el traslado",
+      "B": "Una cuota por cada transferencia",
+      "C": "Una comisión por apertura del trámite"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref011"
+    ]
+  },
+  {
+    "id": "q068",
+    "country": "MX",
+    "query": "Mi patrón conserva el banco actual. ¿Qué servicio permite trasladar mi nómina a otra entidad?",
+    "choices": {
+      "A": "Portabilidad de nómina",
+      "B": "Domiciliación de pagos",
+      "C": "Dispersión de nómina empresarial"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref011"
+    ]
+  },
+  {
+    "id": "q069",
+    "country": "MX",
+    "query": "Una agencia externa está negociando mi deuda. ¿Qué función tiene?",
+    "choices": {
+      "A": "Sustituir al acreedor al llamar",
+      "B": "Intermediar en la negociación",
+      "C": "Autorizar unilateralmente la quita"
+    },
+    "answer": "B",
+    "relevant": [
+      "ref019"
+    ]
+  },
+  {
+    "id": "q070",
+    "country": "AU",
+    "query": "En Australia no encuentro mi tarjeta ANZ y quiero seguir buscándola. ¿Qué medida reversible ofrece la app?",
+    "choices": {
+      "A": "Cancelación definitiva",
+      "B": "Reposición automática",
+      "C": "Bloqueo temporal"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref037"
+    ]
+  },
+  {
+    "id": "q071",
+    "country": "MX",
+    "query": "¿Qué llevo a Banamex para generar el NIP de débito presencialmente?",
+    "choices": {
+      "A": "Solo el estado de cuenta",
+      "B": "Solo una solicitud firmada",
+      "C": "Tarjeta e identificación oficial vigente"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref014"
+    ]
+  },
+  {
+    "id": "q072",
+    "country": "MX",
+    "query": "En BBVA México, ¿qué datos distinguen una compra desconocida antes de reportarla?",
+    "choices": {
+      "A": "Fecha de corte, saldo y anualidad",
+      "B": "Límite de crédito, saldo y pago mínimo",
+      "C": "Fecha, importe y comercio"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref012"
+    ]
+  },
+  {
+    "id": "q073",
+    "country": "MX",
+    "query": "Han pasado ocho minutos y no hay CEP. ¿Qué plazo de confirmación cita Banxico?",
+    "choices": {
+      "A": "Hasta media hora",
+      "B": "Hasta diez minutos",
+      "C": "Hasta dos horas"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref005"
+    ]
+  },
+  {
+    "id": "q074",
+    "country": "MX",
+    "query": "El SPEI figura Liquidado, pero después de diez minutos sigo sin CEP. ¿Cómo se explican los dos datos?",
+    "choices": {
+      "A": "El sistema liquidó y la confirmación del receptor aún puede tardar",
+      "B": "El receptor ya devolvió el pago y emitió el CEP",
+      "C": "El emisor canceló antes de liquidar y no habrá comprobante"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref001",
+      "ref005"
+    ]
+  },
+  {
+    "id": "q075",
+    "country": "MX",
+    "query": "Mi proveedor dice que no ve el dinero. MiSPEI muestra «En proceso». ¿Qué acredita?",
+    "choices": {
+      "A": "Solicitud recibida, liquidación pendiente",
+      "B": "El banco ya abonó el importe",
+      "C": "La orden fue devuelta al emisor"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref001"
+    ]
+  },
+  {
+    "id": "q076",
+    "country": "MX",
+    "query": "Mi pago SPEI figura «Devuelto». ¿Qué terminó?",
+    "choices": {
+      "A": "La solicitud inicial del cliente, sin liquidación de retorno",
+      "B": "La liquidación de la devolución",
+      "C": "El abono definitivo al beneficiario"
+    },
+    "answer": "B",
+    "relevant": [
+      "ref003"
+    ]
+  },
+  {
+    "id": "q077",
+    "country": "US",
+    "query": "Retiré efectivo a crédito. ¿Desde cuándo suelen calcularse intereses por el adelanto?",
+    "choices": {
+      "A": "Desde el siguiente corte",
+      "B": "Desde el día del retiro",
+      "C": "Desde la próxima fecha límite"
+    },
+    "answer": "B",
+    "relevant": [
+      "ref029"
+    ]
+  },
+  {
+    "id": "q078",
+    "country": "AU",
+    "query": "Bloqueé temporalmente mi tarjeta ANZ. ¿Qué pasa con las suscripciones ya configuradas?",
+    "choices": {
+      "A": "Pueden seguir cobrándose",
+      "B": "Se cancelan los contratos",
+      "C": "Se suspenden todos los débitos recurrentes"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref037"
+    ]
+  },
+  {
+    "id": "q079",
+    "country": "MX",
+    "query": "Me piden un anticipo para liberar un crédito. ¿Qué hago con esa solicitud?",
+    "choices": {
+      "A": "Pagar el anticipo si hay un contrato preliminar",
+      "B": "No adelantar el dinero",
+      "C": "Adelantar una parte como garantía"
+    },
+    "answer": "B",
+    "relevant": [
+      "ref022"
+    ]
+  },
+  {
+    "id": "q080",
+    "country": "MX",
+    "query": "¿En qué registro verifico a la financiera que me ofrece un crédito?",
+    "choices": {
+      "A": "SIPRES",
+      "B": "REUS",
+      "C": "REDECO"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref022"
+    ]
+  },
+  {
+    "id": "q081",
+    "country": "MX",
+    "query": "Soy comerciante y quiero cobrar por CoDi. ¿Qué me toca hacer primero?",
+    "choices": {
+      "A": "Esperar que el comprador genere el cobro",
+      "B": "Generar la solicitud de cobro",
+      "C": "Solicitar una devolución CoDi"
+    },
+    "answer": "B",
+    "relevant": [
+      "ref018"
+    ]
+  },
+  {
+    "id": "q082",
+    "country": "MX",
+    "query": "Ya reclamé el cargo desconocido. ¿Qué documento conservo?",
+    "choices": {
+      "A": "Comprobante del último pago mensual",
+      "B": "Contrato de apertura de cuenta",
+      "C": "Constancia de la reclamación"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref006"
+    ]
+  },
+  {
+    "id": "q083",
+    "country": "US",
+    "query": "Pagué una remesa cubierta hace 12 minutos pero ya se abonó al destinatario. ¿Conservo el derecho a cancelarla gratis?",
+    "choices": {
+      "A": "Sí, basta con estar dentro del plazo",
+      "B": "No se cumple la condición sobre el abono",
+      "C": "Sí, si fue abono en cuenta y no retiro en efectivo"
+    },
+    "answer": "B",
+    "relevant": [
+      "ref030"
+    ]
+  },
+  {
+    "id": "q084",
+    "country": "MX",
+    "query": "El cajero me dio la mitad del efectivo. ¿Cómo verifico si hubo un cargo incorrecto?",
+    "choices": {
+      "A": "Comparar el retiro con mi límite diario",
+      "B": "Revisar el saldo y reportar al banco si hay diferencia",
+      "C": "Esperar el siguiente corte sin revisar movimientos"
+    },
+    "answer": "B",
+    "relevant": [
+      "ref007"
+    ]
+  },
+  {
+    "id": "q085",
+    "country": "US",
+    "query": "Quiero congelar mi informe de crédito en todas las agencias nacionales principales de EE. UU. ¿Qué alcance tiene el trámite?",
+    "choices": {
+      "A": "Una solicitud en una agencia cubre las tres",
+      "B": "El banco emisor lo gestiona para todas",
+      "C": "Gestionarlo en cada una de las tres"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref033"
+    ]
+  },
+  {
+    "id": "q086",
+    "country": "MX",
+    "query": "Busco si mi madre me dejó como beneficiaria de una cuenta de depósito. ¿Qué trámite corresponde?",
+    "choices": {
+      "A": "Búsqueda BCD",
+      "B": "Consulta SIAB-VIDA",
+      "C": "Registro REUS"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref023"
+    ]
+  },
+  {
+    "id": "q087",
+    "country": "AU",
+    "query": "Tengo la tarjeta ANZ bloqueada temporalmente y mi cambio de PayID está sin confirmar. ¿Qué pasa con las suscripciones y con los ingresos por PayID?",
+    "choices": {
+      "A": "Las suscripciones pueden continuar y el dinero llega a la cuenta anterior",
+      "B": "Se cancelan las suscripciones y el dinero llega a la cuenta anterior",
+      "C": "Siguen las suscripciones y se divide el ingreso"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref036",
+      "ref037"
+    ]
+  },
+  {
+    "id": "q088",
+    "country": "MX",
+    "query": "Puse un importe equivocado al consultar una transferencia. ¿Que no pueda generar el CEP prueba que se rechazó la operación?",
+    "choices": {
+      "A": "Puede aparecer el estado sin generarse el comprobante",
+      "B": "Sí, la falta de CEP confirma el rechazo",
+      "C": "Sí, la búsqueda cancela el pago por discrepancia"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref004"
+    ]
+  },
+  {
+    "id": "q089",
+    "country": "MX",
+    "query": "Mi SPEI aparece rechazado. ¿Qué explica ese estado?",
+    "choices": {
+      "A": "El sistema detectó errores en los datos",
+      "B": "El banco receptor devolvió un pago liquidado",
+      "C": "El emisor suspendió la orden antes de liquidar"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref002"
+    ]
+  },
+  {
+    "id": "q090",
+    "country": "MX",
+    "query": "Pagué solo el mínimo puntual de la tarjeta. ¿Cómo queda la cuenta?",
+    "choices": {
+      "A": "En mora por la diferencia",
+      "B": "Al corriente, con posibles intereses",
+      "C": "Al corriente y exenta de intereses por el pago mínimo"
+    },
+    "answer": "B",
+    "relevant": [
+      "ref009"
+    ]
+  },
+  {
+    "id": "q091",
+    "country": "US",
+    "query": "Mi reporte de crédito muestra un atraso real del mes pasado sin errores. ¿Puedo exigir su eliminación solo por ser negativo?",
+    "choices": {
+      "A": "Generalmente no procede por ese motivo",
+      "B": "Sí, si lo solicito dentro de los primeros 60 días",
+      "C": "Sí, si el dato negativo es el primero"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref028"
+    ]
+  },
+  {
+    "id": "q092",
+    "country": "CA",
+    "query": "No soy cliente y tengo un cheque federal canadiense de 900 dólares con identificación válida. ¿Dónde puedo cobrarlo gratis?",
+    "choices": {
+      "A": "Sucursal bancaria con ventanilla y efectivo",
+      "B": "Solo una sucursal donde sea cliente",
+      "C": "Solo una oficina del emisor federal"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref040"
+    ]
+  },
+  {
+    "id": "q093",
+    "country": "MX",
+    "query": "Para cancelar por fallecimiento en Banamex, ¿en qué formato presento el acta de defunción?",
+    "choices": {
+      "A": "Solo fotocopia simple",
+      "B": "Solo una foto en el teléfono",
+      "C": "Original o copia certificada"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref016"
+    ]
+  },
+  {
+    "id": "q094",
+    "country": "MX",
+    "query": "¿Dónde me registro sin costo para reducir llamadas de promociones financieras en México?",
+    "choices": {
+      "A": "En el REUS",
+      "B": "En el SIPRES",
+      "C": "En el REDECO"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref021"
+    ]
+  },
+  {
+    "id": "q095",
+    "country": "US",
+    "query": "¿Por qué mi prestamista exige una reserva escrow?",
+    "choices": {
+      "A": "Para anticipar pagos de capital",
+      "B": "Para procurar que se paguen esas facturas",
+      "C": "Para fijar la tasa hipotecaria"
+    },
+    "answer": "B",
+    "relevant": [
+      "ref031"
+    ]
+  },
+  {
+    "id": "q096",
+    "country": "CA",
+    "query": "Acabo de llegar a Canadá sin empleo ni fondos para depositar hoy. ¿Es motivo automático para negar la apertura?",
+    "choices": {
+      "A": "Sí, por falta de empleo",
+      "B": "Sí, por falta de depósito inicial",
+      "C": "Esas circunstancias por sí solas no la impiden"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref039"
+    ]
+  },
+  {
+    "id": "q097",
+    "country": "GB",
+    "query": "El emisor británico quiere que llame primero al comercio para parar un pago recurrente con tarjeta. ¿Puede imponer esa condición?",
+    "choices": {
+      "A": "Sí, si el comercio está en el país",
+      "B": "Sí, para cualquier pago recurrente",
+      "C": "No puede exigir ese contacto previo"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref043"
+    ]
+  },
+  {
+    "id": "q098",
+    "country": "US",
+    "query": "No acepté cobertura de sobregiro. ¿Pueden cobrarme si el banco cubre un pago electrónico recurrente?",
+    "choices": {
+      "A": "Es posible que se cobre",
+      "B": "También requiere la aceptación de compras únicas",
+      "C": "Se prohíbe el cargo por tratarse de pagos electrónicos"
+    },
+    "answer": "A",
+    "relevant": [
+      "ref027"
+    ]
+  },
+  {
+    "id": "q099",
+    "country": "US",
+    "query": "Pagué una remesa cubierta hace 12 minutos y doy todos los datos. Sigue sin cobrarse ni abonarse. ¿Puedo cancelarla gratis?",
+    "choices": {
+      "A": "No, el plazo termina a los diez minutos",
+      "B": "Sí, se cumplen las condiciones indicadas",
+      "C": "Sí, con una deducción obligatoria de gastos"
+    },
+    "answer": "B",
+    "relevant": [
+      "ref030"
+    ]
+  },
+  {
+    "id": "q100",
+    "country": "MX",
+    "query": "En BBVA México ya reporté la compra desconocida. ¿Qué dato sirve para seguimiento?",
+    "choices": {
+      "A": "Número de sucursal",
+      "B": "Clave de rastreo SPEI",
+      "C": "Folio del reporte"
+    },
+    "answer": "C",
+    "relevant": [
+      "ref012"
+    ]
+  }
+]

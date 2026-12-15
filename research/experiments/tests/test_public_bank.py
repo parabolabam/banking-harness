@@ -43,3 +43,8 @@ class PublicTests(unittest.TestCase):
         self.assertEqual(bank.key("https://www.chase.com/es/personal/banking/foo/"),
                          bank.key("https://www.chase.com/personal/banking/foo"))
         self.assertTrue(all(r["url"].startswith("https://") and "?" not in r["url"] for r in links))
+
+    def test_editorial_noise(self):
+        self.assertFalse(bank.editorial_match("chase", "/personal/auto/education/maintenance/car-battery"))
+        self.assertFalse(bank.editorial_match("chase", "/personal/credit-cards/education/basics/beach-getaways"))
+        self.assertTrue(bank.editorial_match("chase", "/personal/auto/education/financing/car-loan-interest"))

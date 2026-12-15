@@ -1,0 +1,346 @@
+[
+  {
+    "id": "ref001",
+    "country": "MX",
+    "title": "SPEI pendiente y liquidado",
+    "text": "En MiSPEI, En proceso indica que la solicitud llegó al sistema y sigue sin liquidarse. Liquidado indica que el sistema completó la liquidación y avisó al receptor.",
+    "url": "https://www.banxico.org.mx/servicios/mi-spei_-transferencias-ban.html",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref002",
+    "country": "MX",
+    "title": "SPEI cancelado o rechazado",
+    "text": "Cancelado corresponde a la anulación del emisor antes de liquidar. Rechazado señala errores en los datos recibidos por SPEI.",
+    "url": "https://www.banxico.org.mx/servicios/mi-spei_-transferencias-ban.html",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref003",
+    "country": "MX",
+    "title": "Devolución del SPEI",
+    "text": "Devuelto significa que la devolución ya se liquidó y el emisor fue avisado. Si el saldo no se refleja, el ordenante puede presentar el estado a su institución para solicitar el abono.",
+    "url": "https://www.banxico.org.mx/servicios/mi-spei_-transferencias-ban.html",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref004",
+    "country": "MX",
+    "title": "CEP sin coincidencia de datos",
+    "text": "Si la cuenta beneficiaria o el importe no corresponden a la clave de rastreo o referencia, la consulta puede mostrar el estado sin generar el comprobante electrónico de pago (CEP).",
+    "url": "https://www.banxico.org.mx/footer-es/preguntas-frecuentes-dudas-ba.html",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref005",
+    "country": "MX",
+    "title": "Confirmación del CEP en SPEI",
+    "text": "El CEP se basa en la información que el banco receptor comunica para confirmar el depósito. El envío de esa confirmación puede tardar hasta 30 minutos.",
+    "url": "https://www.banxico.org.mx/services/interbanking-electronic-payme.html",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref006",
+    "country": "MX",
+    "title": "Cargo desconocido y reclamación",
+    "text": "Ante cargos que el titular no reconoce, CONDUSEF indica avisar al banco y cancelar la tarjeta para limitar nuevas operaciones. Hay que tramitar la aclaración y conservar el comprobante del reclamo.",
+    "url": "https://www.condusef.gob.mx/?idc=1731&idcat=3&p=contenido",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref007",
+    "country": "MX",
+    "title": "Cajero con entrega incompleta",
+    "text": "Si un cajero entrega menos efectivo del solicitado, conviene verificar el saldo y reportar el débito incorrecto al banco. Se debe rechazar la ayuda de personas desconocidas.",
+    "url": "https://www.condusef.gob.mx/documentos/95742_CONDUGUIAS-CAJEROSAUTOMATICOS.pdf#page=2",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref008",
+    "country": "MX",
+    "title": "Transferencia equivocada dentro del banco",
+    "text": "Un envío inmediato a otra cuenta del mismo banco no tiene reversión automática garantizada. Hay que avisar al banco. Si se recibe dinero por error, se recomienda no gastarlo y contactar a la institución.",
+    "url": "https://www.condusef.gob.mx/?idc=1703&p=contenido",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref009",
+    "country": "MX",
+    "title": "Corte y pago mínimo de tarjeta",
+    "text": "El corte resume deuda, intereses y pago mínimo del periodo. El mínimo cubierto en la fecha límite mantiene la tarjeta al corriente, aunque pueden generarse intereses por el saldo pendiente.",
+    "url": "https://www.condusef.gob.mx/?idc=1667&p=contenido",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref010",
+    "country": "MX",
+    "title": "Comparación del costo anual total",
+    "text": "El CAT permite comparar el costo del crédito e incorpora tasa, anualidad y comisiones. El saldo al corte refleja lo adeudado al concluir el periodo.",
+    "url": "https://www.condusef.gob.mx/?idc=1667&p=contenido",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref011",
+    "country": "MX",
+    "title": "Portabilidad de nómina",
+    "text": "La portabilidad de nómina traslada al banco elegido los recursos de salario que recibe la cuenta de origen. La institución de origen no cobra por el traslado.",
+    "url": "https://phpapps.condusef.gob.mx/condusef_personalnomina/portabilidad_nomina.php",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref012",
+    "country": "MX",
+    "title": "BBVA México y cargos no reconocidos",
+    "text": "Para aclarar un cargo desconocido en BBVA México se identifican fecha, comercio e importe. El folio permite consultar el avance del reporte.",
+    "url": "https://www.bbva.mx/personas/centro-de-ayuda/cargos-no-reconocidos.html",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref013",
+    "country": "MX",
+    "title": "Banamex y cancelación de portabilidad",
+    "text": "Banamex acepta cancelar la portabilidad de nómina por su aplicación, BancaNet o sucursal. Indica dos días hábiles bancarios para completar la cancelación.",
+    "url": "https://www.banamex.com/centro-de-ayuda/cuentas/nomina-banamex/portabilidad-de-nomina",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref014",
+    "country": "MX",
+    "title": "Banamex y cambio de NIP en sucursal",
+    "text": "Para generar el NIP de débito en sucursal Banamex, el cliente debe presentar una identificación oficial vigente y la tarjeta correspondiente en atención a clientes.",
+    "url": "https://www.banamex.com/centro-de-ayuda/firma-electronica/solicita-tu-firma-electronica",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref015",
+    "country": "MX",
+    "title": "BBVA México y CVV dinámico",
+    "text": "Para compras por internet con la tarjeta digital BBVA México se consulta el CVV dinámico en la aplicación. El código mostrado tiene vigencia de cinco minutos.",
+    "url": "https://www.bbva.mx/personas/productos/nuevas-tarjetas-bbva.html",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref016",
+    "country": "MX",
+    "title": "Banamex y tarjeta de titular fallecido",
+    "text": "Para iniciar la cancelación de tarjetas de crédito por fallecimiento se presenta la solicitud en atención a clientes de una sucursal Banamex. Entre los requisitos se encuentra el acta de defunción original o certificada.",
+    "url": "https://www.banamex.com/centro-de-ayuda/tarjetas/guia-de-tramites-por-fallecimiento/cancelacion-tarjetas-de-credito-por-fallecimiento",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref017",
+    "country": "MX",
+    "title": "Búsqueda de seguro de vida",
+    "text": "La orientación de BBVA México remite a CONDUSEF para consultar si una persona es beneficiaria de un seguro de vida de alguien fallecido. La consulta identifica posibles derechos y no equivale a una indemnización.",
+    "url": "https://www.bbva.mx/educacion-financiera/seguros/seguro-vida/como-saber-si-soy-beneficiario-de-seguro-de-vida.html",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref018",
+    "country": "MX",
+    "title": "Solicitud de pago CoDi",
+    "text": "En CoDi, quien cobra genera la solicitud. Quien paga revisa la información antes de aceptar la operación desde su dispositivo.",
+    "url": "https://www.banxico.org.mx/publicaciones-y-prensa/informe-anual-sobre-las-infraestructuras-de-los-me/%7BD10D30F6-7791-8CDC-4D38-D7666C8A21DA%7D.pdf#page=29",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref019",
+    "country": "MX",
+    "title": "Despacho de cobranza y convenio",
+    "text": "El despacho de cobranza puede negociar como intermediario. El convenio se formaliza con la entidad financiera que otorgó el crédito.",
+    "url": "https://www.condusef.gob.mx/?idc=414&idcat=1&p=contenido",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref020",
+    "country": "MX",
+    "title": "IPAB y depósitos protegidos",
+    "text": "Para depósitos bancarios elegibles el límite del seguro del IPAB es de 400 mil UDIS por titular y por institución. Se agregan las cuentas de una persona en el mismo banco.",
+    "url": "https://www.gob.mx/cnbv/acciones-y-programas/ipab-seguro-de-deposito",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref021",
+    "country": "MX",
+    "title": "REUS y publicidad financiera",
+    "text": "El registro gratuito REUS sirve para excluir publicidad de instituciones financieras. No bloquea gestiones de cobranza ni encuestas.",
+    "url": "https://www.condusef.gob.mx/?idc=2158&idcat=3&p=contenido",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref022",
+    "country": "MX",
+    "title": "Anticipo de crédito y SIPRES",
+    "text": "CONDUSEF advierte del fraude que pide anticipos para liberar préstamos. Recomienda verificar en SIPRES el registro de la institución financiera y no adelantar dinero.",
+    "url": "https://www.condusef.gob.mx/?idc=1561&p=contenido",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref023",
+    "country": "MX",
+    "title": "Beneficiarios de cuentas de depósito",
+    "text": "CONDUSEF ofrece la búsqueda de beneficiarios de cuentas de depósito (BCD). La solicitud electrónica se tramita por su Registro Único de Trámites (RUT).",
+    "url": "https://www.condusef.gob.mx/index.php?idc=1332&idcat=1&p=contenido",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref024",
+    "country": "CO",
+    "title": "Bancolombia y bloqueo de tarjetas",
+    "text": "Bancolombia permite bloquear tarjetas desde la aplicación Mi Bancolombia o la Sucursal Virtual Personas. El bloqueo definitivo de una tarjeta de crédito obliga a pedir otra si se necesita volver a usar una.",
+    "url": "https://www.bancolombia.com/centro-de-ayuda/preguntas-frecuentes/bloquear-tarjeta-credito-debito",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref025",
+    "country": "CO",
+    "title": "Bancolombia y saldo de Bolsillos",
+    "text": "En Bancolombia el saldo disponible representa los fondos de uso inmediato. El saldo guardado en Bolsillos aparece separado.",
+    "url": "https://www.bancolombia.com/centro-de-ayuda/preguntas-frecuentes/donde-consultar-saldo-bolsillos",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref026",
+    "country": "US",
+    "title": "Cancelación de débitos automáticos",
+    "text": "En Estados Unidos se puede retirar a una empresa el permiso para debitar una cuenta. Interrumpir los pagos automáticos no cancela por sí solo el contrato ni extingue una deuda.",
+    "url": "https://www.consumerfinance.gov/ask-cfpb/how-do-i-stop-automatic-payments-from-my-bank-account-en-2023/",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref027",
+    "country": "US",
+    "title": "Sobregiro y consentimiento",
+    "text": "En EE. UU. se requiere aceptación para cobrar por cubrir sobregiros de compras únicas con débito o retiros en cajero. Los cheques y pagos electrónicos recurrentes pueden generar cargos sin esa aceptación.",
+    "url": "https://www.consumerfinance.gov/ask-cfpb/what-can-i-do-if-my-bank-charged-me-a-fee-for-overdrawing-my-account-en-1037/",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref028",
+    "country": "US",
+    "title": "Historial crediticio y correcciones",
+    "text": "En EE. UU. los errores del historial se pueden impugnar ante la agencia de informes y la empresa que aportó los datos. La información negativa exacta y vigente generalmente no puede eliminarse a petición.",
+    "url": "https://www.consumerfinance.gov/ask-cfpb/is-it-possible-to-remove-accurate-negative-information-from-my-credit-report-en-1249/",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref029",
+    "country": "US",
+    "title": "Periodo de gracia y adelantos",
+    "text": "En EE. UU. el periodo de gracia de una tarjeta suele corresponder a compras. Para un adelanto de efectivo normalmente corren intereses desde la transacción.",
+    "url": "https://www.consumerfinance.gov/ask-cfpb/what-is-a-grace-period-for-a-credit-card-en-47/",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref030",
+    "country": "US",
+    "title": "Cancelación de remesas internacionales",
+    "text": "Para una remesa cubierta en EE. UU., la cancelación gratuita exige identificar el envío, solicitarla antes de 30 minutos desde el pago y que el dinero aún no se haya retirado ni abonado al destinatario.",
+    "url": "https://www.consumerfinance.gov/ask-cfpb/can-i-cancel-an-international-money-transfer-en-1737/",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref031",
+    "country": "US",
+    "title": "Reserva hipotecaria escrow",
+    "text": "En Estados Unidos, el administrador de una hipoteca puede usar la cuenta escrow para pagar el impuesto del inmueble y su seguro. Muchos prestamistas exigen esta reserva para facilitar el pago puntual de ambos conceptos.",
+    "url": "https://www.consumerfinance.gov/ask-cfpb/what-is-escrow-en-140/",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref032",
+    "country": "US",
+    "title": "Cofirmante de préstamo de automóvil",
+    "text": "En EE. UU. quien cofirma un crédito de auto puede quedar obligado a pagar incluso toda la deuda ante el incumplimiento del prestatario. Los atrasos también pueden aparecer en su historial.",
+    "url": "https://www.consumerfinance.gov/ask-cfpb/should-i-agree-to-co-sign-someone-elses-car-loan-en-813/",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref033",
+    "country": "US",
+    "title": "Congelamiento del informe crediticio",
+    "text": "En EE. UU. se puede congelar gratuitamente el expediente en cada una de las tres grandes agencias nacionales de crédito. También se puede levantar el congelamiento temporalmente sin pagar.",
+    "url": "https://www.consumerfinance.gov/ask-cfpb/what-is-a-credit-freeze-or-security-freeze-on-my-credit-report-en-1341/",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref034",
+    "country": "US",
+    "title": "Cuenta corriente conjunta",
+    "text": "En EE. UU. normalmente cualquiera de los cotitulares puede retirar el saldo o cerrar la cuenta corriente conjunta. Las condiciones concretas deben verificarse en el contrato o con el banco.",
+    "url": "https://www.consumerfinance.gov/ask-cfpb/a-joint-checking-account-owner-took-all-the-money-out-and-then-closed-the-account-without-my-agreement-can-they-do-that-en-1099/",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref035",
+    "country": "US",
+    "title": "Cheque falso y disponibilidad",
+    "text": "La FTC de EE. UU. advierte que el saldo de un cheque depositado puede estar disponible antes de descubrirse una falsificación. La detección puede tomar semanas.",
+    "url": "https://consumer.ftc.gov/articles/how-spot-avoid-and-report-fake-check-scams",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref036",
+    "country": "AU",
+    "title": "ANZ Australia y cambio de PayID",
+    "text": "ANZ permite trasladar un PayID entre cuentas mediante Internet Banking. Hasta concluir el proceso y obtener confirmación, los pagos siguen llegando a la cuenta anterior.",
+    "url": "https://www.anz.com.au/support/online-banking/payments/pay-id/",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref037",
+    "country": "AU",
+    "title": "ANZ Australia y bloqueo temporal",
+    "text": "El bloqueo temporal de una tarjeta ANZ extraviada puede tardar hasta 15 minutos y permite desbloquearla si aparece. Los pagos recurrentes configurados con los datos de esa tarjeta pueden continuar.",
+    "url": "https://www.anz.com.au/support/online-banking/manage-your-card/lost-stolen-card/",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref038",
+    "country": "AU",
+    "title": "CommBank y disputas comerciales",
+    "text": "En compras autorizadas con reembolso pendiente, CommBank indica contactar primero al comercio. Ante un duplicado que sigue pendiente, sugiere esperar a que se procese antes de disputarlo porque puede desaparecer.",
+    "url": "https://www.commbank.com.au/support/disputing-a-transaction.html",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref039",
+    "country": "CA",
+    "title": "Canadá y apertura de cuentas",
+    "text": "En Canadá no tener empleo o dinero para un depósito inicial inmediato no impide por sí solo abrir una cuenta bancaria. Hay que presentar identificación aceptable.",
+    "url": "https://www.canada.ca/en/immigration-refugees-citizenship/services/settle-canada/money/banking.html",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref040",
+    "country": "CA",
+    "title": "Canadá y cobro de cheque federal",
+    "text": "Una sucursal bancaria canadiense con cajeros humanos y servicio de efectivo puede cobrar gratuitamente un cheque federal aunque el beneficiario no sea cliente. Debe comprobar la identidad con documentos originales. Puede negarse si el importe supera 1750 dólares canadienses.",
+    "url": "https://www.canada.ca/en/financial-consumer-agency/services/banking/cashing-government-cheque.html",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref041",
+    "country": "GB",
+    "title": "Reino Unido y órdenes periódicas",
+    "text": "En el Reino Unido una domiciliación Direct Debit autoriza a la empresa a recaudar importes que pueden variar. Una orden permanente standing order envía un importe fijo programado por el cliente.",
+    "url": "https://www.moneyhelper.org.uk/en/everyday-money/banking/direct-debits-and-standing-orders",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref042",
+    "country": "GB",
+    "title": "Reino Unido y cambio de banco",
+    "text": "El servicio británico de cambio de cuenta corriente tarda siete días hábiles y traslada domiciliaciones y órdenes permanentes.",
+    "url": "https://www.moneyhelper.org.uk/en/everyday-money/banking/how-to-open-switch-or-close-your-bank-account",
+    "retrieved": "2026-12-15"
+  },
+  {
+    "id": "ref043",
+    "country": "GB",
+    "title": "Reino Unido y pagos recurrentes con tarjeta",
+    "text": "En el Reino Unido se puede retirar al emisor la autorización de cobro recurrente con tarjeta sin contactar primero al comercio. El contrato puede seguir vigente. Los cobros posteriores a una cancelación efectiva son operaciones no autorizadas que el emisor debe reembolsar.",
+    "url": "https://www.fca.org.uk/consumers/recurring-card-payments",
+    "retrieved": "2026-12-15"
+  }
+]
