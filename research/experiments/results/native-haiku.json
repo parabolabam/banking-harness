@@ -1,0 +1,51 @@
+{
+  "fingerprint": "dd407614912f06089f6f47ac40700aa5aaddd5bcb819606c5abf3ed870bc15f8",
+  "planned": 16,
+  "completed": 16,
+  "calls": 58,
+  "budget": {
+    "spent": 10169,
+    "reserved": 0,
+    "pending": 0,
+    "roles": {
+      "agent": {
+        "spent": 10169,
+        "reserved": 0
+      }
+    }
+  },
+  "routes": {
+    "anthropic/claude-haiku-5.5@low:anthropic": {
+      "pass4": 3,
+      "incomplete": 0,
+      "outages": 0,
+      "cost": 10169,
+      "cases": {
+        "lost-ok": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "lost-no": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "linked-exact": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "linked-over": [
+          "fail",
+          "fail",
+          "fail",
+          "fail"
+        ]
+      }
+    }
+  }
+}

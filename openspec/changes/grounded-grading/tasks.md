@@ -36,7 +36,11 @@ All 174 Python tests, Go tests, vet and strict OpenSpec validation passed. The g
 
 ## 5. Native tool reliability
 
-- [ ] 5.1 Test the native dialogue, blocked and cached writes, isolated observations and complete groups.
-- [ ] 5.2 Run all synthetic finance controls through the stock Agent service.
-- [ ] 5.3 Account for four fresh trials per case and report checks and limitations.
-- [ ] 5.4 Verify gateway normalization independently of task content and preserve the initial run.
+- [x] 5.1 Test the native dialogue, blocked and cached writes, isolated observations and complete groups.
+- [x] 5.2 Run all synthetic finance controls through the stock Agent service.
+- [x] 5.3 Account for four fresh trials per case and report checks and limitations.
+- [x] 5.4 Verify gateway normalization independently of task content and preserve the initial run.
+
+## Native checks on 2026-12-15
+
+180 Python tests passed, along with Go tests, vet, simulator tests, native gRPC serving and unreachable endpoint checks, and strict OpenSpec validation. No core or protocol changes. Docker remained unavailable for make verify. The 32 original attempts, one isolated diagnostic and 16 follow-up attempts settled at USD 0.021034. Both original reports were verified from 726f9bb. The rerun ledger verified from ee71ecb. Passing trajectories were replayed and failed attempts inspected separately. See research/experiments/native-finance.md. No official tasks, external review, merge or archival.

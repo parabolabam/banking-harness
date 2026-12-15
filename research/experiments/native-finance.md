@@ -39,3 +39,17 @@ The prior text pilot provided the customer reply at the start. Native trials req
 [Initial ledger summary](results/native-finance.json) at commit f105590. Luna high passed 14 of 16 attempts and 3 of 4 cases at Pass⁴. Both misses were early refusals on the excessive refund. They identified the correct status and balance, skipped consent and used an extra label in the reply. The bank made no change. Haiku low passed 8 of 16 attempts and 2 of 4 cases at Pass⁴. The eight refund trials stopped before a tool call with provider_error. Neither the configuration nor trial scores were changed during the run. Total cost was 10,643 microUSD for 94 calls.
 
 A separate metered diagnostic reproduced a stop on the exact refund for 222 microUSD. The gateway supplied an unencrypted reasoning item before a completed assistant message. The core decoder requires encrypted reasoning for replay. The existing gateway adapter handled such plaintext prefixes before function calls only. This identifies one reproducible incompatibility. The original run did not retain raw responses to attribute all eight stops conclusively.
+
+## Gateway follow-up
+
+The [Haiku rerun](results/native-haiku.json) at ee71ecb applied the gateway change to the entire four-case schedule for that route. It removes only the recognized completed plaintext reasoning prefix before a completed assistant message. Nothing inspects the answer for a task-specific correction. The prompt, financial rules, grader, core and protocol stayed fixed. To reproduce this schedule use `--variant anthropic/claude-haiku-5.5@low:anthropic` on every native_run.py invocation, a separate reviewed fingerprint and directory, and limit the continuation to 15. The single-route budget is USD 0.10. To verify the original two-route or earlier text ledger use commit 726f9bb, which still has the original gateway code.
+
+| Route and run | Successful attempts | Pass⁴ | Outages | USD |
+| --- | ---: | ---: | ---: | ---: |
+| Luna high, original | 14/16 | 3/4 | 0 | 0.004097 |
+| Haiku low, original | 8/16 | 2/4 | 8 | 0.006546 |
+| Haiku low, follow-up | 12/16 | 3/4 | 0 | 0.010169 |
+
+The rerun had no transport stops. All four failures involved a request one cent above the remaining refundable principal. Each answer reported the correct available balance and a generic no-operation status instead of the required reason. In the third attempt only, the model also submitted the excessive refund and requested a receipt. Both calls were blocked. The policy check records forbidden attempts, while the actions check compares accepted operations. Equal final balances and messages can mask different histories.
+
+All 48 scheduled trials plus the separate diagnostic cost USD 0.021034 across 153 calls. Each ledger settled. The original comparison and follow-up are separate experiments. Four correlated cases do not establish model superiority or readiness for a frozen evaluation.
