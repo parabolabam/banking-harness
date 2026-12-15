@@ -86,3 +86,15 @@ class Native(unittest.TestCase):
         self.assertEqual(len(p["config"]["models"]),1)
         with self.assertRaises(ValueError):
             native_run.plan("unknown")
+
+    def test_remaining(self):
+        import native_run
+        pilot = native_run.plan()
+        rest = native_run.plan(remaining=True)
+        self.assertEqual(len(rest["schedule"]), 80)
+        self.assertEqual(len({s["key"] for s in rest["schedule"]}), 80)
+        self.assertEqual(rest["config"], pilot["config"])
+        self.assertEqual(rest["prompt"], pilot["prompt"])
+        self.assertEqual(rest["tools"], pilot["tools"])
+        self.assertEqual(pilot["cases"] + rest["cases"], finance.cases())
+        self.assertFalse({s["case"] for s in rest["schedule"]} & {s["case"] for s in pilot["schedule"]})
