@@ -88,3 +88,27 @@ class Savings(unittest.TestCase):
         self.assertFalse(row["diagnostic"]["checks"]["policy"])
         self.assertTrue(row["diagnostic"]["checks"]["state"])
         self.assertEqual(savings.failures(row), ["policy"])
+
+
+class DraftTests(unittest.TestCase):
+    def test_reject_before_review(self):
+        for family, change in [
+            ("destination", lambda rows: rows[5].pop("revision")),
+            ("hold", lambda rows: rows[7].update(limit=80)),
+            ("limit", lambda rows: rows[9].update(limit=50)),
+            ("amount", lambda rows: rows[3].update(expected=["posted", 75, "Casa"])),
+            ("timeout", lambda rows: rows.pop()),
+            ("consent", lambda rows: rows[1].update(id=rows[0]["id"])),
+        ]:
+            with self.subTest(family=family):
+                rows = run.cases("savings")
+                change(rows)
+                with self.assertRaisesRegex(ValueError, family):
+                    savings.review(rows)
+
+    def test_packet_omits_labels(self):
+        rows = run.cases("savings")
+        packet = savings.blind_packet(rows)
+        self.assertEqual(len(packet), 12)
+        self.assertTrue(all("expected" not in r and "-" not in r["id"] for r in packet))
+        savings.review(rows)
