@@ -33,6 +33,19 @@ func TestProviderWire(t *testing.T) {
 				t.Errorf("unexpected %s: %s", key, body[key])
 			}
 		}
+		var format struct {
+			Format struct {
+				Type   string
+				Strict bool
+				Schema struct {
+					AdditionalProperties *bool
+					Required             []string
+				}
+			}
+		}
+		if json.Unmarshal(body["text"], &format) != nil || !format.Format.Strict || format.Format.Type != "json_schema" || format.Format.Schema.AdditionalProperties == nil || *format.Format.Schema.AdditionalProperties || strings.Join(format.Format.Schema.Required, ",") != "message" {
+			t.Error("missing strict message schema")
+		}
 		var tools []struct {
 			Type, Name string
 			Strict     *bool
@@ -152,5 +165,20 @@ func TestProviderCallBatches(t *testing.T) {
 				t.Fatalf("expected calls in wire order: %+v, %v", got, err)
 			}
 		})
+	}
+}
+
+func TestStrictAnswer(t *testing.T) {
+	for _, text := range []string{"hello", "null", "{}", `{"message":" "}`, `{"message":1}`, `{"Message":"ok"}`, `{"message":"ok","extra":1}`, `{"message":"yes","message":"no"}`, `{"message":"ok"}{}`, `{"message":"Hola"}`} {
+		raw, _ := json.Marshal(text)
+		data := fmt.Sprintf(`{"output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":%s}]}]}`, raw)
+		got, err := decodeResponse([]byte(data), true, false)
+		if text == `{"message":"Hola"}` {
+			if err != nil || got.Answer != "Hola" || len(got.Items) != 1 || !strings.Contains(string(got.Items[0]), string(raw)) {
+				t.Errorf("lost structured message: %+v", got)
+			}
+		} else if err == nil || got.Answer != "" || len(got.Items) != 0 {
+			t.Errorf("accepted %s", text)
+		}
 	}
 }

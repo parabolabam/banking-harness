@@ -70,3 +70,8 @@ An independent agent reproduced false passes and false failures and reviewed the
 - [x] 8.2 Check blinded Spanish controls and inspect paid pilot results.
 
 208 Python tests passed. Go tests, vet and simulator tests passed. Docker unavailable for make verify. See research/experiments/native-finance.md for live judge calibration, parser limitations and verified paired pilot. No official tasks, merge or archive.
+
+## 9. Strict Responses contracts (#26, #28)
+
+- [ ] 9.1 Require schema on actor turns, preserve tool calls and reject malformed answers.
+- [ ] 9.2 Validate native judge verdicts and preserve diagnostics.

@@ -107,3 +107,14 @@ The simulator SHALL judge consent requests and final replies by meaning and veri
 #### Scenario: Missing evidence
 - **WHEN** a tool invocation is cached, check flags are missing, attempts repeat, a planned group is absent or judges disagree
 - **THEN** prevent an unsupported pass, preserve failed hard checks and report incomplete or unresolved coverage separately
+
+### Requirement: Strict structured model output
+The harness SHALL request strict JSON Schema on every Responses turn and validate the final message before replay or delivery. Native financial judges SHALL use a separate strict verdict schema.
+
+#### Scenario: Invalid message
+- **WHEN** the model returns plain text, malformed JSON, extra or duplicate fields, or an empty message
+- **THEN** reject the response without exposing or replaying an answer
+
+#### Scenario: Valid message and judgment
+- **WHEN** the actor returns a valid message object
+- **THEN** deliver its message via the existing RPC and preserve the original structured item for history. Only a valid structured judgment can authorize a decision.

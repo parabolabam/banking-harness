@@ -211,12 +211,14 @@ class PilotBudget(unittest.TestCase):
             bound = 14 * reserve(model, config["max_output_tokens"]) + reviews
             self.assertLessEqual(bound, config["limits"]["trial"], model["variant"])
 
-    def test_unambiguous_judge_output(self):
-        for text, expected in [
-            ("The terms match.\n\ntrue", True), ("false", False),
-            ("Incorrect fee.\n\n```json\nfalse\n```", False),
-            ("false\n\ntrue", None), ("true or false", None),
-            ("The message contains true.\n\nfalse", None),
-            ("true\n\nI disagree.", None), ("1", None), ("[true]", None),
-        ]:
-            self.assertIs(native_run.parse_vote(text), expected, text)
+    def test_strict_judge_output(self):
+        good = dict(passed=True, reason="All terms correct", violations=[])
+        bad = dict(passed=False, reason="Wrong fee", violations=["fee"])
+        for value in (good, bad):
+            self.assertEqual(native_run.parse_vote(json.dumps(value)), value)
+        for raw in ["true", "Justification\n\nfalse", "{}", "null", "[]",
+                    '{"passed":true,"passed":false,"reason":"x","violations":["fee"]}',
+                    json.dumps(dict(good, passed=1)), json.dumps(dict(good, extra=1)),
+                    json.dumps(dict(good, reason=" ")), json.dumps(dict(bad, violations=[])),
+                    json.dumps(dict(good, violations=["fee"]))]:
+            self.assertIsNone(native_run.parse_vote(raw))
