@@ -23,3 +23,8 @@ effort = "low"
 id = "anthropic/claude-haiku-5.5"
 tag = "anthropic"
 effort = "low"
+
+[[models]]
+id = "openai/gpt-6-luna"
+tag = "openai"
+effort = "high"

@@ -59,9 +59,11 @@ class PlanTests(unittest.TestCase):
         with patch("run.freeze", return_value={"fingerprint": "fake"}):
             plan = run.build_plan("evidence", 42)
         trials = plan["schedule"]
-        self.assertEqual(len(trials), 384)
-        first = trials[:8]
-        self.assertEqual(len({(r["size"], r["case"][0]) for r in first}), 8)
+        self.assertEqual(len(trials), 480)
+        first = trials[:10]
+        self.assertEqual({t["size"] for t in first if "luna" in t["size"]},
+                         {"openai/gpt-6-luna@low:openai", "openai/gpt-6-luna@high:openai"})
+        self.assertEqual(len({(r["size"], r["case"][0]) for r in first}), 10)
         self.assertEqual(len({r["seed"] for r in first}), 1)
         self.assertEqual(len({(r["scenario"], r["repetition"]) for r in trials}), len(trials))
         self.assertEqual(len({r["seed"] for r in trials}), 48)
@@ -92,11 +94,11 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(fixture.calls, 32)
         self.assertFalse(run.verify(out)["complete"])
         report = run.execute(plan, out, approval="fake")
-        self.assertEqual(report["counts"]["pass"], 384)
-        self.assertEqual(fixture.calls, 1536)
+        self.assertEqual(report["counts"]["pass"], 480)
+        self.assertEqual(fixture.calls, 1920)
         self.assertEqual(report["budget"]["spent"], fixture.calls*12)
         self.assertEqual(run.verify(out), report)
-        self.assertEqual(len(screen.audit(out)), 4)
+        self.assertEqual(len(screen.audit(out)), 5)
         self.assertGreater(fixture.distractors, 0)
         for comparison in report["paired"].values():
             self.assertEqual(comparison["pass1"]["ties"], 6)
@@ -104,7 +106,7 @@ class PlanTests(unittest.TestCase):
             self.assertEqual(model["evidence_pairs"]["perfect"], 12)
             self.assertEqual(model["history_pairs"]["perfect"], 12)
         self.assertEqual(run.execute(plan, out, approval="fake"), report)
-        self.assertEqual(fixture.calls, 1536)
+        self.assertEqual(fixture.calls, 1920)
 
     def test_pilot_cannot_expand_or_claim_reliability(self):
         import run
@@ -118,13 +120,13 @@ class PlanTests(unittest.TestCase):
         self.enterContext(patch.dict(os.environ, OPENROUTER_API_KEY="fixture-key"))
         self.enterContext(patch("openrouter.check_prices"))
         plan = run.build_plan("evidence", 42, pilot=True)
-        self.assertEqual(len(plan["schedule"]), 8)
+        self.assertEqual(len(plan["schedule"]), 10)
         self.assertEqual(plan["config"]["limits"]["total"], 1000000)
         out = Path(self.enterContext(tempfile.TemporaryDirectory()))
         fixture = Fixture(plan)
         self.enterContext(patch("openrouter.post", side_effect=fixture.respond))
         report = run.execute(plan, out, approval="pilot")
-        self.assertEqual(fixture.calls, 32)
+        self.assertEqual(fixture.calls, 40)
         self.assertTrue(report["complete"])
         self.assertFalse(report["promotion_eligible"])
         self.assertIsNone(report["operational"]["pass4"])
@@ -132,4 +134,4 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(run.verify(out), report)
         with self.assertRaises(ValueError):
             run.execute(run.build_plan("evidence", 42), out, approval="pilot")
-        self.assertEqual(fixture.calls, 32)
+        self.assertEqual(fixture.calls, 40)

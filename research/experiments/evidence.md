@@ -12,9 +12,9 @@ python -m unittest discover -s tests
 python run.py evidence --pilot --plan
 ```
 
-The last command only prints a plan. The frozen pilot runs paired-04 once against each snapshot on each [route](configs/openrouter.toml). The replacement fee changes from missing to 35 pesos. Inspect both strict answers, retrieved IDs, continuation handling and recorded charges per route. Pause for any outage, billing discrepancy, unsupported citation or unchanged final answer before considering a larger experiment. Review format failures separately. A successful pilot gives no estimate of repeated reliability or broader banking capability.
+The last command only prints a plan. The ten-dialogue pilot includes Luna Low and High. It runs paired-04 once against each snapshot on each [route](configs/openrouter.toml). The replacement fee changes from missing to 35 pesos. Inspect both strict answers, retrieved IDs, continuation handling and recorded charges per route. Pause for any outage, billing discrepancy, unsupported citation or unchanged final answer before considering a larger experiment. Review format failures separately. A successful pilot gives no estimate of repeated reliability or broader banking capability.
 
-Use the [approval and replay procedure](paid.md) with suite `evidence` and flag `--pilot` when executing. The pilot directory is capped at USD 1 including outstanding reservations. The 384-dialogue schedule requires its own fingerprint and directory. Re-estimate costs before considering that schedule. The default USD 2 ceiling can stop it early.
+Use the [approval and replay procedure](paid.md) with suite `evidence` and flag `--pilot` when executing. The pilot directory is capped at USD 1 including outstanding reservations. The 480-dialogue schedule requires its own fingerprint and directory. Re-estimate costs before considering that schedule. The default USD 2 ceiling can stop it early.
 
 ## Offline checks
 
@@ -24,6 +24,6 @@ The [original dialogues](datasets/banking_pairs.json) provide six pairs with ide
 
 Full comparisons require both members to pass in the same repetition. Perfect pairs require all four repetitions. The bootstrap keeps both histories, both snapshots and all repetitions together for each follow-up. Six groups share documents, so intervals are exploratory. Seeds match the schedule and cannot guarantee provider determinism. Strict grading stays unchanged. This development set excludes benchmark tasks and does not test banking actions or customer simulation.
 
-## Validation record
+## Previous four-variant validation record
 
 133 Python tests passed, including 384 simulated dialogues with 1,536 provider calls and a separate eight-dialogue pilot. Go tests, go vet, native positive and negative gRPC probes and strict paid-responses validation passed. Docker was unavailable for make verify. No paid inference was used for this check.

@@ -10,7 +10,7 @@ Both suites send synthetic development questions, the versioned prompt and retri
 
 [Offline case critique and blind review](case-review.md) covers the current six cases and a separate paired draft.
 
-[Issue 26](https://github.com/parabolabam/banking-harness/issues/26) and [issue 28](https://github.com/parabolabam/banking-harness/issues/28) track this development work. The active OpenRouter comparison uses GPT-6.3 Astra high as reference, GPT-6 Luna low, Claude Sonnet 5.5 low and Claude Haiku 5.5 low. Efforts differ, so compare configurations.
+[Issue 26](https://github.com/parabolabam/banking-harness/issues/26) and [issue 28](https://github.com/parabolabam/banking-harness/issues/28) track this development work. The active OpenRouter comparison uses GPT-6.3 Astra high as reference, GPT-6 Luna low and high, Claude Sonnet 5.5 low and Claude Haiku 5.5 low. Efforts differ, so compare configurations.
 
 Run from the repository root without a key to inspect the plan.
 
@@ -26,7 +26,7 @@ Apply the approval procedure below to `banking` with its own fingerprint. Stop o
 
 ## OpenRouter
 
-The `openrouter` suite uses only OPENROUTER_API_KEY and the [OpenRouter Responses endpoint](https://openrouter.ai/docs/api/reference/responses/overview). The default matrix has four routes, twelve questions and four conversations per question (192 attempts). [Version 3](datasets/plata_dev_v3.json) retains six previously inspected questions with revised lexical rules and adds six questions on the same public sources. Report questions 01–06 and 07–12 separately. The direct and local controls retain version 2. The first variant is the reference. GPT-6.3 Astra and Luna use the same prompts and scheduled seeds as the direct runs.
+The `openrouter` suite uses only OPENROUTER_API_KEY and the [OpenRouter Responses endpoint](https://openrouter.ai/docs/api/reference/responses/overview). The default matrix has five variants (including Luna Low and High), twelve questions and four conversations per question (240 attempts). [Version 3](datasets/plata_dev_v3.json) retains six previously inspected questions with revised lexical rules and adds six questions on the same public sources. Report questions 01–06 and 07–12 separately. The direct and local controls retain version 2. The first variant is the reference. GPT-6.3 Astra and Luna use the same prompts and scheduled seeds as the direct runs.
 
 From the repository root, list paid text candidates advertising tools and reasoning with indicative USD per million input and output tokens. The second command reads the committed [route lock](configs/openrouter.lock.json) offline.
 

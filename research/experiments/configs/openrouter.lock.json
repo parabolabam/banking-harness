@@ -48,5 +48,17 @@
       "prompt": "0.1"
     },
     "tag": "anthropic"
+  },
+  {
+    "canonical_slug": "openai/gpt-6-luna-20260922",
+    "id": "openai/gpt-6-luna",
+    "provider": "OpenAI",
+    "rates": {
+      "completion": "0.5",
+      "input_cache_read": "0.01",
+      "input_cache_write": "0.125",
+      "prompt": "0.1"
+    },
+    "tag": "openai"
   }
 ]

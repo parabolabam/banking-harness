@@ -78,5 +78,5 @@ The runner SHALL bind both reviewed synthetic snapshots and their votes to the f
 - **THEN** the expected final value changes, and the report counts a matched success only when both complete dialogues pass
 
 #### Scenario: Bounded transport pilot
-- **WHEN** a pilot is requested on the four registered routes
+- **WHEN** a pilot is requested on the five registered variants
 - **THEN** only one fee dialogue per snapshot and route is scheduled within one USD, with no four-repeat estimate or automatic expansion

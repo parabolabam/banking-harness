@@ -101,11 +101,11 @@ class RouterTests(unittest.TestCase):
         self.assertEqual(report["counts"]["outage"], 0)
         for model in report["models"].values():
             self.assertEqual([c["trials"] for c in model["cohorts"].values()], [24, 24])
-        self.assertEqual(len(report["paired"]), 3)
-        self.assertEqual(len(screen.audit(self.out)), 4)
-        self.assertEqual(self.post.call_count, 384)
+        self.assertEqual(len(report["paired"]), 4)
+        self.assertEqual(len(screen.audit(self.out)), 5)
+        self.assertEqual(self.post.call_count, 480)
         self.assertEqual(run.verify(self.out), report)
-        self.assertEqual(report["budget"]["spent"], 384 * 12)
+        self.assertEqual(report["budget"]["spent"], 480 * 12)
         direct = run.build_plan("paid", 42)
         original = {c["id"] for c in run.cases("paid")}
         self.assertEqual([r["seed"] for r in direct["schedule"][:24]],
@@ -180,9 +180,9 @@ class RouterTests(unittest.TestCase):
     def test_banking_conversations(self):
         import screen
         self.plan = run.build_plan("banking", 42)
-        self.assertEqual(len(self.plan["schedule"]), 96)
+        self.assertEqual(len(self.plan["schedule"]), 120)
         self.assertEqual({m["provider"] for m in self.plan["config"]["models"]}, {"OpenAI", "Anthropic"})
-        self.assertEqual(len(self.plan["config"]["models"]), 4)
+        self.assertEqual(len(self.plan["config"]["models"]), 5)
         cases = {c["query"]: c for c in run.cases("banking")}
 
         def respond(body):
@@ -208,9 +208,9 @@ class RouterTests(unittest.TestCase):
 
         self.post.side_effect = respond
         report = self.execute(None)
-        self.assertEqual(report["counts"]["pass"], 96)
-        self.assertEqual(report["budget"]["spent"], 384 * 12)
-        self.assertEqual(self.post.call_count, 384)
+        self.assertEqual(report["counts"]["pass"], 120)
+        self.assertEqual(report["budget"]["spent"], 480 * 12)
+        self.assertEqual(self.post.call_count, 480)
         self.assertEqual(run.verify(self.out), report)
         self.assertTrue(all(m["reliability_screen"] for m in screen.audit(self.out).values()))
 
@@ -230,7 +230,7 @@ class RouterTests(unittest.TestCase):
     def test_extended_plan_and_grades(self):
         import plata
         cases = run.cases("openrouter")
-        self.assertEqual(len(self.plan["schedule"]), 192)
+        self.assertEqual(len(self.plan["schedule"]), 240)
         self.assertEqual(len(set(c["query"] for c in cases)), 12)
         for text, passed in [
             ("Es mensual.", True), ("No es diario, es por mes.", True),
