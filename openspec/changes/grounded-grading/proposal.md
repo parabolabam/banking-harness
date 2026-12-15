@@ -35,3 +35,7 @@ Extend #26 with 900 offline interactive trials. Pair each public question with a
 ## Financial state extension
 
 Link [paid pilot #28](https://github.com/parabolabam/banking-harness/issues/28) to the Phase 9 development controls in #26. Exercise real arithmetic on synthetic balances, a fictional fee, linked refunds and ambiguous outcomes. Compare configured routes within one capped ledger.
+
+## Native dialogue extension
+
+Use #26 and #28 to measure four independent native-tool runs per synthetic case through the existing Agent service. Keep tool definitions and banking behavior in the development environment. Do not modify core or consume official evaluation material.

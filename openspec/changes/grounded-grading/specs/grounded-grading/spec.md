@@ -65,3 +65,14 @@ The isolated simulator SHALL conserve integer minor units across customer, merch
 #### Scenario: Paid comparison
 - **WHEN** a reviewed pilot runs on the configured providers
 - **THEN** isolate labels and future events, reserve each call against one shared cap, and halt on uncertain billing
+
+### Requirement: Native tool reliability
+The development environment SHALL register local tools through the existing Agent contract, hide future replies and outcomes, and grade each fresh conversation independently.
+
+#### Scenario: Consent and receipts
+- **WHEN** a model attempts a write before consent, repeats a cached write or skips reconciliation
+- **THEN** fail the trial even when the reported balance matches
+
+#### Scenario: Four independent attempts
+- **WHEN** a route runs a fixed case four times
+- **THEN** credit Pass⁴ only if all four distinct attempts pass and report outages and incomplete groups separately

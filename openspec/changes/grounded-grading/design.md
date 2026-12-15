@@ -44,3 +44,7 @@ Each original question identifies evidence for one new synthetic operation. Keep
 ## Financial state
 
 Use a separate synthetic finance suite. The entry point follows the quote and customer reply. A model selects a command against the current public observation. The sandbox owns the transaction key. Reconcile uncertain submissions by receipt. Keep all minor units integral and never refund the fictional fixed processing fee. Freeze the pilot plan, record each charge and distinguish development scores from the original 900 dialogues.
+
+## Native tools
+
+Register an explicit local tool catalog in the experiment server without loading a knowledge corpus. The environment owns the customer, information boundary, authorization and journal. Use the original financial evaluator to replay tool traces. Compare Luna high with Haiku low at the same four development cases and four repetitions each. Keep the earlier text pilot separately reproducible.

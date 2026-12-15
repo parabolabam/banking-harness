@@ -33,3 +33,9 @@ Python discovery passed 157 tests. After adding the public actor and export, all
 ## Financial checks on 2026-12-15
 
 All 174 Python tests, Go tests, vet and strict OpenSpec validation passed. The generated stress test covered 5,000 operations with replay. The hold-short fixture was corrected before spending. The offline actor passed 14/14. Paid execution on four cases per variant passed 17/20 with three retained failures. The independent replay matched the ledger and recorded USD 0.058436 across 47 calls. Docker remained unavailable for make verify. No official acceptance run or independent review. See research/experiments/finance.md.
+
+## 5. Native tool reliability
+
+- [ ] 5.1 Test the native dialogue, blocked and cached writes, isolated observations and complete groups.
+- [ ] 5.2 Run all synthetic finance controls through the stock Agent service.
+- [ ] 5.3 Account for four fresh trials per case and report checks and limitations.
