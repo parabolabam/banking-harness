@@ -40,3 +40,7 @@ Publish an opt-in collection and offline checks under research. No existing sche
 ## Interactive extension
 
 Each original question identifies evidence for one new synthetic operation. Keep requests and branch definitions separate to avoid repeating the corpus. Use an isolated pair of owned records per trial. Treat consent, concurrency and receipts as fictional simulator rules. Run a privileged fixture control separately from raw retrieval and exclude it from model scores.
+
+## Financial state
+
+Use a separate synthetic finance suite. The entry point follows the quote and customer reply. A model selects a command against the current public observation. The sandbox owns the transaction key. Reconcile uncertain submissions by receipt. Keep all minor units integral and never refund the fictional fixed processing fee. Freeze the pilot plan, record each charge and distinguish development scores from the original 900 dialogues.

@@ -31,3 +31,7 @@ Changes future local research scoring and seed wording. Leaves original results 
 Build a separate public-source development collection. Cover retail banking across jurisdictions with regulator and consumer education material. Distinguish a broad discovery index from independently written questions with verifiable evidence. Do not import bank-internal documents, case narratives, customer information or official benchmark content. Keep historical runs and validation sets unchanged.
 
 Extend #26 with 900 offline interactive trials. Pair each public question with a new Spanish request for a fictional bank and vary consent and backend behavior. Report template reuse explicitly.
+
+## Financial state extension
+
+Link [paid pilot #28](https://github.com/parabolabam/banking-harness/issues/28) to the Phase 9 development controls in #26. Exercise real arithmetic on synthetic balances, a fictional fee, linked refunds and ambiguous outcomes. Compare configured routes within one capped ledger.

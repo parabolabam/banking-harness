@@ -50,3 +50,18 @@ The development suite SHALL expose 100 new requests with nine simulated paths ea
 #### Scenario: Candidate isolation
 - **WHEN** a candidate interacts with a trial
 - **THEN** expose only public observations, enforce bounded interactions, and verify citations against actual search results
+
+### Requirement: Balanced synthetic transactions
+The isolated simulator SHALL conserve integer minor units across customer, merchant and fee accounts and distinguish posted from available funds.
+
+#### Scenario: Fee and prior refund boundaries
+- **WHEN** a payment including fees exceeds available funds or a refund exceeds the unreturned principal of its original payment
+- **THEN** reject the operation atomically, leaving balances and journal unchanged
+
+#### Scenario: Lost acknowledgement
+- **WHEN** a successful or rejected write returns an unknown outcome
+- **THEN** require receipt reconciliation before reporting and fail any repeat attempt even if deduplicated
+
+#### Scenario: Paid comparison
+- **WHEN** a reviewed pilot runs on the configured providers
+- **THEN** isolate labels and future events, reserve each call against one shared cap, and halt on uncertain billing
