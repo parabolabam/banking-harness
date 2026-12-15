@@ -1,0 +1,562 @@
+{
+  "commit": "7acf712cdc39aaedea2635fd1138030356bf8f73",
+  "fingerprint": "e0edd53c6e58e052e3fe93c99710da46a561ab02dfbf41606768bdb55642d742",
+  "issue": "https://github.com/parabolabam/banking-harness/issues/28",
+  "scope": "Partial exploratory run. Original questions 01\u201306, additional 07\u201312. Skipped slots excluded. No formal comparison for incomplete routes.",
+  "counts": {
+    "pass": 186,
+    "fail": 33,
+    "outage": 50,
+    "invalid": 19
+  },
+  "complete": false,
+  "data_valid": false,
+  "promotion_eligible": false,
+  "dispatched": 269,
+  "paid_responses": 499,
+  "usage_usd": "1.009078436",
+  "ledger_microusd": 1009185,
+  "pending": 0,
+  "models": {
+    "openai/gpt-6.3-astra@high:openai": {
+      "attempts": 48,
+      "passes": 44,
+      "outages": 0,
+      "skipped": 0,
+      "perfect_tasks": 10,
+      "usage_usd": "0.492552",
+      "responses": 96,
+      "resolved_models": [
+        "openai/gpt-6.3-astra-20261211"
+      ],
+      "non_outage_latency_ms": {
+        "n": 48,
+        "p50": 14139,
+        "p95": 20050
+      },
+      "original": {
+        "attempts": 24,
+        "passes": 23,
+        "outages": 0
+      },
+      "additional": {
+        "attempts": 24,
+        "passes": 21,
+        "outages": 0
+      },
+      "reliability_screen": false,
+      "tasks": {
+        "plata-dev-01": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-02": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-03": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-04": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-05": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-06": {
+          "attempts": 4,
+          "passes": 3,
+          "outages": 0
+        },
+        "plata-dev-07": {
+          "attempts": 4,
+          "passes": 1,
+          "outages": 0
+        },
+        "plata-dev-08": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-09": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-10": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-11": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-12": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        }
+      }
+    },
+    "anthropic/claude-sonnet-5.5@low:anthropic": {
+      "attempts": 48,
+      "passes": 34,
+      "outages": 0,
+      "skipped": 0,
+      "perfect_tasks": 8,
+      "usage_usd": "0.304686",
+      "responses": 96,
+      "resolved_models": [
+        "anthropic/claude-sonnet-5.5-20260928"
+      ],
+      "non_outage_latency_ms": {
+        "n": 48,
+        "p50": 11347,
+        "p95": 15910
+      },
+      "original": {
+        "attempts": 24,
+        "passes": 12,
+        "outages": 0
+      },
+      "additional": {
+        "attempts": 24,
+        "passes": 22,
+        "outages": 0
+      },
+      "reliability_screen": false,
+      "tasks": {
+        "plata-dev-01": {
+          "attempts": 4,
+          "passes": 0,
+          "outages": 0
+        },
+        "plata-dev-02": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-03": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-04": {
+          "attempts": 4,
+          "passes": 0,
+          "outages": 0
+        },
+        "plata-dev-05": {
+          "attempts": 4,
+          "passes": 0,
+          "outages": 0
+        },
+        "plata-dev-06": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-07": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-08": {
+          "attempts": 4,
+          "passes": 2,
+          "outages": 0
+        },
+        "plata-dev-09": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-10": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-11": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-12": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        }
+      }
+    },
+    "google/gemini-4-neon@low:google-vertex/global": {
+      "attempts": 29,
+      "passes": 23,
+      "outages": 6,
+      "skipped": 19,
+      "perfect_tasks": null,
+      "usage_usd": "0.187851",
+      "responses": 51,
+      "resolved_models": [
+        "google/gemini-4-neon-20261118"
+      ],
+      "non_outage_latency_ms": {
+        "n": 23,
+        "p50": 15555,
+        "p95": 19249
+      },
+      "original": {
+        "attempts": 17,
+        "passes": 12,
+        "outages": 5
+      },
+      "additional": {
+        "attempts": 12,
+        "passes": 11,
+        "outages": 1
+      },
+      "reliability_screen": null,
+      "tasks": {
+        "plata-dev-01": {
+          "attempts": 3,
+          "passes": 2,
+          "outages": 1
+        },
+        "plata-dev-02": {
+          "attempts": 3,
+          "passes": 3,
+          "outages": 0
+        },
+        "plata-dev-03": {
+          "attempts": 3,
+          "passes": 2,
+          "outages": 1
+        },
+        "plata-dev-04": {
+          "attempts": 3,
+          "passes": 2,
+          "outages": 1
+        },
+        "plata-dev-05": {
+          "attempts": 3,
+          "passes": 2,
+          "outages": 1
+        },
+        "plata-dev-06": {
+          "attempts": 2,
+          "passes": 1,
+          "outages": 1
+        },
+        "plata-dev-07": {
+          "attempts": 2,
+          "passes": 1,
+          "outages": 1
+        },
+        "plata-dev-08": {
+          "attempts": 2,
+          "passes": 2,
+          "outages": 0
+        },
+        "plata-dev-09": {
+          "attempts": 2,
+          "passes": 2,
+          "outages": 0
+        },
+        "plata-dev-10": {
+          "attempts": 2,
+          "passes": 2,
+          "outages": 0
+        },
+        "plata-dev-11": {
+          "attempts": 2,
+          "passes": 2,
+          "outages": 0
+        },
+        "plata-dev-12": {
+          "attempts": 2,
+          "passes": 2,
+          "outages": 0
+        }
+      }
+    },
+    "openai/gpt-6-luna@low:openai": {
+      "attempts": 48,
+      "passes": 47,
+      "outages": 0,
+      "skipped": 0,
+      "perfect_tasks": 11,
+      "usage_usd": "0.0055604",
+      "responses": 96,
+      "resolved_models": [
+        "openai/gpt-6-luna-20260922"
+      ],
+      "non_outage_latency_ms": {
+        "n": 48,
+        "p50": 11585,
+        "p95": 17749
+      },
+      "original": {
+        "attempts": 24,
+        "passes": 24,
+        "outages": 0
+      },
+      "additional": {
+        "attempts": 24,
+        "passes": 23,
+        "outages": 0
+      },
+      "reliability_screen": false,
+      "tasks": {
+        "plata-dev-01": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-02": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-03": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-04": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-05": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-06": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-07": {
+          "attempts": 4,
+          "passes": 3,
+          "outages": 0
+        },
+        "plata-dev-08": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-09": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-10": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-11": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-12": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        }
+      }
+    },
+    "anthropic/claude-haiku-5.5@low:anthropic": {
+      "attempts": 48,
+      "passes": 36,
+      "outages": 0,
+      "skipped": 0,
+      "perfect_tasks": 8,
+      "usage_usd": "0.0147683",
+      "responses": 96,
+      "resolved_models": [
+        "anthropic/claude-haiku-5.5-20261007"
+      ],
+      "non_outage_latency_ms": {
+        "n": 48,
+        "p50": 9540,
+        "p95": 11396
+      },
+      "original": {
+        "attempts": 24,
+        "passes": 14,
+        "outages": 0
+      },
+      "additional": {
+        "attempts": 24,
+        "passes": 22,
+        "outages": 0
+      },
+      "reliability_screen": false,
+      "tasks": {
+        "plata-dev-01": {
+          "attempts": 4,
+          "passes": 0,
+          "outages": 0
+        },
+        "plata-dev-02": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-03": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-04": {
+          "attempts": 4,
+          "passes": 0,
+          "outages": 0
+        },
+        "plata-dev-05": {
+          "attempts": 4,
+          "passes": 2,
+          "outages": 0
+        },
+        "plata-dev-06": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-07": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-08": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-09": {
+          "attempts": 4,
+          "passes": 2,
+          "outages": 0
+        },
+        "plata-dev-10": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-11": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        },
+        "plata-dev-12": {
+          "attempts": 4,
+          "passes": 4,
+          "outages": 0
+        }
+      }
+    },
+    "deepseek/deepseek-v4.1-flash-1017@low:wafer/us": {
+      "attempts": 48,
+      "passes": 2,
+      "outages": 44,
+      "skipped": 0,
+      "perfect_tasks": 0,
+      "usage_usd": "0.003660736",
+      "responses": 64,
+      "resolved_models": [
+        "deepseek/deepseek-v4.1-flash-20261017"
+      ],
+      "non_outage_latency_ms": {
+        "n": 4,
+        "p50": 8917,
+        "p95": 9296
+      },
+      "original": {
+        "attempts": 24,
+        "passes": 1,
+        "outages": 21
+      },
+      "additional": {
+        "attempts": 24,
+        "passes": 1,
+        "outages": 23
+      },
+      "reliability_screen": false,
+      "tasks": {
+        "plata-dev-01": {
+          "attempts": 4,
+          "passes": 1,
+          "outages": 3
+        },
+        "plata-dev-02": {
+          "attempts": 4,
+          "passes": 0,
+          "outages": 4
+        },
+        "plata-dev-03": {
+          "attempts": 4,
+          "passes": 0,
+          "outages": 4
+        },
+        "plata-dev-04": {
+          "attempts": 4,
+          "passes": 0,
+          "outages": 3
+        },
+        "plata-dev-05": {
+          "attempts": 4,
+          "passes": 0,
+          "outages": 3
+        },
+        "plata-dev-06": {
+          "attempts": 4,
+          "passes": 0,
+          "outages": 4
+        },
+        "plata-dev-07": {
+          "attempts": 4,
+          "passes": 0,
+          "outages": 4
+        },
+        "plata-dev-08": {
+          "attempts": 4,
+          "passes": 0,
+          "outages": 4
+        },
+        "plata-dev-09": {
+          "attempts": 4,
+          "passes": 1,
+          "outages": 3
+        },
+        "plata-dev-10": {
+          "attempts": 4,
+          "passes": 0,
+          "outages": 4
+        },
+        "plata-dev-11": {
+          "attempts": 4,
+          "passes": 0,
+          "outages": 4
+        },
+        "plata-dev-12": {
+          "attempts": 4,
+          "passes": 0,
+          "outages": 4
+        }
+      }
+    }
+  }
+}

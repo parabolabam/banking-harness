@@ -106,6 +106,9 @@ class RouterTests(unittest.TestCase):
             if data["model"].startswith("deepseek/") and data["output"][0]["type"] == "function_call":
                 data["output"].insert(0, dict(type="message", role="assistant",
                                               content=[dict(type="output_text", text="Searching")]))
+            elif data["model"].startswith("deepseek/"):
+                data["output"].insert(0, dict(type="reasoning", status="completed",
+                                              content=[dict(type="reasoning_text", text="fixture")]))
             return json.dumps(data).encode()
 
         self.post.side_effect = shaped
@@ -134,6 +137,9 @@ class RouterTests(unittest.TestCase):
             ("google", [reason, encrypted, tool], [encrypted, tool]),
             ("deepseek", [msg, tool], [dict(msg, phase="commentary"), tool]),
             ("deepseek", [reason, tool], [tool]),
+            ("deepseek", [reason, msg], [msg]),
+            ("deepseek", [dict(reason, call_id="t"), msg], [dict(reason, call_id="t"), msg]),
+            ("deepseek", [reason, msg, tool], [reason, msg, tool]),
             ("deepseek", [tool, tool], [tool, tool]),
             ("google", [msg, dict(reason, status="incomplete")], [msg, dict(reason, status="incomplete")]),
         ]:

@@ -170,6 +170,10 @@ def normalize(data, model):
     if model.startswith("google/") and kinds in (["message", "reasoning"], ["reasoning", "message", "reasoning"]):
         # No continuation after a final answer. The Go decoder checks the message.
         response["output"] = [items[-2]]
+    elif (model.startswith("deepseek/") and kinds == ["reasoning", "message"]
+          and not items[0].get("encrypted_content") and items[1].get("role") == "assistant"):
+        # The unencrypted prefix cannot be replayed. Keep the final answer intact.
+        response["output"] = items[1:]
     elif kinds in (["reasoning", "function_call"], ["reasoning", "reasoning", "function_call"]):
         response["output"] = [i for i in items if i.get("type") != "reasoning" or i.get("encrypted_content")]
     elif (model.startswith("deepseek/") and kinds == ["message", "function_call"]
