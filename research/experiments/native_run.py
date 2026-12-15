@@ -87,7 +87,7 @@ def plan(variant=None, remaining=False, legacy=False):
     cards = paid.variants(config)
     config["models"] = [cards[k] for k in names]
     config["judges"] = [] if legacy else [
-        dict(cards[key], input_bound=8192) for key in
+        dict(cards[key], input_bound=7680) for key in
         ("openai/gpt-6.3-astra@high:openai", "anthropic/claude-sonnet-5.5@low:anthropic")]
     config["prompt"] = n.PROMPT if legacy else n.NATURAL
     cap = min(config["limits"]["total"], 100000 if variant and legacy else 500000)
