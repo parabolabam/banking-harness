@@ -169,11 +169,14 @@ def normalize(data, model):
         return data
     if model == "anthropic/claude-haiku-5.5":
         parts = items[0].get("content")
-        if (kinds != ["reasoning", "function_call"] or items[0].get("encrypted_content")
+        final = (kinds == ["reasoning", "message"] and response.get("status") == "completed"
+                 and items[1].get("role") == "assistant" and items[1].get("status") == "completed"
+                 and items[1].get("phase") in (None, "final_answer"))
+        if (not (final or kinds == ["reasoning", "function_call"]) or items[0].get("encrypted_content")
                 or items[0].get("status") != "completed" or not isinstance(parts, list) or not parts
                 or not all(isinstance(part, dict) and part.get("type") == "reasoning_text" for part in parts)):
             return data
-        # Do not replay plaintext reasoning. Leave the tool call and bill intact.
+        # Do not replay plaintext reasoning. Preserve the response item and bill.
         response["output"] = items[1:]
     elif model.startswith("google/") and kinds in (["message", "reasoning"], ["reasoning", "message", "reasoning"]):
         # No continuation after a final answer. The Go decoder checks the message.

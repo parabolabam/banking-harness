@@ -36,12 +36,16 @@ class Meter(openrouter.Meter):
         return data
 
 
-def plan():
+def plan(variant=None):
     config = openrouter.settings()
     names = ["openai/gpt-6-luna@high:openai", "anthropic/claude-haiku-5.5@low:anthropic"]
+    if variant is not None:
+        if variant not in names:
+            raise ValueError("Unknown route")
+        names = [variant]
     cards = paid.variants(config)
     config["models"] = [cards[k] for k in names]
-    cap = min(config["limits"]["total"], 500000)
+    cap = min(config["limits"]["total"], 100000 if variant else 500000)
     config["limits"].update(total=cap, trial=min(config["limits"]["trial"], 100000), roles={"agent":cap})
     cases = finance.cases()[:4]
     schedule = [dict(variant=v, case=c["id"], rep=i, key=f'{v}/{c["id"]}/{i}')
@@ -113,9 +117,10 @@ if __name__ == "__main__":
     cli.add_argument("--out", type=Path)
     cli.add_argument("--approve")
     cli.add_argument("--limit", type=int, default=1)
+    cli.add_argument("--variant")
     cli.add_argument("--verify", action="store_true")
     args = cli.parse_args()
-    frozen = plan()
+    frozen = plan(args.variant)
     if not args.out:
         print(json.dumps(frozen, indent=2))
     elif args.out.resolve().is_relative_to(n.ROOT):
