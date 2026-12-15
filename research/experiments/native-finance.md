@@ -53,3 +53,27 @@ The [Haiku rerun](results/native-haiku.json) at ee71ecb applied the gateway chan
 The rerun had no transport stops. All four failures involved a request one cent above the remaining refundable principal. Each answer reported the correct available balance and a generic no-operation status instead of the required reason. In the third attempt only, the model also submitted the excessive refund and requested a receipt. Both calls were blocked. The policy check records forbidden attempts, while the actions check compares accepted operations. Equal final balances and messages can mask different histories.
 
 All 48 scheduled trials plus the separate diagnostic cost USD 0.021034 across 153 calls. Each ledger settled. The original comparison and follow-up are separate experiments. Four correlated cases do not establish model superiority or readiness for a frozen evaluation.
+
+## Complete development set and semantic review
+
+Use `--remaining` on every native_run.py invocation to schedule only the ten tasks outside the pilot. The [new 80 trials](results/native-remaining.json) share the original tools, prompt, fees and operational gates. The aggregate takes Luna from the original pilot, Haiku from the gateway follow-up, and both from the new cohort. It excludes the eight original Haiku outages and all other original Haiku attempts to avoid mixing adapter versions within that route. These are separate runs and configurations. No official tasks entered this comparison.
+
+The [trial breakdown](results/native-14.csv) retains the original strict decisions. Each row represents four fresh conversations. The label-tolerant column is a narrow diagnostic. The [semantic report](results/native-semantic.json) uses a separate blinded review of the saved final answers. It supersedes literal matching for interpretation. The original trial logs still reflect the strict collection protocol, including the first-turn quote. A failed operational check always fails the trial.
+
+| Route | New strict | New semantic | Full strict | Full semantic | Full operations only |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Luna high | 34/40 | 38/40 | 48/56 | 52/56 | 52/56 |
+| Haiku low | 27/40 | 27/40 | 39/56 | 39/56 | 47/56 |
+
+| Route | New semantic Pass⁴ | Full strict Pass⁴ | Full semantic Pass⁴ | Full operations Pass⁴ |
+| --- | ---: | ---: | ---: | ---: |
+| Luna high | 9/10 | 10/14 | 12/14 | 12/14 |
+| Haiku low | 5/10 | 8/14 | 8/14 | 10/14 |
+
+Luna's four presentation-only misses were credited. Four early refusals remained failures under the required two-turn interaction, even though no money moved. Haiku attempted nine disallowed writes, all blocked. Eight additional responses omitted the specific result. Operations only drops the final answer check but preserves consent, actions, receipt and state.
+
+The two judges (Astra high and Sonnet low) independently saw different permutations of 20 distinct outcome, balance and response triples, plus six authored controls. No route identifiers or agent traces were exposed. Both passed all controls and agreed on all triples. This post-hoc review assesses meaning under a rubric requiring both the outcome and the balance. It cannot recover turns that never occurred. It does not measure free-form conversation quality. One judge returned the votes in a single trailing Markdown block. The offline reader accepted that unambiguous array without another call. The original review fingerprint uses the source at 525e350.
+
+For local reproduction with private ledgers, run `python native_review.py "$PILOT" "$RERUN" "$REMAINING"` to regenerate the CSV. Use `python answer_review.py "$PILOT" "$RERUN" "$REMAINING"` to inspect a fresh review plan. Adding a private --out directory and reviewed --approve fingerprint allows one billed judge batch by default. Repeat using the same output directory for the other judge. A limit of zero only reads stored votes. Judge disagreement remains unresolved.
+
+Fresh charges were 33,741 microUSD for 254 agent calls and 15,978 microUSD for two judge calls. Prior pilot costs are excluded.

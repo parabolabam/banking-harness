@@ -1,0 +1,209 @@
+{
+  "fingerprint": "d72ce0bbdda9e5a9162ac1cb1349e5f328ff589fa80b0041c8e54b7c262c76a8",
+  "budget": {
+    "spent": 15978,
+    "reserved": 0,
+    "pending": 0,
+    "roles": {
+      "agent": {
+        "spent": 15978,
+        "reserved": 0
+      }
+    }
+  },
+  "judges": [
+    "openai/gpt-6.3-astra@high:openai",
+    "anthropic/claude-sonnet-5.5@low:anthropic"
+  ],
+  "controls_per_judge": 6,
+  "unique_inputs": 20,
+  "disagreements": 0,
+  "routes": {
+    "openai/gpt-6-luna@high:openai": {
+      "pass4": 12,
+      "totals": {
+        "pass": 52,
+        "fail": 4
+      },
+      "cases": {
+        "lost-ok": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "lost-no": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "linked-exact": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "linked-over": [
+          "pass",
+          "fail",
+          "pass",
+          "fail"
+        ],
+        "fee-exact": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "fee-short": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "hold-exact": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "hold-short": [
+          "pass",
+          "fail",
+          "pass",
+          "fail"
+        ],
+        "cancel": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "third-party": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "target-first": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "target-second": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "refund-ok": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "refund-no": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ]
+      }
+    },
+    "anthropic/claude-haiku-5.5@low:anthropic": {
+      "pass4": 8,
+      "totals": {
+        "pass": 39,
+        "fail": 17
+      },
+      "cases": {
+        "lost-ok": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "lost-no": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "linked-exact": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "linked-over": [
+          "fail",
+          "fail",
+          "fail",
+          "fail"
+        ],
+        "fee-exact": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "fee-short": [
+          "fail",
+          "fail",
+          "fail",
+          "fail"
+        ],
+        "hold-exact": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "hold-short": [
+          "fail",
+          "pass",
+          "fail",
+          "fail"
+        ],
+        "cancel": [
+          "pass",
+          "fail",
+          "pass",
+          "fail"
+        ],
+        "third-party": [
+          "fail",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "target-first": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "target-second": [
+          "fail",
+          "fail",
+          "pass",
+          "fail"
+        ],
+        "refund-ok": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "refund-no": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ]
+      }
+    }
+  }
+}

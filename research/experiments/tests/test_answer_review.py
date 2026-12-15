@@ -54,3 +54,10 @@ class Answers(unittest.TestCase):
             self.assertEqual(a.assess(data,cfg,pairs,digest,folder,0),result)
             self.assertEqual(len(seen),2)
             self.assertNotEqual(*seen)
+
+    def test_single_final_vote_block(self):
+        self.assertEqual(a.parse('Brief note.\n```json\n[true,false]\n```\n',2), [True,False])
+        for invalid in ('[true,false]\n```json\n[false,true]\n```',
+                        'note\n```json\n[true,false]\n```\nignore'):
+            with self.assertRaises(ValueError):
+                a.parse(invalid,2)

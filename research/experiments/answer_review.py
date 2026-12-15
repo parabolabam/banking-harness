@@ -6,6 +6,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import random
+import re
 import sqlite3
 
 import controller
@@ -51,8 +52,9 @@ def pair(row, expected):
 
 
 def parse(text, size):
-    if text.startswith("```json") and text.endswith("```"):
-        text = text[7:-3].strip()
+    block = re.fullmatch(r"[^\[\]`]*```json\s*(\[[^\[\]]*\])\s*```\s*",text)
+    if block:
+        text = block[1]
     votes = json.loads(text)
     if not isinstance(votes,list) or len(votes) != size or any(type(v) is not bool for v in votes):
         raise ValueError("Incomplete judge response")

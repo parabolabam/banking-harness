@@ -47,7 +47,9 @@ All 174 Python tests, Go tests, vet and strict OpenSpec validation passed. The g
 
 ## 6. Complete the financial development comparison
 
-- [ ] 6.1 Test disjoint schedules and preserve trial limits.
-- [ ] 6.2 Run and verify the remaining ten cases and record both cohorts.
-- [ ] 6.3 Separate post-run answer diagnostics from the frozen operational checks.
-- [ ] 6.4 Audit semantic verdicts on blinded saved answers and compare with strict scores.
+- [x] 6.1 Test disjoint schedules and preserve trial limits.
+- [x] 6.2 Run and verify the remaining ten cases and record both cohorts.
+- [x] 6.3 Separate post-run answer diagnostics from the frozen operational checks.
+- [x] 6.4 Audit semantic verdicts on blinded saved answers and compare with strict scores.
+
+187 Python tests passed before the trailing vote block adjustment. All five judge tests passed after it. Go tests, vet, local simulator tests and strict OpenSpec passed. Docker unavailable for make verify. Verified all 80 new trials, replayed passing trajectories and inspected failures. Both judge batches settled and passed six controls apiece. No candidate reruns or official tasks. Combined results are documented in research/experiments/native-finance.md. Interpretation remains conditional on the original consent protocol.
