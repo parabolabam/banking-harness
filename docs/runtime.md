@@ -33,6 +33,8 @@ The RPC returns the decoded string in `answer`. Replay retains the original stru
 
 ## Plug in a bank tool
 
+Set `Tool.Strict` only for closed parameter schemas with every property required. Optional parameters keep the default non-strict declaration. Local validation and authorization still apply.
+
 Start with the [two executable examples](../core/examples/tools_test.go). One searches titles with optional nested filters. The other reads a numbered article in the language supplied by the bank. Run both and the local-to-external handoff without a provider account.
 
 ```sh

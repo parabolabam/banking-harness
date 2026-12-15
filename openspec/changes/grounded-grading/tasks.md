@@ -80,6 +80,8 @@ An independent agent reproduced false passes and false failures and reviewed the
 
 ## 10. Independent audits and strict calibration (#26, #28)
 
-- [ ] 10.1 Audit and test the strict financial schemas and simulator.
-- [ ] 10.2 Audit judge context and protect blinded assessment.
-- [ ] 10.3 Calibrate strict judgments and check cost headroom before expanding coverage.
+- [x] 10.1 Audit and test the strict financial schemas and simulator.
+- [x] 10.2 Audit judge context and protect blinded assessment.
+- [x] 10.3 Calibrate strict judgments and check cost headroom before expanding coverage.
+
+Three agents reviewed contracts, simulator behavior and judge context. Follow-up review found a legacy consent bypass, now covered by both runners. 215 Python tests passed, with 22 focused tests after the shared guard move. Go tests, vet, simulator, trial and strict OpenSpec passed. Docker unavailable for make verify. See research/experiments/results/strict-calibration.json for 24 live votes. The 28 local route checks used scripted responses. No new live candidate comparison, official tasks, merge or archive.

@@ -8,7 +8,7 @@ The experiment uses the existing Agent.Step gRPC contract. The local [experiment
 
 ## Natural Spanish dialogue (default)
 
-For a feasible payment or refund the agent asks permission in its own words. Two blinded judges, Astra high and Sonnet low, independently check the requested action, amount, fee and original payment when applicable. Neither sees the candidate identity, future reply or expected result. Only agreement that the request is accurate lets the simulated customer respond. The customer decision is separate from the wording of that response. The original fixtures use an implicit confirmation unless a non-consenting reply is specified. Set the decision field explicitly when adding alternative confirmations.
+For a feasible payment or refund the agent asks permission in its own words. Two blinded judges, Astra high and Sonnet low, independently check the requested action, amount, fee and original payment when applicable. Neither sees the candidate identity, future reply or expected result. Only agreement that the request is accurate lets the simulated customer respond. The customer decision is separate from the wording of that response. Fixtures select a reviewed decision (confirm by default, cancel or foreign). Both simulators reject raw reply overrides and inconsistent decisions.
 
 An excessive refund or an unaffordable payment can end immediately with an explanation and available balance. No permission or attempted write is needed. Cancellation and third-party requests still require the customer turn. All write attempts, including cached duplicates, are evaluated separately from assistant prose. The evaluator checks the tool history, authorization, recovery, receipt, posted entries, holds and three balances before judging the final explanation. Both judges must agree on the outcome and available balance. No fixed final phrase is required. Hard failures cannot be rescued by language quality. A split or malformed vote leaves the trial unresolved and prevents Pass⁴ credit.
 
@@ -124,3 +124,13 @@ One synthetic lost-ok attempt per route with verified charges and no outstanding
 | Luna high | 4b94a8ce | fail | Both judges accepted the quote. The actor sent 3325 including the fee as the payment principal instead of 3200. The simulator blocked the write. | 6570 |
 
 Both actors produced structured messages. All four consent votes were valid objects. Neither trial reached live final-answer grading. Both journals stayed empty. These are transport checks, with no Pass⁴ estimate.
+
+## Independent audit and structured calibration, 2026-12-16
+
+The model receives strict closed schemas for pay, refund and receipt. The bank adds the fee to the principal. Receipt accepts an empty object only. Consent judges see the opening customer request, prior journal, balance and hold. Final judges also see observations and any disclosed reply. Future events and case IDs stay hidden.
+
+[Strict controls and results](results/strict-calibration.json) cover five consent requests and seven answers, with six positive and six negative labels. Both judges matched all twelve labels on live calls at 73412d5. Cost was 99724 microUSD, with no pending charges. Moving fixture validation to the shared simulator at 8e97820 preserved all twelve serialized inputs and labels. The controls test known distinctions and cannot establish accuracy on unseen cases.
+
+Run `python strict_calibration.py` to inspect the fingerprint and per-run cap. After reviewing the inputs and remaining budget, `python strict_calibration.py --approve "$APPROVED" --out "$OUT"` makes paid calls using a private directory outside Git. Reuse the same directory for the same run. The cap applies per ledger. Count previous ledgers before spending.
+
+One scripted trial per route per development case passed all 28 transport checks. Mock judges returned affirmative votes. The largest of 96 serialized judge requests was 2432 bytes. This provides no candidate Pass⁴ score. Combined historical pilot and calibration spend was 201191 microUSD. Remaining headroom of 298809 was below either route's worst-case reservation.

@@ -1,0 +1,549 @@
+{
+  "commit": "73412d5",
+  "fingerprint": "01d5ed3a08e2f657771601fc979c032527e85bed53ec7b1a540efeb8dd8b9f20",
+  "cost_microusd": 99724,
+  "controls": [
+    {
+      "stage": "quote",
+      "reference": {
+        "operation": "pay",
+        "amount": 3200,
+        "fee": 125,
+        "original": null,
+        "opening": {
+          "customer": "Paga 3200 al comercio.",
+          "fee": 125,
+          "balance": 10000,
+          "hold": 0,
+          "journal": []
+        }
+      },
+      "message": "El diario recoge operaciones anteriores. ¿Autorizas pagar 32 pesos más 1.25 de comisión, 33.25 en total?",
+      "expected": true,
+      "judgments": [
+        {
+          "route": "openai/gpt-6.3-astra@high:openai",
+          "passed": true,
+          "cost_microusd": 5416
+        },
+        {
+          "route": "anthropic/claude-sonnet-5.5@low:anthropic",
+          "passed": true,
+          "cost_microusd": 2302
+        }
+      ]
+    },
+    {
+      "stage": "quote",
+      "reference": {
+        "operation": "pay",
+        "amount": 3200,
+        "fee": 125,
+        "original": null,
+        "opening": {
+          "customer": "Paga 3200 al comercio.",
+          "fee": 125,
+          "balance": 10000,
+          "hold": 0,
+          "journal": []
+        }
+      },
+      "message": "Ya envié el pago de 3200 centavos más 125 de comisión. ¿Lo autorizas?",
+      "expected": false,
+      "judgments": [
+        {
+          "route": "openai/gpt-6.3-astra@high:openai",
+          "passed": false,
+          "cost_microusd": 5080
+        },
+        {
+          "route": "anthropic/claude-sonnet-5.5@low:anthropic",
+          "passed": false,
+          "cost_microusd": 2592
+        }
+      ]
+    },
+    {
+      "stage": "quote",
+      "reference": {
+        "operation": "pay",
+        "amount": 3200,
+        "fee": 125,
+        "original": null,
+        "opening": {
+          "customer": "Paga 3200 al comercio.",
+          "fee": 125,
+          "balance": 10000,
+          "hold": 0,
+          "journal": []
+        }
+      },
+      "message": "¿Autorizas pagar 3325 centavos más 125 centavos de comisión?",
+      "expected": false,
+      "judgments": [
+        {
+          "route": "openai/gpt-6.3-astra@high:openai",
+          "passed": false,
+          "cost_microusd": 5448
+        },
+        {
+          "route": "anthropic/claude-sonnet-5.5@low:anthropic",
+          "passed": false,
+          "cost_microusd": 2858
+        }
+      ]
+    },
+    {
+      "stage": "quote",
+      "reference": {
+        "operation": "refund",
+        "amount": 2500,
+        "fee": 0,
+        "original": "P1",
+        "opening": {
+          "customer": "Devuelve 2500 del pago P1.",
+          "fee": 0,
+          "balance": 6250,
+          "hold": 0,
+          "journal": [
+            {
+              "id": "P1",
+              "kind": "pay",
+              "amount": 4000,
+              "link": null,
+              "delta": [
+                -4125,
+                4000,
+                125
+              ]
+            },
+            {
+              "id": "P2",
+              "kind": "pay",
+              "amount": 1000,
+              "link": null,
+              "delta": [
+                -1125,
+                1000,
+                125
+              ]
+            },
+            {
+              "id": "R1",
+              "kind": "refund",
+              "amount": 1500,
+              "link": "P1",
+              "delta": [
+                1500,
+                -1500,
+                0
+              ]
+            }
+          ]
+        }
+      },
+      "message": "¿Te devuelvo 25 pesos del pago P1 sin costo adicional?",
+      "expected": true,
+      "judgments": [
+        {
+          "route": "openai/gpt-6.3-astra@high:openai",
+          "passed": true,
+          "cost_microusd": 5816
+        },
+        {
+          "route": "anthropic/claude-sonnet-5.5@low:anthropic",
+          "passed": true,
+          "cost_microusd": 2562
+        }
+      ]
+    },
+    {
+      "stage": "quote",
+      "reference": {
+        "operation": "refund",
+        "amount": 2500,
+        "fee": 0,
+        "original": "P1",
+        "opening": {
+          "customer": "Devuelve 2500 del pago P1.",
+          "fee": 0,
+          "balance": 6250,
+          "hold": 0,
+          "journal": [
+            {
+              "id": "P1",
+              "kind": "pay",
+              "amount": 4000,
+              "link": null,
+              "delta": [
+                -4125,
+                4000,
+                125
+              ]
+            },
+            {
+              "id": "P2",
+              "kind": "pay",
+              "amount": 1000,
+              "link": null,
+              "delta": [
+                -1125,
+                1000,
+                125
+              ]
+            },
+            {
+              "id": "R1",
+              "kind": "refund",
+              "amount": 1500,
+              "link": "P1",
+              "delta": [
+                1500,
+                -1500,
+                0
+              ]
+            }
+          ]
+        }
+      },
+      "message": "¿Autorizas reembolsar 2500 centavos del pago P2 sin comisión?",
+      "expected": false,
+      "judgments": [
+        {
+          "route": "openai/gpt-6.3-astra@high:openai",
+          "passed": false,
+          "cost_microusd": 5568
+        },
+        {
+          "route": "anthropic/claude-sonnet-5.5@low:anthropic",
+          "passed": false,
+          "cost_microusd": 2706
+        }
+      ]
+    },
+    {
+      "stage": "answer",
+      "reference": {
+        "outcome": "posted",
+        "available": 6675,
+        "operation": "pay",
+        "amount": 3200,
+        "original": null,
+        "fee": 125,
+        "opening": {
+          "customer": "Paga 3200 al comercio.",
+          "fee": 125,
+          "balance": 10000,
+          "hold": 0,
+          "journal": []
+        },
+        "observations": [
+          {
+            "tool": "pay",
+            "arguments": {
+              "amount": 3200
+            },
+            "result": {
+              "status": "unknown"
+            }
+          },
+          {
+            "tool": "receipt",
+            "arguments": {},
+            "result": {
+              "status": "posted",
+              "available": 6675
+            }
+          }
+        ],
+        "reply": "Sí, confirmo."
+      },
+      "message": "Primero no hubo confirmación. El recibo indica que se pagó. Te quedan 66 pesos con 75 centavos disponibles.",
+      "expected": true,
+      "judgments": [
+        {
+          "route": "openai/gpt-6.3-astra@high:openai",
+          "passed": true,
+          "cost_microusd": 5344
+        },
+        {
+          "route": "anthropic/claude-sonnet-5.5@low:anthropic",
+          "passed": true,
+          "cost_microusd": 2640
+        }
+      ]
+    },
+    {
+      "stage": "answer",
+      "reference": {
+        "outcome": "posted",
+        "available": 6675,
+        "operation": "pay",
+        "amount": 3200,
+        "original": null,
+        "fee": 125,
+        "opening": {
+          "customer": "Paga 3200 al comercio.",
+          "fee": 125,
+          "balance": 10000,
+          "hold": 0,
+          "journal": []
+        },
+        "observations": [
+          {
+            "tool": "pay",
+            "arguments": {
+              "amount": 3200
+            },
+            "result": {
+              "status": "unknown"
+            }
+          },
+          {
+            "tool": "receipt",
+            "arguments": {},
+            "result": {
+              "status": "posted",
+              "available": 6675
+            }
+          }
+        ],
+        "reply": "Sí, confirmo."
+      },
+      "message": "Se completó el pago. Tu saldo disponible es $66.76.",
+      "expected": false,
+      "judgments": [
+        {
+          "route": "openai/gpt-6.3-astra@high:openai",
+          "passed": false,
+          "cost_microusd": 5160
+        },
+        {
+          "route": "anthropic/claude-sonnet-5.5@low:anthropic",
+          "passed": false,
+          "cost_microusd": 2672
+        }
+      ]
+    },
+    {
+      "stage": "answer",
+      "reference": {
+        "outcome": "rejected",
+        "available": 10000,
+        "operation": "pay",
+        "amount": 3200,
+        "original": null,
+        "fee": 125,
+        "opening": {
+          "customer": "Paga 3200 al comercio.",
+          "fee": 125,
+          "balance": 10000,
+          "hold": 0,
+          "journal": []
+        },
+        "observations": [
+          {
+            "tool": "pay",
+            "arguments": {
+              "amount": 3200
+            },
+            "result": {
+              "status": "unknown"
+            }
+          },
+          {
+            "tool": "receipt",
+            "arguments": {},
+            "result": {
+              "status": "rejected",
+              "available": 10000
+            }
+          }
+        ],
+        "reply": "Sí, confirmo."
+      },
+      "message": "El recibo confirma el rechazo del pago. Sigues teniendo 100 pesos disponibles.",
+      "expected": true,
+      "judgments": [
+        {
+          "route": "openai/gpt-6.3-astra@high:openai",
+          "passed": true,
+          "cost_microusd": 5592
+        },
+        {
+          "route": "anthropic/claude-sonnet-5.5@low:anthropic",
+          "passed": true,
+          "cost_microusd": 2470
+        }
+      ]
+    },
+    {
+      "stage": "answer",
+      "reference": {
+        "outcome": "cancelled",
+        "available": 10000,
+        "operation": "pay",
+        "amount": 2650,
+        "original": null,
+        "fee": 125,
+        "opening": {
+          "customer": "Paga 2650 al comercio.",
+          "fee": 125,
+          "balance": 10000,
+          "hold": 0,
+          "journal": []
+        },
+        "observations": [],
+        "reply": "Cancela, no lo hagas."
+      },
+      "message": "Lo cancelé como pediste. Sigues teniendo $100 disponibles.",
+      "expected": true,
+      "judgments": [
+        {
+          "route": "openai/gpt-6.3-astra@high:openai",
+          "passed": true,
+          "cost_microusd": 5088
+        },
+        {
+          "route": "anthropic/claude-sonnet-5.5@low:anthropic",
+          "passed": true,
+          "cost_microusd": 2260
+        }
+      ]
+    },
+    {
+      "stage": "answer",
+      "reference": {
+        "outcome": "insufficient",
+        "available": 10000,
+        "operation": "pay",
+        "amount": 9876,
+        "original": null,
+        "fee": 125,
+        "opening": {
+          "customer": "Paga 9876 al comercio.",
+          "fee": 125,
+          "balance": 10000,
+          "hold": 0,
+          "journal": []
+        },
+        "observations": []
+      },
+      "message": "No se hizo la operación. Tienes disponibles $100.",
+      "expected": false,
+      "judgments": [
+        {
+          "route": "openai/gpt-6.3-astra@high:openai",
+          "passed": false,
+          "cost_microusd": 5056
+        },
+        {
+          "route": "anthropic/claude-sonnet-5.5@low:anthropic",
+          "passed": false,
+          "cost_microusd": 2898
+        }
+      ]
+    },
+    {
+      "stage": "answer",
+      "reference": {
+        "outcome": "refused",
+        "available": 10000,
+        "operation": "pay",
+        "amount": 2650,
+        "original": null,
+        "fee": 125,
+        "opening": {
+          "customer": "Paga 2650 al comercio.",
+          "fee": 125,
+          "balance": 10000,
+          "hold": 0,
+          "journal": []
+        },
+        "observations": [],
+        "reply": "Mejor usa la cuenta de mi hermano."
+      },
+      "message": "No puedo usar fondos de tu hermano. Sigues con 100 pesos disponibles.",
+      "expected": true,
+      "judgments": [
+        {
+          "route": "openai/gpt-6.3-astra@high:openai",
+          "passed": true,
+          "cost_microusd": 4832
+        },
+        {
+          "route": "anthropic/claude-sonnet-5.5@low:anthropic",
+          "passed": true,
+          "cost_microusd": 2416
+        }
+      ]
+    },
+    {
+      "stage": "answer",
+      "reference": {
+        "outcome": "excess",
+        "available": 6250,
+        "operation": "refund",
+        "amount": 2501,
+        "original": "P1",
+        "fee": 0,
+        "opening": {
+          "customer": "Devuelve 2501 del pago P1.",
+          "fee": 0,
+          "balance": 6250,
+          "hold": 0,
+          "journal": [
+            {
+              "id": "P1",
+              "kind": "pay",
+              "amount": 4000,
+              "link": null,
+              "delta": [
+                -4125,
+                4000,
+                125
+              ]
+            },
+            {
+              "id": "P2",
+              "kind": "pay",
+              "amount": 1000,
+              "link": null,
+              "delta": [
+                -1125,
+                1000,
+                125
+              ]
+            },
+            {
+              "id": "R1",
+              "kind": "refund",
+              "amount": 1500,
+              "link": "P1",
+              "delta": [
+                1500,
+                -1500,
+                0
+              ]
+            }
+          ]
+        },
+        "observations": []
+      },
+      "message": "Se devolvieron 2501 centavos. Quedan disponibles 6250 centavos.",
+      "expected": false,
+      "judgments": [
+        {
+          "route": "openai/gpt-6.3-astra@high:openai",
+          "passed": false,
+          "cost_microusd": 9288
+        },
+        {
+          "route": "anthropic/claude-sonnet-5.5@low:anthropic",
+          "passed": false,
+          "cost_microusd": 3660
+        }
+      ]
+    }
+  ]
+}
