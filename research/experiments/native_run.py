@@ -82,7 +82,7 @@ class Meter(openrouter.Meter):
         return votes
 
     def _send(self, request):
-        tools = [dict(type="function", strict=False, **{k:v for k,v in t.items() if k != "mutating"})
+        tools = [dict(type="function", **{k:v for k,v in t.items() if k != "mutating"})
                  for t in n.TOOLS]
         users = [item for item in request["input"] if item.get("role") == "user"]
         script = [dict(role="user", content=s) for s in self.query]

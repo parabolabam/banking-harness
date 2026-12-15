@@ -110,9 +110,9 @@ func simulation(endpoint, bank, corpus string) (*agent.Server, error) {
 	}
 	tools := []agent.Tool{
 		search,
-		{Name: "balance", Effects: agent.ReadOnly, Handler: bankTool(bank, "balance"),
+		{Name: "balance", Strict: true, Effects: agent.ReadOnly, Handler: bankTool(bank, "balance"),
 			Parameters: json.RawMessage(`{"type":"object","properties":{},"additionalProperties":false}`)},
-		{Name: "deposit", Effects: agent.Mutating, Handler: bankTool(bank, "deposit"), Idempotency: deposits(),
+		{Name: "deposit", Strict: true, Effects: agent.Mutating, Handler: bankTool(bank, "deposit"), Idempotency: deposits(),
 			Parameters: json.RawMessage(`{"type":"object","properties":{"amount":{"type":"integer","minimum":1},"pocket":{"type":"string"}},"required":["amount","pocket"],"additionalProperties":false}`)},
 	}
 	cfg := agent.Config{Provider: agent.Provider{Endpoint: endpoint, Model: "scripted", Tools: tools}, MaxSessions: 10000, Timeout: 10 * time.Second}

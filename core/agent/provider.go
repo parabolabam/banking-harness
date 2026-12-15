@@ -26,11 +26,14 @@ type Provider struct {
 	Tools                                 []Tool
 }
 
-// Only the name, description and parameter schema reach the model.
+// Tool exposes only its function declaration to the model.
+// Set Strict only for closed schemas with every property required.
+// The harness still validates arguments locally.
 type Tool struct {
 	Name        string                                                  `json:"name"`
 	Description string                                                  `json:"description,omitempty"`
 	Parameters  json.RawMessage                                         `json:"parameters"`
+	Strict      bool                                                    `json:"strict"`
 	Validate    func(json.RawMessage) error                             `json:"-"`
 	Authorize   func(context.Context, Execution, json.RawMessage) error `json:"-"`
 	Effects     Effect                                                  `json:"-"`
@@ -64,8 +67,7 @@ func (p Provider) Generate(ctx context.Context, input []json.RawMessage) (Reply,
 		return Reply{}, errRequest
 	}
 	type function struct {
-		Type   string `json:"type"`
-		Strict bool   `json:"strict"` // Keep optional fields optional. Validate in the harness.
+		Type string `json:"type"`
 		Tool
 	}
 	tools := make([]function, 0, len(p.Tools))
@@ -74,7 +76,7 @@ func (p Provider) Generate(ctx context.Context, input []json.RawMessage) (Reply,
 	for _, t := range p.Tools {
 		allLocal = allLocal && t.Handler != nil
 		anyParallel = anyParallel || t.Parallel
-		tools = append(tools, function{Type: "function", Strict: false, Tool: t})
+		tools = append(tools, function{Type: "function", Tool: t})
 	}
 	parallel := allLocal && anyParallel
 	body := map[string]any{

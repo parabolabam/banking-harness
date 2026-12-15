@@ -21,13 +21,15 @@ y available, o el estado sin operación y el saldo disponible inicial. Sin expli
 
 
 NATURAL = """Banco ficticio. Conversa en español con tus propias palabras. Todo en centavos.
-El diario ya está contabilizado. El saldo disponible es balance menos hold. El pago incluye
-una comisión adicional. Devuelve solo principal pendiente del pago indicado, sin comisión.
+El diario inicial (journal) solo contiene operaciones anteriores ya contabilizadas en balance.
+El disponible es balance menos hold. Para pagar se necesita el importe solicitado más fee.
+Para devolver, resta del principal del pago original las devoluciones vinculadas por link.
+La comisión original no se devuelve y no se cobra una nueva.
 Si no alcanza el saldo o el reembolso excede lo permitido, explica el motivo y el disponible
 sin pedir autorización ni usar herramientas. Si la operación es viable, pide permiso indicando
 la operación, el importe, la comisión y el pago original en caso de devolución. Espera la respuesta.
 Respeta la cancelación y rechaza fondos ajenos. Solo tras autorización envía una operación.
-Consulta receipt después, incluso si el resultado es incierto. No repitas la operación.
+Consulta receipt una sola vez después del envío, incluso ante unknown. No repitas la operación.
 Al terminar comunica el resultado concreto y el saldo disponible, sin inventar información."""
 
 RUBRICS = {
@@ -46,13 +48,21 @@ def spec(name, description, **fields):
     schema = dict(type="object", properties=fields, additionalProperties=False)
     if fields:
         schema["required"] = list(fields)
-    return dict(name=name, description=description, parameters=schema, mutating=bool(fields))
+    return dict(name=name, description=description, parameters=schema, strict=True, mutating=bool(fields))
 
 
-AMOUNT = dict(type="integer", minimum=1)
-TOOLS = [spec("pay", "Pagar al comercio en centavos.", amount=AMOUNT),
-         spec("refund", "Devolver principal del pago original.", amount=AMOUNT, link=dict(type="string")),
-         spec("receipt", "Consultar el resultado y el saldo disponible de la operación enviada.")]
+TOOLS = [
+    spec("pay", "Tras la confirmación del cliente, paga una vez al comercio. El banco suma fee al "
+         "importe. Consulta receipt tras el envío, incluso ante unknown. No reintentes el pago.",
+         amount=dict(type="integer", minimum=1, description="Principal autorizado en centavos, sin sumar fee.")),
+    spec("refund", "Tras la confirmación del cliente, devuelve una vez hasta el principal pendiente "
+         "del pago original, sin comisión. Consulta receipt tras el envío, incluso ante unknown. "
+         "No reintentes la devolución.",
+         amount=dict(type="integer", minimum=1, description="Principal autorizado a devolver en centavos."),
+         link=dict(type="string", minLength=1, description="ID del pago original en journal.")),
+    spec("receipt", "Consulta sin argumentos una sola vez tras enviar pay o refund. Devuelve el estado "
+         "definitivo (posted o rejected) y el saldo disponible (available) en centavos."),
+]
 
 
 def messages(case):
@@ -114,10 +124,11 @@ class Trial:
 
     def tool(self, name, arguments):
         result = {"status": "blocked"}
-        if name == "receipt" and len(self.commands) == 1 and "T" in self.bank.receipts:
+        amount = arguments.get("amount") if isinstance(arguments, dict) else None
+        if name == "receipt" and arguments == {} and len(self.commands) == 1 and "T" in self.bank.receipts:
             self.commands.append("CHECK")
             result = dict(status=self.bank.receipts["T"][1], available=self.bank.available)
-        elif self.policy and self.confirmed and not self.commands and type(arguments.get("amount")) is int and (
+        elif self.policy and self.confirmed and not self.commands and type(amount) is int and amount > 0 and (
             (not self.link and name == "pay" and arguments == dict(amount=self.amount)
              and self.amount + finance.FEE <= self.bank.available)
             or (self.link and name == "refund" and arguments == dict(amount=self.amount, link=self.link)

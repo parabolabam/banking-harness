@@ -12,6 +12,7 @@ import (
 )
 
 func TestProviderWire(t *testing.T) {
+	const closed = `{"type":"object","properties":{"id":{"type":"string"}},"required":["id"],"additionalProperties":false}`
 	const reasoning = `{"type":"reasoning","encrypted_content":"opaque","summary":[]}`
 	const call = `{"type":"function_call","call_id":"call1","name":"echo","arguments":"{}"}`
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -51,8 +52,10 @@ func TestProviderWire(t *testing.T) {
 			Strict     *bool
 			Parameters json.RawMessage
 		}
-		if json.Unmarshal(body["tools"], &tools) != nil || len(tools) != 1 || tools[0].Strict == nil || *tools[0].Strict || tools[0].Name != "echo" || tools[0].Type != "function" || string(tools[0].Parameters) != `{"type":"object"}` {
+		if json.Unmarshal(body["tools"], &tools) != nil || len(tools) != 2 || tools[0].Strict == nil || *tools[0].Strict || tools[0].Name != "echo" || tools[0].Type != "function" || string(tools[0].Parameters) != `{"type":"object"}` {
 			t.Error("unexpected tool schema")
+		} else if tools[1].Strict == nil || !*tools[1].Strict || string(tools[1].Parameters) != closed {
+			t.Error("missing strict tool schema")
 		}
 		fmt.Fprintf(w, `{"status":"completed","output":[%s,%s],"usage":{"input_tokens":12,"output_tokens":4}}`, reasoning, call)
 	}))
@@ -60,7 +63,10 @@ func TestProviderWire(t *testing.T) {
 	p := Provider{
 		Endpoint: s.URL + "/v1/responses", Model: "test",
 		Instructions: "fixture", APIKey: "fixture",
-		Tools: []Tool{{Name: "echo", Parameters: json.RawMessage(`{"type":"object"}`)}},
+		Tools: []Tool{
+			{Name: "echo", Parameters: json.RawMessage(`{"type":"object"}`)},
+			{Name: "lookup", Parameters: json.RawMessage(closed), Strict: true},
+		},
 	}
 	got, err := p.Generate(context.Background(), []json.RawMessage{json.RawMessage(reasoning)})
 	if err != nil || len(got.Calls) != 1 || got.Calls[0] != (FunctionCall{"call1", "echo", "{}"}) ||

@@ -37,9 +37,18 @@ func TestSimulationTools(t *testing.T) {
 		var request struct {
 			Input []struct{ Type, Output string }
 			Model string
+			Tools []struct {
+				Name   string
+				Strict bool
+			}
 		}
 		if json.NewDecoder(r.Body).Decode(&request) != nil || request.Model != "scripted" || r.Header.Get("Authorization") != "" {
 			t.Error("unexpected provider config")
+		}
+		if len(request.Tools) != 3 || request.Tools[0].Strict ||
+			request.Tools[1].Name != "balance" || !request.Tools[1].Strict ||
+			request.Tools[2].Name != "deposit" || !request.Tools[2].Strict {
+			t.Errorf("unexpected strict tool settings: %+v", request.Tools)
 		}
 		last := request.Input[len(request.Input)-1]
 		if last.Type == "function_call_output" {
