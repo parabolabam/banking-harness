@@ -123,3 +123,19 @@ A recovery plan MUST reconcile earlier spend, bind the retired pilot and keep th
 #### Scenario: Incompatible recovery
 - **WHEN** a charge is pending, an original pair is only half complete, or the schedule, route prices or user prompt changed
 - **THEN** reject recovery before inference
+
+### Requirement: Explicit savings policy candidate
+
+The runner SHALL freeze and identify the controller independently of the direct model baseline, bill every model request and preserve the original grading rules.
+
+#### Scenario: Changed order
+- **WHEN** a new order supersedes a quote
+- **THEN** require a new quote and confirmation before writing the revised order
+
+#### Scenario: Uncertain operation
+- **WHEN** a write returns an unknown acknowledgement
+- **THEN** obtain the final receipt from a fresh read without another write
+
+#### Scenario: Unusable model response
+- **WHEN** intent is malformed, ambiguous or unconfirmed
+- **THEN** do not issue a deposit and retain the unsuccessful trial

@@ -24,3 +24,8 @@
 - The first linked worktree had Go VCS stamping errors. A clean clone passed 143 tests before recovery changes. The final checkout passed 144 Python tests, Go tests, go vet and simulator Go tests. Docker was unavailable for make verify.
 - The authorized pilot ran on 25cf4fa and recovery on 95fb7be. The first ledger recorded 65,972 microUSD including 332 for a partial Luna Low dialogue. The second spent 2,488 of the remaining 934,028 microUSD. Both ledgers had zero pending charges. The ten recorded dialogues include six passes, one conduct failure and three provider errors. Only six reached an unknown receipt. Reliability and promotion remain unassessed.
 - Follow up on Anthropic response handling before further paid comparisons. No merge to the default branch or archive.
+
+## 3. Controller comparison, issue #28
+- [ ] 3.1 Test the new candidate on independent synthetic orders before implementation.
+- [ ] 3.2 Freeze the policy and parser separately from direct execution. Verify metering, isolation and unchanged grading.
+- [ ] 3.3 Compare the entire reviewed suite on Luna High, seed 1729, one attempt per branch. Target 12/12 and six pairs. Retain all failures. Combined development ceiling USD 0.20, including the first run. No official benchmarks or validation data during development.
