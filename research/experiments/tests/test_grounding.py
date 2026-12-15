@@ -1,8 +1,5 @@
 import unittest
-if __package__:
-    from .grounding import check, searches
-else:
-    from grounding import check, searches
+from grounding import check, searches
 
 
 class GroundingTest(unittest.TestCase):

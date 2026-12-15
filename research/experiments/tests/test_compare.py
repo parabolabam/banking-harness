@@ -2,10 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-if __package__:
-    from . import compare
-else:
-    import compare
+import compare
 
 
 def rows():

@@ -36,6 +36,14 @@ out=$(mktemp -d)
 sh research/experiments/check.sh "$out"
 ```
 
+## Run the development tests
+
+After native setup, run from the repository root. Discovery loads [tests/](tests/) with the experiment modules on the import path.
+
+```sh
+python -m unittest discover -s research/experiments
+```
+
 ## Run, pause, resume and verify
 
 ```sh

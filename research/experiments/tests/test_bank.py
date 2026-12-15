@@ -2,13 +2,10 @@ import json
 from pathlib import Path
 import unittest
 
-if __package__:
-    from .bank import Bank, exercise, grade
-else:
-    from bank import Bank, exercise, grade
+from bank import Bank, exercise, grade
 
 
-CASES = json.loads(Path(__file__).with_name("synthetic.json").read_text())
+CASES = json.loads((Path(__file__).resolve().parents[1] / "synthetic.json").read_text())
 
 
 class BankTests(unittest.TestCase):

@@ -3,10 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-if __package__:
-    from . import tune
-else:
-    import tune
+import tune
 
 
 class TuneTests(unittest.TestCase):

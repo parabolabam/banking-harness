@@ -1,10 +1,7 @@
 import unittest
 from unittest.mock import Mock
 
-if __package__:
-    from .scoring import majority, report
-else:
-    from scoring import majority, report
+from scoring import majority, report
 
 
 def batch(name, last="pass"):

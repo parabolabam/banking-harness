@@ -4,10 +4,7 @@ import subprocess
 import tempfile
 import unittest
 
-if __package__:
-    from .provenance import freeze, trial_seed
-else:
-    from provenance import freeze, trial_seed
+from provenance import freeze, trial_seed
 
 
 class FreezeTests(unittest.TestCase):

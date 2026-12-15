@@ -1,9 +1,6 @@
 import unittest
 
-if __package__:
-    from .customer import Customer, CustomerError
-else:
-    from customer import Customer, CustomerError
+from customer import Customer, CustomerError
 
 
 CASE = {"goal": "Guarda cuatro pesos.", "pocket": "Nube", "expected": {"saved": 4}}

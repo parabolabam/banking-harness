@@ -3,10 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-if __package__:
-    from .optimizer import optimize
-else:
-    from optimizer import optimize
+from optimizer import optimize
 
 
 class OptimizerTests(unittest.TestCase):

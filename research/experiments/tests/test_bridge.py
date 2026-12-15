@@ -9,7 +9,7 @@ from bridge import offline
 
 class BridgeTests(unittest.TestCase):
     def test_real_step_scores_only_the_first_hit(self):
-        root = Path(__file__).resolve().parents[2]
+        root = Path(__file__).resolve().parents[3]
         cases = [
             {"id": "a", "query": "Solicitud de tarjeta con INE", "relevant": ["solicitud-tarjeta"]},
             {"id": "b", "query": "Solicitud de tarjeta con INE", "relevant": ["residencia-extranjera"]},

@@ -2,10 +2,7 @@ import unittest
 from threading import Barrier
 from unittest.mock import Mock
 
-if __package__:
-    from .panel import PanelError, adjudicate, calibration
-else:
-    from panel import PanelError, adjudicate, calibration
+from panel import PanelError, adjudicate, calibration
 
 
 def panel(*votes):

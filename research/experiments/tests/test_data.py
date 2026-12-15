@@ -4,7 +4,7 @@ import re
 import unittest
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parents[1]
 RETRIEVAL = HERE.parent / "retrieval"
 
 
