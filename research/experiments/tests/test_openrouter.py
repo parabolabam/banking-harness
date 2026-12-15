@@ -17,7 +17,7 @@ class RouterTests(unittest.TestCase):
         self.enterContext(patch.dict(os.environ, OPENROUTER_API_KEY="fake-router", OPENAI_API_KEY="fake-direct"))
         self.plan = run.build_plan("openrouter", 42)
         self.check = self.enterContext(patch("openrouter.snapshot"))
-        self.check.return_value = [{k: m[k] for k in ("id", "tag", "rates", "provider")}
+        self.check.return_value = [{k: m[k] for k in ("id", "canonical_slug", "tag", "rates", "provider")}
                                    for m in self.plan["config"]["models"]]
         self.post = self.enterContext(patch("openrouter.post", side_effect=self.respond))
         self.enterContext(patch("paid.post", side_effect=AssertionError("wrong gateway")))
@@ -25,8 +25,8 @@ class RouterTests(unittest.TestCase):
     def respond(self, body):
         req = json.loads(body)
         card = next(m for m in self.plan["config"]["models"] if m["id"] == req["model"])
-        route = dict(provider=card["provider"], model=req["model"], selected=True)
-        meta = dict(is_byok=False, attempt=1, endpoints=dict(available=[route]))
+        route = dict(provider=card["provider"], model=card["canonical_slug"], selected=True)
+        meta = dict(requested=req["model"], is_byok=False, attempt=1, endpoints=dict(available=[route]))
         item = dict(type="message", role="assistant", content=[dict(type="output_text", text="hello")])
         if len(req["input"]) == 1:
             item = dict(type="function_call", name="search_knowledge", call_id="a",
@@ -82,10 +82,12 @@ class RouterTests(unittest.TestCase):
         meter = openrouter.Meter(None, self.plan["config"])
         meter.model = model
         body = json.dumps(dict(model=model["id"], input=[])).encode()
-        for error in ("provider", "cost"):
+        for error in ("provider", "cost", "snapshot"):
             data = json.loads(self.respond(body))
             if error == "provider":
                 data["openrouter_metadata"]["endpoints"]["available"][0]["provider"] = "Other"
+            elif error == "snapshot":
+                data["openrouter_metadata"]["endpoints"]["available"][0]["model"] = "wrong-snapshot"
             else:
                 data["usage"]["cost"] = None
             self.post.side_effect = None

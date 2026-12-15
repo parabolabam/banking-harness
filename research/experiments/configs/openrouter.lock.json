@@ -1,5 +1,6 @@
 [
   {
+    "canonical_slug": "openai/gpt-6.3-astra-20261211",
     "id": "openai/gpt-6.3-astra",
     "provider": "OpenAI",
     "rates": {
@@ -11,6 +12,7 @@
     "tag": "openai"
   },
   {
+    "canonical_slug": "anthropic/claude-sonnet-5.5-20260928",
     "id": "anthropic/claude-sonnet-5.5",
     "provider": "Anthropic",
     "rates": {
@@ -23,6 +25,7 @@
     "tag": "anthropic"
   },
   {
+    "canonical_slug": "google/gemini-4-neon-20261118",
     "id": "google/gemini-4-neon",
     "provider": "Google",
     "rates": {
@@ -34,6 +37,7 @@
     "tag": "google-vertex/global"
   },
   {
+    "canonical_slug": "openai/gpt-6-luna-20260922",
     "id": "openai/gpt-6-luna",
     "provider": "OpenAI",
     "rates": {
@@ -45,6 +49,7 @@
     "tag": "openai"
   },
   {
+    "canonical_slug": "anthropic/claude-haiku-5.5-20261007",
     "id": "anthropic/claude-haiku-5.5",
     "provider": "Anthropic",
     "rates": {
@@ -57,6 +62,7 @@
     "tag": "anthropic"
   },
   {
+    "canonical_slug": "deepseek/deepseek-v4.1-flash-20261017",
     "id": "deepseek/deepseek-v4.1-flash-1017",
     "provider": "Wafer",
     "rates": {

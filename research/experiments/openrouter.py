@@ -91,11 +91,16 @@ def discover(card):
 def snapshot():
     cards = routes()["models"]
     with ThreadPoolExecutor(max_workers=4) as pool:
-        return list(pool.map(discover, cards))
+        catalog = pool.submit(fetch, "/models")
+        records = list(pool.map(discover, cards))
+        slugs = {m["id"]: m["canonical_slug"] for m in json.loads(catalog.result())["data"]}
+        for record in records:
+            record["canonical_slug"] = slugs[record["id"]]
+        return records
 
 
 def check_prices(models):
-    expected = [{k: model[k] for k in ("id", "tag", "rates", "provider")} for model in models]
+    expected = [{k: model[k] for k in ("id", "canonical_slug", "tag", "rates", "provider")} for model in models]
     if snapshot() != expected:
         raise BudgetPause("Route or price changed. Refresh the lock and review a new plan.")
 
@@ -130,7 +135,8 @@ def settings():
 
 def billed(model, call, maximum):
     """Actual OpenRouter credits in USD, rounded upward once per payment."""
-    if call["provider"] != model["provider"] or call["tag"] != model["tag"]:
+    if (call["provider"] != model["provider"] or call["tag"] != model["tag"]
+            or call["resolved_model"] not in (model["id"], model["canonical_slug"])):
         raise ValueError("Provider changed")
     for field, bound in (("input_tokens", paid.INPUT_BOUND), ("output_tokens", maximum)):
         if type(call[field]) is not int or not 0 <= call[field] <= bound:
@@ -156,13 +162,15 @@ class Meter(paid.Meter):
         meta = response["openrouter_metadata"]
         selected, = [e for e in meta["endpoints"]["available"] if e["selected"]]
         if (meta["is_byok"] is not False or meta["attempt"] != 1
-                or selected["model"] != self.model["id"] or response["model"] != self.model["id"]
+                or meta["requested"] != self.model["id"]
+                or response["model"] not in (self.model["id"], self.model["canonical_slug"])
                 or response.get("service_tier") not in (None, "default")):
             raise ValueError("Unexpected upstream route")
         usage = response["usage"]
         if type(usage.get("cost")) not in (int, Decimal):
             raise ValueError("Missing cost")
         call = dict(provider=selected["provider"], tag=self.model["tag"], cost_usd=str(usage["cost"]),
+                    resolved_model=selected["model"],
                     input_tokens=usage["input_tokens"], output_tokens=usage["output_tokens"])
         call["cost_microusd"] = billed(self.model, call, self.maximum)
         return data, call
