@@ -4,6 +4,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import subprocess
+import re
 
 import controller
 import finance
@@ -11,6 +12,17 @@ from ledger import BudgetPause, Ledger
 import native_finance as n
 import openrouter
 import paid
+
+
+def parse_vote(text):
+    """Allow a standalone final verdict only when there is no competing boolean."""
+    if not isinstance(text, str):
+        return None
+    text = text.strip().replace("\r\n", "\n")
+    if len(re.findall(r"\b(?:true|false)\b", text, re.I)) != 1:
+        return None
+    match = re.search(r"(?:^|\n\s*\n)(?:(true|false)|```json\s*(true|false)\s*```)\Z", text)
+    return (match[1] or match[2]) == "true" if match else None
 
 
 class Meter(openrouter.Meter):
@@ -43,7 +55,7 @@ class Meter(openrouter.Meter):
                     raise BudgetPause("Check judge settlement before continuing") from None
                 self.calls.append(dict(judge.calls[0], judge=model["variant"], stage=kind))
             try:
-                vote = json.loads(controller.parse(raw))
+                vote = parse_vote(controller.parse(raw))
             except (ValueError, TypeError, AttributeError, KeyError):
                 vote = None
             votes.append(vote if type(vote) is bool else None)
