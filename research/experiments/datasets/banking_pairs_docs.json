@@ -20,7 +20,7 @@
   {
     "id": "s1",
     "title": "Sol ficha vigente",
-    "text": "Sol. La transferencia diaria tiene límite de 9000 pesos. Se reporta un cargo desconocido por chat.",
+    "text": "Sol. El total de las transferencias del día tiene un límite de 9000 pesos. Se reporta un cargo desconocido por chat.",
     "url": "https://bank.example.invalid/s1"
   },
   {
@@ -32,7 +32,7 @@
   {
     "id": "b1",
     "title": "Brisa vigente",
-    "text": "Brisa. La transferencia diaria tiene límite de 6000 pesos. Se reportan cargos desconocidos por teléfono. No se publican plazos de resolución.",
+    "text": "Brisa. El límite diario total para transferencias es de 6000 pesos. El límite diario total para retiros en cajero es de 1800 pesos. Se reportan cargos desconocidos por teléfono.",
     "url": "https://bank.example.invalid/b1"
   }
 ]

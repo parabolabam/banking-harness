@@ -8,7 +8,7 @@ Run from research/experiments with the usual Go and Python dependencies. These c
 python case_critic.py
 python case_critic.py --paired
 python case_critic.py --paired --blind > /tmp/banking-review.json
-python case_critic.py --paired --review /tmp/independent-review.json
+python review_pairs.py results/reviews/v3-blind.json results/reviews/v3-adversarial.json
 ```
 
 ## What the current cases can hide
@@ -34,9 +34,23 @@ The proposed twelve cases have six pairs. Each pair preserves the exact second q
 4. Compare the returned review with the author key. Review JSON contains the packet digest and a reviews object keyed by each full question hash. Each entry contains answers, a list of two [value, list of IDs] pairs, and concerns, a list of strings. The comparison rejects stale or missing records. Disagreements or concerns return exit code 2. A matching review alone cannot establish independence. Record reviewer provenance separately.
 5. Resolve ambiguities and repeat the blind review after edits. Freeze a new plan before spending. Keep this draft outside the active run. Report both members of each pair together, per-turn errors, transport failures and cost per success. The paired draft is deliberately narrow and still uses short exact outputs. Later tests need user-driven clarifications, unseen products, natural answers and calibrated semantic review.
 
-## Open evidence decision
+## Independent LLM reviews
 
-For Sol, s1 names the complaint channel and s2 refers to the ficha. The current exact-ID scorer rejects citing both for the channel. Decide before the next run whether to accept s1 plus s2 as an alternative or require the minimal set explicitly. Never accept s2 alone for the channel. The conflicting transfer limit requires both. Preserve earlier scores.
+Each round used two new, isolated model contexts from the same model family. Both received only the blind packet. The first solved the conversations and checked the labels independently. The second searched for concrete ways to obtain a passing score without using the intended evidence. Neither saw the author key, prior reviews or model runs. This evaluates case design. It does not establish cross-model agreement or candidate performance.
+
+| Draft | Pairs clear of reviewer concerns | Findings |
+|---|---:|---|
+| [1](results/case-review-v1.json) at 688ef80 | 1/6 | The fee omission was stated explicitly, two references could support a channel and “esa operación” had two antecedents. |
+| [2](results/case-review-v2.json) at 373f547 | 3/6 | Clarify the daily aggregate on both Sol sources. Brisa had only one operation, so the product could reveal the answer. |
+| [3](results/case-review-v3.json) | 6/6 | Both reviewers matched all 24 values and citation sets. No case-specific concerns remain. |
+
+The [draft documents](datasets/banking_pairs_docs.json) are separate from the original paid corpus. The two Sol documents now address the same daily total. Only s1 specifies the reporting channel. The mechanical citation warning still highlights s2 as a current document for Sol. Both reviewers independently selected only s1 for that question. For Brisa the two versions now share the product, original response, cited document and follow-up. Only the operation in the initial message determines the daily limit.
+
+For a new review, provide separate copies of the packet to isolated reviewers with the two roles above. Record [both returned files](results/reviews/) separately. Identical content digests in round 3 reflect identical structured answers and empty concerns. The comparison cannot prove provenance. Use the same command with the new files. A disputed member holds its entire pair. An input error blocks the draft. Exit 2 indicates outstanding findings. A clean report is ready for human sign-off only. The CLI has no path that writes to an evaluation dataset or pays for a model call.
+
+Remaining risks apply across the suite. Only Sol has a conflict and only Nube débito lacks a fee. A stronger development test would hold the dialogue fixed while changing the evidence to make a conflict disappear or supply the missing fee. No current passage contains an embedded instruction. The six pairs do not test resistance to such instructions.
+
+Verification covered 125 Python tests, Go tests, vet, strict paid-responses validation and 144 corrupted transcript checks. Docker was unavailable for make verify. The live schedule and acceptance data were untouched.
 
 ## Format sensitivity
 

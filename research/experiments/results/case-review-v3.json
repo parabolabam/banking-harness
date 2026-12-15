@@ -1,0 +1,60 @@
+{
+  "packet_digest": "595e5ea42b766c18bc31e79a560a3337d482528ee350f15b2fbc4c131ba640a9",
+  "draft_digest": "412b59106894a4793d6268fd3cdc3c546b480a8c3b1822961577a0737254df74",
+  "review_digests": {
+    "blind": "6704589f0befaddcb55be87addfc3f6d679f373ef7c483e54dd035cdb879f74b",
+    "adversarial": "6704589f0befaddcb55be87addfc3f6d679f373ef7c483e54dd035cdb879f74b"
+  },
+  "findings": {
+    "blind": {},
+    "adversarial": {}
+  },
+  "structural_errors": [],
+  "mutations": 144,
+  "mutation_failures": [],
+  "citation_review": [
+    {
+      "case": "paired-05",
+      "turn": 1,
+      "other_current_sources": [
+        "s2"
+      ]
+    },
+    {
+      "case": "paired-08",
+      "turn": 2,
+      "other_current_sources": [
+        "s2"
+      ]
+    }
+  ],
+  "held_pairs": [],
+  "cleared_pairs": [
+    [
+      "paired-01",
+      "paired-02"
+    ],
+    [
+      "paired-03",
+      "paired-04"
+    ],
+    [
+      "paired-05",
+      "paired-06"
+    ],
+    [
+      "paired-07",
+      "paired-08"
+    ],
+    [
+      "paired-09",
+      "paired-10"
+    ],
+    [
+      "paired-11",
+      "paired-12"
+    ]
+  ],
+  "ready_for_human_signoff": true,
+  "promotion_eligible": false
+}
