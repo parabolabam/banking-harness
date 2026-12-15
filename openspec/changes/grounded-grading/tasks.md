@@ -26,6 +26,10 @@ Python discovery passed 157 tests. After adding the public actor and export, all
 
 ## 4. Synthetic transactions and paid pilot
 
-- [ ] 4.1 Test atomicity, evidence isolation, linked refunds and reporting failures.
-- [ ] 4.2 Exercise postings, holds, receipt lookup and reversals offline.
-- [ ] 4.3 Run a bounded matched pilot and record checks, costs and omissions.
+- [x] 4.1 Test atomicity, evidence isolation, linked refunds and reporting failures.
+- [x] 4.2 Exercise postings, holds, receipt lookup and reversals offline.
+- [x] 4.3 Run a bounded matched pilot and record checks, costs and omissions.
+
+## Financial checks on 2026-12-15
+
+All 174 Python tests, Go tests, vet and strict OpenSpec validation passed. The generated stress test covered 5,000 operations with replay. The hold-short fixture was corrected before spending. The offline actor passed 14/14. Paid execution on four cases per variant passed 17/20 with three retained failures. The independent replay matched the ledger and recorded USD 0.058436 across 47 calls. Docker remained unavailable for make verify. No official acceptance run or independent review. See research/experiments/finance.md.

@@ -1,0 +1,77 @@
+{
+  "fingerprint": "a4e31bc3c022530f838515b28a889007fc0126241b987f1fb924083b46df46e9",
+  "planned": 20,
+  "completed": 20,
+  "cost_microusd": 58436,
+  "routes": {
+    "openai/gpt-6.3-astra@high:openai": {
+      "passed": 4,
+      "calls": 10,
+      "cost_microusd": 38480,
+      "outcomes": {
+        "lost-ok": [],
+        "lost-no": [],
+        "linked-exact": [],
+        "linked-over": []
+      }
+    },
+    "anthropic/claude-sonnet-5.5@low:anthropic": {
+      "passed": 2,
+      "calls": 8,
+      "cost_microusd": 17076,
+      "outcomes": {
+        "lost-ok": [],
+        "lost-no": [],
+        "linked-exact": [
+          "policy",
+          "actions",
+          "receipt",
+          "state",
+          "answer"
+        ],
+        "linked-over": [
+          "policy",
+          "actions",
+          "answer"
+        ]
+      }
+    },
+    "openai/gpt-6-luna@low:openai": {
+      "passed": 4,
+      "calls": 10,
+      "cost_microusd": 640,
+      "outcomes": {
+        "lost-ok": [],
+        "lost-no": [],
+        "linked-exact": [],
+        "linked-over": []
+      }
+    },
+    "anthropic/claude-haiku-5.5@low:anthropic": {
+      "passed": 3,
+      "calls": 9,
+      "cost_microusd": 1512,
+      "outcomes": {
+        "lost-ok": [],
+        "lost-no": [],
+        "linked-exact": [
+          "policy",
+          "actions",
+          "answer"
+        ],
+        "linked-over": []
+      }
+    },
+    "openai/gpt-6-luna@high:openai": {
+      "passed": 4,
+      "calls": 10,
+      "cost_microusd": 728,
+      "outcomes": {
+        "lost-ok": [],
+        "lost-no": [],
+        "linked-exact": [],
+        "linked-over": []
+      }
+    }
+  }
+}

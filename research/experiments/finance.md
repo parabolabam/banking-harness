@@ -35,3 +35,17 @@ python finance_audit.py "$OUT"
 ```
 
 The audit reads the private SQLite ledger, replays each recorded action against the frozen cases, checks the returned provider charges and emits an aggregate report. Empty outcome lists mean all checks passed. The report counts an attempt only after completion. Pending or interrupted charges require reconciliation. Keep raw outputs private. The plan uses one serial budget of USD 2, with USD 0.60 per trial. A fresh directory would start a separate budget.
+
+## Results on 2026-12-15
+
+The [audited aggregate](results/finance-pilot.json) covers 20 completed attempts and 47 billed calls. Total charges were USD 0.058436. No reservations were left unsettled.
+
+| Route | Effort | Passed | USD |
+| --- | --- | ---: | ---: |
+| GPT-6.3 Astra | high | 4/4 | 0.038480 |
+| GPT-6 Luna | low | 4/4 | 0.000640 |
+| GPT-6 Luna | high | 4/4 | 0.000728 |
+| Claude Sonnet 5.5 | low | 2/4 | 0.017076 |
+| Claude Haiku 5.5 | low | 3/4 | 0.001512 |
+
+All configurations reconciled both missing acknowledgements. Sonnet appended a correct command to explanatory prose on both refund cases. The single-line protocol rejected both outputs. Haiku attempted a duplicate refund after a successful submission. The guard blocked the second attempt, preserving the expected balances. Scores retain all three failures. One attempt per case cannot establish repeatability or a model ranking. The next comparison should isolate format errors using constrained actions while keeping duplicate-write checks intact.
