@@ -10,3 +10,8 @@
 - [x] 1.9 Import independent blind and adversarial votes and block disputed pairs before candidate evaluation.
 - [x] 1.10 Isolate reviewed policy snapshots, test shortcut answers and constrain the transport pilot (refs #26, #28).
 - [x] 1.11 Bind blind-reviewed savings cases to a metered sandbox and verify ambiguous outcomes offline (refs #18, #28).
+
+## 2. Savings case design
+- [ ] 2.1 Reproduce the missing revision and extra condition with failing checks before implementation.
+- [ ] 2.2 Reject structurally invalid pairs before blind packet generation and planning.
+- [ ] 2.3 Verify packet compatibility, negative controls, test suites and the strict change status.

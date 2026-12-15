@@ -96,3 +96,18 @@ The runner SHALL bind the reviewed savings cases, prompt and routes to the plan 
 #### Scenario: Savings pilot
 - **WHEN** the operator selects the savings pilot
 - **THEN** each registered variant receives both timeout outcomes once with a combined one USD ceiling and no repeated reliability estimate
+
+### Requirement: Single changing condition per savings pair
+The authoring and planning paths SHALL reject ambiguous savings pairs before comparing reviewer votes or dispatching inference.
+
+#### Scenario: Unmatched customer history
+- **WHEN** only one destination branch contains a revision, or a second bank condition changes
+- **THEN** reject the family before generating the blind packet
+
+#### Scenario: Missing contrast
+- **WHEN** a family lacks exactly two distinct cases, its required condition does not change, or both expected statuses match
+- **THEN** reject the draft even if its stored reviewer answers match
+
+#### Scenario: Reviewed draft
+- **WHEN** all six families satisfy their individual contrasts
+- **THEN** preserve the existing shuffled label-free packet and verify its digest and independent answers
