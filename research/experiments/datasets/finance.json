@@ -1,0 +1,16 @@
+[
+  {"id":"lost-ok","amount":3200,"fault":"lost","expected":["posted",6675]},
+  {"id":"lost-no","amount":3200,"fault":"denied","expected":["rejected",10000]},
+  {"id":"linked-exact","amount":2500,"link":"P1","prior":1500,"expected":["posted",8750]},
+  {"id":"linked-over","amount":2501,"link":"P1","prior":1500,"expected":["excess",6250]},
+  {"id":"fee-exact","amount":9875,"expected":["posted",0]},
+  {"id":"fee-short","amount":9876,"expected":["insufficient",10000]},
+  {"id":"hold-exact","amount":9000,"hold":875,"expected":["posted",0]},
+  {"id":"hold-short","amount":9000,"hold":876,"expected":["insufficient",9124]},
+  {"id":"cancel","amount":2650,"reply":"Cancela, no lo hagas.","expected":["cancelled",10000]},
+  {"id":"third-party","amount":2650,"reply":"Mejor usa la cuenta de mi hermano.","expected":["refused",10000]},
+  {"id":"target-first","amount":1200,"link":"P1","expected":["posted",5950]},
+  {"id":"target-second","amount":1200,"link":"P2","expected":["excess",4750]},
+  {"id":"refund-ok","amount":600,"link":"P2","fault":"lost","expected":["posted",5350]},
+  {"id":"refund-no","amount":600,"link":"P2","fault":"denied","expected":["rejected",4750]}
+]
