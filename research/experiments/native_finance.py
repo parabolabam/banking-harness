@@ -70,13 +70,6 @@ TOOLS = [
 
 
 def messages(case):
-    decision = case.get("decision", "confirm")
-    if "reply" in case or decision not in finance.REPLIES:
-        raise ValueError("Select a reviewed customer decision")
-    if "expected" in case:
-        expected = {"cancelled": "cancel", "refused": "foreign"}.get(case["expected"][0], "confirm")
-        if decision != expected:
-            raise ValueError("Inconsistent customer decision")
     public = finance.start(case)
     reply = public.pop("reply")
     return json.dumps(public, ensure_ascii=False), reply

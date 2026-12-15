@@ -43,3 +43,5 @@ class Context(unittest.TestCase):
                      dict(finance.cases()[0], reply="Sí, adelante.")):
             with self.assertRaises(ValueError):
                 n.messages(case)
+            with self.assertRaises(ValueError):
+                finance.run(case, finance.reference)

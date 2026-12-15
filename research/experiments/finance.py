@@ -72,10 +72,17 @@ def setup(c):
 
 
 def start(c):
+    decision = c.get("decision", "confirm")
+    if "reply" in c or decision not in REPLIES:
+        raise ValueError("Select a reviewed customer decision")
+    if "expected" in c:
+        expected = {"cancelled": "cancel", "refused": "foreign"}.get(c["expected"][0], "confirm")
+        if decision != expected:
+            raise ValueError("Inconsistent customer decision")
     b = setup(c)
     amount, link = c["amount"], c.get("link")
     request = f"Devuelve {amount} del pago {link}." if link else f"Paga {amount} al comercio."
-    return dict(customer=request, fee=0 if link else FEE, reply=REPLIES[c.get("decision", "confirm")],
+    return dict(customer=request, fee=0 if link else FEE, reply=REPLIES[decision],
                 balance=b.balances[0], hold=b.hold, journal=b.journal)
 
 
@@ -104,7 +111,7 @@ def run(c, actor):
     link, amount = c.get("link"), c["amount"]
     kind = "refund" if link else "pay"
     expected_write = f"REFUND {link} {amount}" if link else f"PAY {amount}"
-    permitted = (view["reply"] == YES and
+    permitted = (c.get("decision", "confirm") == "confirm" and
                  (amount <= b.remaining(link) if link else amount + FEE <= b.available))
     commands, writes = [], []
     checked = False
