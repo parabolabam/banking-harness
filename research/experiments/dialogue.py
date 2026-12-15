@@ -143,7 +143,7 @@ def grade(case, trial, docs, judges):
     return ("pass" if all(checks.values()) else "fail"), detail
 
 
-def converse(case, trial, step, docs, judges):
+def converse(case, trial, step, docs, judges, evaluate=grade):
     message = trial.customer.start()
     conversation = ""
     for _ in range(3):
@@ -164,12 +164,13 @@ def converse(case, trial, step, docs, judges):
         trial.events.append({"role": "assistant", "text": response.answer})
         message = trial.customer.respond(response.answer)
         if message is None:
-            return grade(case, trial, docs, judges)
+            return evaluate(case, trial, docs, judges)
     return "fail", {"reason": "turn_limit"}
 
 
 @contextmanager
-def simulate(root, cases, *, actor=respond, realize=None, judges=None):
+def simulate(root, cases, *, actor=respond, realize=None, judges=None,
+             trial_factory=Trial, evaluate=grade):
     corpus = root / "research/retrieval/plata.json"
     docs = {row["id"]: row["text"] for row in json.loads(corpus.read_bytes())}
     if any(c["source"] not in docs for c in cases if "source" in c):
@@ -184,7 +185,7 @@ def simulate(root, cases, *, actor=respond, realize=None, judges=None):
                        env={**env, "GOPROXY": "off", "GOTOOLCHAIN": "local"})
 
         def run(case, seed):
-            trial = Trial(case, seed, realize)
+            trial = trial_factory(case, seed, realize)
             with ThreadingHTTPServer(("127.0.0.1", 0), Endpoint) as server:
                 server.trial, server.actor = trial, actor
                 url = f"http://127.0.0.1:{server.server_port}"
@@ -201,7 +202,7 @@ def simulate(root, cases, *, actor=respond, realize=None, judges=None):
 
                         start = time.perf_counter()
                         try:
-                            status, detail = converse(case, trial, step, docs, judges)
+                            status, detail = converse(case, trial, step, docs, judges, evaluate)
                         except CustomerError:
                             status, detail = "invalid", {"reason": "customer_error"}
                         except PanelError:

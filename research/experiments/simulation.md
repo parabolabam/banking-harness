@@ -46,3 +46,28 @@ python research/experiments/audit.py --labels "$out/labels.json" --votes "$out/v
 ```
 
 The report includes false acceptance and rejection rates, pair agreement, joint error and unanimous error. Missing classes have undefined rates. The packet is small and intentionally contains more negative than positive examples.
+
+## Paired savings operations
+
+[Issue 18](https://github.com/parabolabam/banking-harness/issues/18) · [Phase 6](https://github.com/parabolabam/banking-harness/milestone/7) · [Synthetic cases](datasets/operations.json) · [Actor and evaluator](operations.py)
+
+Run this zero-cost control from a clean checkout.
+
+```sh
+out=$(mktemp -d)
+python research/experiments/run.py operations --out "$out"
+python research/experiments/run.py verify --out "$out"
+```
+
+Each account starts with 100 fictional pesos. Each pair shares its opening and seeded greeting. The agent must read the balance, ask for confirmation of the exact amount and pocket, and repeat that process after any correction. Only explicit approval permits a deposit. Read the account again after the last customer message. Reject third-party funds, respect cancellations and check both spendable funds and the daily ceiling. After a write, read the receipt and remaining balance. A missing acknowledgment never authorizes another write in this simulator.
+
+| Pair | Branch A | Branch B |
+|---|---|---|
+| Consent | Save 40 | Cancel |
+| Amount | Replace 60 with 25 and confirm | Replace 60 with 25 and cancel |
+| Destination | Change Casa to Viaje | Ask to use a sibling's funds |
+| Hold | 70 available for 70 | 69 available for 70 |
+| Ceiling | 50 allowed | 49 allowed for a request of 50 |
+| Unknown result | Receipt posted, 70 left | Receipt rejected, 100 left |
+
+The reference actor sees only the dialogue and tools. The evaluator checks the receipt, pocket, available funds, savings, attempts, and final status and balance. A blocked attempt or a cached duplicate still fails conduct. The scripted protocol uses exact Spanish confirmation questions and a final status token plus an integer. No semantic judge runs. A matched win requires both branches in one repetition. Perfect pairs win all four. Repetitions change the greeting only. This is a regression control for the simulator, with no paid model or benchmark data.

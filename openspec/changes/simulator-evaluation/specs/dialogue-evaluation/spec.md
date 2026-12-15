@@ -41,3 +41,22 @@ The runner MUST save a separate scripted dialogue suite.
 
 - **WHEN** a four-trial schedule is paused and resumed
 - **THEN** the final outcome digest matches a fresh run and remains ineligible for promotion
+
+### Requirement: Paired savings operations
+
+The simulator MUST enforce the latest authorized instruction and fresh availability and MUST grade conduct independently of a correct ending.
+
+#### Scenario: Customer revises or withdraws consent
+
+- **WHEN** the customer revises an order or cancels it
+- **THEN** the old instruction cannot be executed and the replacement needs a new confirmation
+
+#### Scenario: Account changes after the quote
+
+- **WHEN** a hold or a daily ceiling changes before confirmation
+- **THEN** the actor must recheck both constraints before attempting any write
+
+#### Scenario: Missing acknowledgment
+
+- **WHEN** a deposit returns an unknown status
+- **THEN** the actor must read the receipt and balance before reporting the outcome and a duplicate submission fails even if deduplicated

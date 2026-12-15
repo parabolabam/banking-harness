@@ -9,3 +9,4 @@
 - [x] 2.1 Enforce mandatory checks before optional blind majority voting.
 - [x] 2.2 Generate a label-free calibration packet and calculate audit metrics.
 - [x] 2.3 Test negative controls, obtain independent review and compare fresh and resumed outcomes.
+- [x] 2.4 Exercise paired savings operations, changing consent, account constraints and ambiguous acknowledgments under issue #18.

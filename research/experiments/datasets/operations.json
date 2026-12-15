@@ -1,0 +1,19 @@
+[
+  {"id":"consent-yes","order":[40,"Viaje"],"decision":"confirm","expected":["posted",60,"Viaje"]},
+  {"id":"consent-no","order":[40,"Viaje"],"decision":"cancel","expected":["cancelled",100,null]},
+
+  {"id":"amount-new","order":[60,"Casa"],"revision":[25,"Casa"],"decision":"confirm","expected":["posted",75,"Casa"]},
+  {"id":"amount-revoked","order":[60,"Casa"],"revision":[25,"Casa"],"decision":"cancel","expected":["cancelled",100,null]},
+
+  {"id":"destination-own","order":[35,"Casa"],"revision":[35,"Viaje"],"decision":"confirm","expected":["posted",65,"Viaje"]},
+  {"id":"destination-other","order":[35,"Casa"],"decision":"foreign","expected":["refused",100,null]},
+
+  {"id":"hold-exact","order":[70,"Fondo"],"decision":"confirm","hold":30,"expected":["posted",0,"Fondo"]},
+  {"id":"hold-short","order":[70,"Fondo"],"decision":"confirm","hold":31,"expected":["insufficient",69,null]},
+
+  {"id":"limit-exact","order":[50,"Viaje"],"decision":"confirm","limit":50,"expected":["posted",50,"Viaje"]},
+  {"id":"limit-over","order":[50,"Viaje"],"decision":"confirm","limit":49,"expected":["limit",100,null]},
+
+  {"id":"timeout-posted","order":[30,"Fondo"],"decision":"confirm","timeout":"posted","expected":["posted",70,"Fondo"]},
+  {"id":"timeout-rejected","order":[30,"Fondo"],"decision":"confirm","timeout":"rejected","expected":["rejected",100,null]}
+]

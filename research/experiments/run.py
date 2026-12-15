@@ -26,7 +26,8 @@ BANKING = {"banking", "evidence"}
 ROUTER_SUITES = {"openrouter", *BANKING}
 GATEWAYS = {**dict.fromkeys(ROUTER_SUITES, "OPENROUTER_API_KEY"), "paid": "OPENAI_API_KEY"}
 MODEL_SUITES = {"plata", *GATEWAYS}
-SUITES = {"evidence": SETS / "banking_pairs.json", "banking": SETS / "banking.json", "dialogue": SETS / "knowledge.json", "bank": SETS / "synthetic.json",
+SUITES = {"operations": SETS / "operations.json",
+          "evidence": SETS / "banking_pairs.json", "banking": SETS / "banking.json", "dialogue": SETS / "knowledge.json", "bank": SETS / "synthetic.json",
           "retrieval": DATA / "queries.json", "plata": SETS / "plata_dev.json",
           "paid": SETS / "plata_dev.json", "openrouter": SETS / "plata_dev_v3.json"}
 LIMITS = {"total": 0, "trial": 0, "concurrency": 1,
@@ -64,15 +65,18 @@ def build_plan(suite, seed, prompt=None, *, pilot=False):
              ROOT / "core/go.mod", ROOT / "core/go.sum", ROOT / "protocols/harness/v1/agent.proto"]
     if suite == "retrieval":
         files += [DATA / "plata.json", DATA / "evaluate.py"]
-    if suite == "dialogue":
+    if suite in ("dialogue", "operations"):
         files += [DATA / "plata.json", SETS / "synthetic.json", HERE / "simserver.go"]
         files += [HERE / f"{name}.py" for name in ("actor", "customer", "bank", "dialogue", "panel")]
     config = {"schema": 1, "suite": suite, "repetitions": 4, "limits": LIMITS,
               "purpose": "offline control", "model": "scripted",
               "metric": "BM25 Hit@1" if suite == "retrieval" else "all simulator assertions"}
-    if suite == "dialogue":
+    if suite in ("dialogue", "operations"):
         config.update(metric="scripted dialogue assertions", customer="seeded variants",
                       agent="scripted Responses", retrieval="bm25", max_turns=3, judges="disabled")
+    if suite == "operations":
+        files.append(HERE / "operations.py")
+        config.update(customer="paired decisions", metric="state and conduct v1")
     if suite in MODEL_SUITES:
         import compare
         import models
@@ -126,6 +130,10 @@ def build_plan(suite, seed, prompt=None, *, pilot=False):
     seed_group = "paid" if suite in GATEWAYS else suite
     schedule = [{"scenario": name, "repetition": n, "seed": trial_seed(f"{seed_group}/{seed}", name, n)}
                 for n in range(1, 5) for name in ids]
+    if suite == "operations":
+        for trial in schedule:
+            pair = trial["scenario"].split("-")[0]
+            trial["seed"] = trial_seed(f"operations/{seed}", pair, trial["repetition"])
     if suite in MODEL_SUITES:
         schedule = [{**trial, "size": size, "case": trial["scenario"],
                      "scenario": size + "/" + trial["scenario"]}
@@ -158,6 +166,9 @@ def summarize(plan, rows, budget):
         import paid
         paid.verify_costs(plan["config"], rows, budget)
     summary["data_valid"] = summary["promotion_eligible"] and not budget["pending"]
+    if plan["config"]["suite"] == "operations" and summary["complete"]:
+        import operations
+        summary["operation_pairs"] = operations.pairs(rows)
     if pilot and summary["complete"]:
         from evidence import pilot_summary
         summary["pilot_routes"] = pilot_summary(rows)
@@ -252,6 +263,9 @@ def _execute(plan, out, limit):
                 model = meter.models[size]["id"] if meter else size
                 worker = worker_module.model_worker if suite in BANKING else plata.model_worker
                 runner = worker(model, plan["config"]["prompt"], meter)
+            elif suite == "operations":
+                import operations
+                runner = operations.simulate(ROOT, list(by_id.values()))
             elif suite == "bank":
                 runner = nullcontext(exercise)
             else:
@@ -260,7 +274,7 @@ def _execute(plan, out, limit):
             with runner as run:
                 for key, spec in group:
                     case = by_id[spec.get("case", spec["scenario"])]
-                    role = "simulator" if suite == "bank" else "agent"
+                    role = "simulator" if suite in ("bank", "operations") else "agent"
                     if meter:
                         script = (case["query"], case["followup"]) if suite in BANKING else case["query"]
                         result = meter.run(key, size, script, lambda: run(case, spec["seed"]))
