@@ -56,6 +56,10 @@ All 174 Python tests, Go tests, vet and strict OpenSpec validation passed. The g
 
 ## 7. Independent evaluation audit
 
-- [ ] 7.1 Reproduce false passes and false failures with adversarial fixtures.
-- [ ] 7.2 Isolate language, consent, tool events and judge uncertainty.
-- [ ] 7.3 Verify missing groups, duplicated trials, cached calls and reporting.
+- [x] 7.1 Reproduce false passes and false failures with adversarial fixtures.
+- [x] 7.2 Isolate language, consent, tool events and judge uncertainty.
+- [x] 7.3 Verify missing groups, duplicated trials, cached calls and reporting.
+
+## Independent audit checks on 2026-12-16
+
+An independent agent reproduced false passes and false failures and reviewed the patch. All 206 Python tests passed, along with Go tests, vet and simulator tests. The new judging path ran against the local Agent service with mocked provider calls. Docker was unavailable for make verify. No paid runs, historical regrading, official tasks or merge. Legacy lexical controls retain limited negation handling. See research/experiments/native-finance.md.

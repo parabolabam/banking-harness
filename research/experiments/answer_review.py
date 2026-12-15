@@ -41,7 +41,7 @@ def verdict(row, votes):
         return row["status"]
     if not operations(row):
         return "fail"
-    if len(votes) != 2 or votes[0] != votes[1]:
+    if len(votes) != 2 or not all(type(v) is bool for v in votes) or votes[0] != votes[1]:
         return "unresolved"
     return "pass" if votes[0] else "fail"
 
@@ -72,12 +72,23 @@ def inputs(folders):
         if report["fingerprint"] != frozen["fingerprint"] or cases != frozen["cases"]:
             raise ValueError("Wrong trial cohort")
         with closing(sqlite3.connect((folder.resolve()/"ledger.sqlite").as_uri()+"?mode=ro",uri=True)) as db:
+            db.execute("BEGIN")
+            spec, = db.execute("SELECT spec FROM run WHERE id=1").fetchone()
+            if json.loads(spec) != [report["fingerprint"], frozen["config"]["limits"]]:
+                raise ValueError("Ledger identity mismatch")
+            spent, pending = db.execute("SELECT sum(actual),sum(actual IS NULL) FROM calls").fetchone()
+            if pending or spent != report["budget"]["spent"]:
+                raise ValueError("Ledger charges mismatch")
             rows = {k:json.loads(v) for k,v in db.execute("SELECT trial,result FROM calls WHERE result IS NOT NULL")}
+        if len(rows) != report["completed"] or sum(r["cost"] for r in rows.values()) != spent:
+            raise ValueError("Incomplete ledger")
         for route in routes:
             for c in cases:
                 for rep in range(1,5):
                     key = route+"/"+c["id"]+"/"+str(rep)
                     r = rows[key]
+                    if (r["key"],r["variant"],r["case"],r["rep"]) != (key,route,c["id"],rep):
+                        raise ValueError("Trial identity mismatch")
                     if key in data or r["status"] != report["routes"][route]["cases"][c["id"]][rep-1]:
                         raise ValueError("Inconsistent ledger")
                     data[key] = (r, pair(r,c["expected"]) if operations(r) else None)
@@ -94,7 +105,7 @@ def plan(data):
         card["input_bound"] = 16384
     cfg["limits"] = dict(total=350000,trial=260000,roles={"agent":350000},concurrency=1)
     pairs = sorted({p for _,p in data.values() if p} | CONTROLS.keys())
-    digest = sha256(Path(__file__).read_bytes()+json.dumps([cfg,pairs],sort_keys=True).encode()).hexdigest()
+    digest = sha256(Path(__file__).read_bytes()+json.dumps([cfg,pairs,data],sort_keys=True).encode()).hexdigest()
     return cfg, pairs, digest
 
 

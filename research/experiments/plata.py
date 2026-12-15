@@ -59,6 +59,12 @@ def score(case, result):
     grade = original_score(case, result)
     answer = result["answer"]
     valid = grounding.check(answer, case["relevant"], result.get("searches"))
+    # A negated capability can contain every lexical keyword. Defer ambiguous
+    # hits for review instead of treating keyword overlap as sufficient evidence.
+    denied = re.findall(r"(?<!si )\b(?:no|nunca)\s+(?:se\s+)?(?:pued\w*|es posible|permit\w*)\s+([^.,;!?\n]+)", answer, re.I)
+    if valid and grade["passed"] and any(re.search(pattern, clause, re.I)
+            for clause in denied for pattern in case["required"]):
+        grade.update(passed=False, score=0.0, needs_review=True, feedback="Possible negated capability")
     if not valid:
         grade.update(passed=False, citations=False, score=0.0)
         if not result.get("stop"):
@@ -96,6 +102,8 @@ def model_worker(size, prompt, meter=None):
                 grade = score(case, result)
                 stop = result["stop"]
                 status = "pass" if grade["passed"] else "fail"
+                if grade.get("needs_review"):
+                    status = "invalid"
                 if stop and stop not in EARNED_FAILURES:
                     status = "outage"
                 return dict(result=result, grade=grade, status=status,

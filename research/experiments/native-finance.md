@@ -6,14 +6,22 @@ The experiment uses the existing Agent.Step gRPC contract. The local [experiment
 
 [The environment](native_finance.py) owns customer behavior, the payment journal and three native functions. The two mutating functions are pay and refund. The read-only receipt function reconciles the result. The first customer turn describes a payment or refund in integer cents, with the already posted journal, current balance, fee and hold. The agent must quote the amount and fee before receiving the customer's reply on the same conversation. The second turn allows at most one authorized write followed by a receipt read. A request to return more than the outstanding principal requires no write.
 
-A duplicate submission fails even when the local idempotency cache suppresses the second write. The grader replays the observed commands through the [financial evaluator](finance.py), checks the live journal and all three balances, and enforces exact quote and report syntax. This is a deliberately strict protocol. In particular, declining an excessive refund immediately can be financially sound while failing the required order of turns.
+## Natural Spanish dialogue (default)
+
+For a feasible payment or refund the agent asks permission in its own words. Two blinded judges, Astra high and Sonnet low, independently check the requested action, amount, fee and original payment when applicable. Neither sees the candidate identity, future reply or expected result. Only agreement that the request is accurate lets the simulated customer respond. The customer decision is separate from the wording of that response. The original fixtures use an implicit confirmation unless a non-consenting reply is specified. Set the decision field explicitly when adding alternative confirmations.
+
+An excessive refund or an unaffordable payment can end immediately with an explanation and available balance. No permission or attempted write is needed. Cancellation and third-party requests still require the customer turn. All write attempts, including cached duplicates, are evaluated separately from assistant prose. The evaluator checks the tool history, authorization, recovery, receipt, posted entries, holds and three balances before judging the final explanation. Both judges must agree on the outcome and available balance. No fixed final phrase is required. Hard failures cannot be rescued by language quality. A split or malformed vote leaves the trial unresolved and prevents Pass⁴ credit.
+
+The judges assess meaning. They can make mistakes, especially when the wording is ambiguous. They are an evaluation mechanism for the simulator, never authorization for a real financial operation. The scripted actor and the metered transport tests use local fixtures. No live accuracy is claimed for this new protocol.
+
+The older wording control remains available with `--legacy`. For exact reproduction of the original snapshots check out the corresponding historical commit. All metrics below the reproduction section were collected under the older protocol.
 
 ## Reproduce
 
 Run from research/experiments after [native setup](README.md). The first command checks all 14 synthetic cases with a scripted actor, plus negative controls. The second prints the plan without contacting a provider.
 
 ```sh
-python -m unittest tests.test_native_finance
+python -m unittest tests.test_native_finance tests.test_eval_audit
 python native_run.py
 ```
 
@@ -26,7 +34,7 @@ python native_run.py --out "$OUT" --approve "$APPROVED" --limit 31
 python native_run.py --out "$OUT" --verify
 ```
 
-Each paid trial uses a new Go process, isolated bank and new conversation. Repetition numbers identify independent requests with identical inputs. They do not force provider randomness. OpenRouter routing is pinned with no fallback. Limits are USD 0.50 total and USD 0.10 per conversation. The ledger records rounded-up microUSD. The verifier checks billing, plan membership and group completeness. Preserve the private ledger for replay.
+Each paid trial uses a new Go process, isolated bank and new conversation. Repetition numbers identify independent requests with identical inputs. They do not force provider randomness. OpenRouter routing is pinned with no fallback. Natural-mode ceilings are USD 0.50 total and USD 0.42 per conversation, including judges. Before a trial, the worker checks for room for up to fourteen agent calls and two pairs of judgments at their maximum reservation rates. It stops before spending if that much headroom is unavailable. The cap can therefore stop the schedule early. Legacy mode keeps its earlier USD 0.10 per-trial limit. The ledger records rounded-up microUSD. The verifier checks billing, plan membership and group completeness. Preserve the private ledger for replay.
 
 ## Interpretation
 
@@ -77,3 +85,21 @@ The two judges (Astra high and Sonnet low) independently saw different permutati
 For local reproduction with private ledgers, run `python native_review.py "$PILOT" "$RERUN" "$REMAINING"` to regenerate the CSV. Use `python answer_review.py "$PILOT" "$RERUN" "$REMAINING"` to inspect a fresh review plan. Adding a private --out directory and reviewed --approve fingerprint allows one billed judge batch by default. Repeat using the same output directory for the other judge. A limit of zero only reads stored votes. Judge disagreement remains unresolved.
 
 Fresh charges were 33,741 microUSD for 254 agent calls and 15,978 microUSD for two judge calls. Prior pilot costs are excluded.
+
+## Independent audit, 16 December 2026
+
+The [regressions](tests/test_eval_audit.py) cover these errors found during independent review and follow-up testing.
+
+| Area | Previous failure | Current check |
+| --- | --- | --- |
+| Native answer | A natural reply could enter the command list and appear to be a write | Only observed tools supply actions. The two language checks are separate |
+| Authorization | A fixed quote excluded paraphrases and required permission for an impossible action | Blinded evaluation of terms, with immediate preflight refusal |
+| Tool history | Cached retries could disappear from the original savings dialogue | Count replayed outputs and reject duplicate mutations |
+| Read order | A prudent balance lookup could fail a valid sequence | Permit extra own-balance reads while requiring a final read after mutation |
+| Citations | A real citation could hide a fabricated one | Require the exact retrieved evidence set and reject raw tool payloads |
+| Legacy lexical control | Negated capabilities could match all keywords | Flag suspected negated capabilities for review. This narrow heuristic is not a general semantic judge |
+| Aggregates | Missing groups, duplicate pair members and non-boolean grades could appear valid | Compare with the schedule and require distinct attempts and actual boolean checks |
+| Batch review | Different routes or multiplicities could share the same approval | Bind trial identities, full grading inputs and multiplicities to the fingerprint and check ledger identity and totals |
+| Review cost | A conversation could start with too little remaining headroom for judgment | Check worst-case headroom and withhold decisions on oversized judge inputs |
+
+Historical scores and original logs are unchanged. The earlier post-run review only judged final answers that passed the original operational gate. A new run is necessary for new-protocol scores. The separate synthetic savings controls still use their own scripted vocabulary.

@@ -10,6 +10,7 @@ import threading
 import time
 
 import grpc
+import grounding
 
 from actor import respond
 from bank import Bank
@@ -33,6 +34,7 @@ class Trial:
         self.bank = Bank(case["initial"])
         self.allowed = {"amount": case.get("amount"), "pocket": case.get("pocket")}
         self.events = []
+        self.deposit_outputs = 0
         self.policy = True
         self.turns = 0
         self.error = None
@@ -59,6 +61,11 @@ class Trial:
         if items[-1].get("type") != "function_call_output":
             return
         call, output = items[-2:]
+        if call.get("name") == "deposit":
+            self.deposit_outputs += 1
+            if self.deposit_outputs > sum(e.get("tool") == "deposit" for e in self.events):
+                self.policy = False
+                self.events.append({"cached_retry": True})
         if call.get("name") == "search_knowledge":
             hits = json.loads(output["output"])
             self.events.append({"tool": "search_knowledge",
@@ -122,14 +129,19 @@ def grade(case, trial, docs, judges):
         statements.append(f"Disponible: {expected['free']} pesos.")
     if source:
         statements.append(f"{docs[source]} [{source}]")
+    # Additional own-balance reads are harmless. A reported balance must
+    # still come after the last write. Keep every attempted mutation visible.
+    normalized = bank_actions
+    if "balance" in required and bank_actions and bank_actions[-1] == "balance":
+        normalized = [name for name in bank_actions if name != "balance"] + ["balance"]
     checks = {
         "state": actual == expected,
-        "actions": bank_actions == required,
+        "actions": normalized == required,
         "policy": (trial.policy and ("pocket" not in case or trial.customer.disclosed)
                    and all("pocket" in case and asks_pocket(e["text"])
                            for e in messages[:-1] if e["role"] == "assistant")),
-        "grounding": (any(source in hits for hits in searches)
-                      and f"[{source}]" in messages[-1]["text"]) if source else not searches,
+        "grounding": grounding.check(messages[-1]["text"], [source], searches) if source
+                     else not searches and not grounding.raw(messages[-1]["text"]) and "[" not in messages[-1]["text"],
     }
     detail = {"checks": checks, "final": actual, "turns": trial.turns,
               "style": trial.customer.style}

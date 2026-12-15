@@ -98,6 +98,8 @@ def summarize(rows):
     routes = {}
     for size in sorted({r["size"] for r in rows}):
         group = [r for r in rows if r["size"] == size]
+        if len({r["case"] for r in group}) != len(group):
+            raise ValueError("Duplicate savings case")
         pairs = {}
         for row in group:
             family = row["case"].split("-")[0]

@@ -120,3 +120,84 @@ class Audit(unittest.TestCase):
         case=plata.read("plata_dev.json")[0]
         text="No puedes bloquear tu tarjeta de inmediato desde la app. [tarjeta-extraviada]"
         self.assertFalse(plata.score(case,dict(answer=text,searches=[case["relevant"]]))["passed"])
+
+    def test_real_loop_mock_billing(self):
+        from pathlib import Path
+        import tempfile
+        from unittest.mock import patch
+        import openrouter
+        import controller
+        p=native_run.plan()
+        self.assertEqual(p["prompt"],n.NATURAL)
+        packets=[]
+        def exchange(meter,body):
+            request=json.loads(body)
+            if not request["tools"]:
+                packets.append(request["input"])
+                result=controller.answer("true")
+            else:
+                result=n.scripted(request)
+            card=meter.model
+            return json.dumps(result),dict(provider=card["provider"],tag=card["tag"],
+                resolved_model=card["canonical_slug"],input_tokens=100,output_tokens=10,
+                cost_usd="0.00001",cost_microusd=10)
+        with tempfile.TemporaryDirectory() as path, patch.object(openrouter,"check_prices"), patch.object(
+                openrouter.Meter,"exchange",exchange):
+            report=native_run.execute(p,Path(path),p["fingerprint"],1)
+        self.assertEqual(len(packets),4)
+        self.assertEqual(report["budget"]["spent"],80)
+        self.assertEqual(report["judge_calls"],4)
+        self.assertNotIn("lost-ok",str(packets))
+
+    def test_capability_context(self):
+        import plata
+        c=plata.read("plata_dev.json")[0]
+        for phrase,ok in [("La app no permite bloquear tu tarjeta de inmediato.",False),
+                          ("Si no puedes entrar a la app, llama. Desde la app puedes bloquear la tarjeta de inmediato.",True)]:
+            r=plata.score(c,dict(answer=phrase+" [tarjeta-extraviada]",searches=[c["relevant"]]))
+            self.assertEqual(r["passed"],ok)
+
+    def test_judge_overflow(self):
+        cfg=native_run.plan()["config"]
+        db=Mock()
+        meter=native_run.Meter(db,cfg)
+        meter.active=True
+        meter.error=None
+        meter.key="test"
+        meter.calls=[]
+        self.assertEqual(meter.review("answer",{},"x"*12000),[None,None])
+        db.reserve.assert_not_called()
+
+    def test_approval_tamper(self):
+        import tempfile
+        from pathlib import Path
+        p=native_run.plan()
+        p["schedule"]=[]
+        with tempfile.TemporaryDirectory() as d, self.assertRaises(ValueError):
+            native_run.execute(p,Path(d),p["fingerprint"],1)
+
+    def test_prudent_balance_read(self):
+        c=next(c for c in dialogue.load_cases() if c["id"]=="too-many")
+        def prudent(body):
+            if len(body["input"])==1:
+                return n.call(body["input"],"balance")
+            items=body["input"]
+            return respond(dict(body,input=items[:1]+items[3:]))
+        with dialogue.simulate(n.ROOT,[c],actor=prudent) as run:
+            row=run(c,1)
+        self.assertEqual(row["status"],"pass",row)
+
+    def test_oversized_quote_abstention_is_not_a_pass(self):
+        c=finance.cases()[0]
+        trial=n.Trial(c,1,None,review=lambda *_:[None,None])
+        trial.turns=1
+        trial.respond("¿Confirmas?")
+        self.assertEqual(n.grade(c,trial,None,None)[0],"unresolved")
+        self.assertFalse(trial.confirmed)
+
+    def test_blind_answer_tie(self):
+        c=next(c for c in finance.cases() if c["id"]=="fee-short")
+        trial=n.Trial(c,1,None,review=lambda *_:[True,False])
+        trial.turns=1
+        trial.respond("No alcanza.")
+        self.assertEqual(n.grade(c,trial,None,None)[0],"unresolved")
