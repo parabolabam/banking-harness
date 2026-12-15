@@ -40,3 +40,35 @@ class Policy(unittest.TestCase):
             actor = Controller(lambda _: response(value))
             item = actor(dict(input=[dict(role="user", content="¿Cuánto tengo?")], tools=[]))["output"][0]
             self.assertEqual(item["type"], "message")
+
+    def test_live_boundary(self):
+        import tempfile
+        import os
+        import run
+        from pathlib import Path
+
+        def provider(body):
+            req = json.loads(body)
+            self.assertEqual(req["tools"], [])
+            self.assertTrue(all(i["role"] in ("assistant","user") for i in req["input"]))
+            decision = next(intents)
+            card = plan["config"]["models"][0]
+            route = dict(provider=card["provider"], model=card["canonical_slug"], selected=True)
+            meta = dict(requested=card["id"], is_byok=False, attempt=1, endpoints=dict(available=[route]))
+            return json.dumps(dict(json.loads(response(decision)), model=card["id"], openrouter_metadata=meta,
+                                   status="completed", usage=dict(input_tokens=100, output_tokens=20, cost=0.00001))).encode()
+
+        out = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(patch("run.freeze", return_value={"fingerprint": "test"}))
+        self.enterContext(patch.dict(os.environ, OPENROUTER_API_KEY="fixture"))
+        self.enterContext(patch("openrouter.check_prices"))
+        self.enterContext(patch("openrouter.post", side_effect=provider))
+        plan = run.build_plan("savings", 1729, controlled=True)
+        self.assertEqual(plan["schedule"][0]["case"], "destination-own")
+        intents = iter(["ORDER 35 Casa", "ORDER 35 Viaje", "CONFIRM"])
+        result = run.execute(plan, out, limit=1, approval="test")
+        self.assertEqual(result["counts"]["pass"], 1)
+        self.assertEqual(result["budget"]["spent"], 30)
+        self.assertEqual(run.verify(out), result)
+        with self.assertRaises(ValueError):
+            run.execute(run.build_plan("savings", 1729), out, limit=1, approval="test")

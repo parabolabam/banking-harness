@@ -56,7 +56,9 @@ def cases(suite):
     return rows
 
 
-def build_plan(suite, seed, prompt=None, *, pilot=False, recover=None):
+def build_plan(suite, seed, prompt=None, *, pilot=False, recover=None, controlled=False):
+    if controlled and (suite != "savings" or pilot or recover):
+        raise ValueError("Controller requires a fresh full savings run")
     if recover and (suite != "savings" or not pilot):
         raise ValueError("Recovery requires a savings pilot")
     if pilot and suite not in ("evidence", "savings"):
@@ -91,6 +93,10 @@ def build_plan(suite, seed, prompt=None, *, pilot=False, recover=None):
                       agent="OpenRouter", prompt=savings.PROMPT.read_text().strip(), retrieval="disabled",
                       metric="Savings pairs v1", max_iterations=7, max_tool_calls=6, timeout_seconds=180)
         config.pop("model")
+        if controlled:
+            import controller
+            files.extend([controller.PROMPT, HERE / "controller.py"])
+            config.update(agent="savings-controller-v1", prompt=controller.PROMPT.read_text().strip())
         for card in config["models"]:
             if card["id"] == "openai/gpt-6-luna":
                 card["input_bound"] = 131072
@@ -219,7 +225,8 @@ def execute(plan, out, limit=None, *, approval=None):
     if plan["config"]["suite"] in GATEWAYS:
         if not approval or approval != plan["fingerprint"] or plan != build_plan(
                 plan["config"]["suite"], plan["seed"], pilot=plan["config"].get("pilot", False),
-                recover=plan["config"].get("recovery", {}).get("path")):
+                recover=plan["config"].get("recovery", {}).get("path"),
+                controlled=plan["config"].get("agent") == "savings-controller-v1"):
             raise ValueError("Approve the exact paid plan fingerprint with --approve")
         key = GATEWAYS[plan["config"]["suite"]]
         if not os.getenv(key, "").strip():
@@ -321,7 +328,8 @@ def _execute(plan, out, limit):
                         db.finish(token, 0 if suite == "plata" else result["cost"], {**result, **spec})
     override = plan["config"].get("prompt") if suite == "plata" else None
     if build_plan(suite, seed, override, pilot=plan["config"].get("pilot", False),
-                recover=plan["config"].get("recovery", {}).get("path")) != plan:
+                recover=plan["config"].get("recovery", {}).get("path"),
+                controlled=plan["config"].get("agent") == "savings-controller-v1") != plan:
         raise ValueError("inputs changed during execution, discard run")
     completed = db.results()
     rows = [completed[key] for key in ids[:len(completed)]]
@@ -356,6 +364,7 @@ def main():
     parser.add_argument("--plan", action="store_true", help="preflight without running")
     parser.add_argument("--prompt", type=Path, help="Plata only. Store resolved text in the manifest")
     parser.add_argument("--pilot", action="store_true", help="Run one matched evidence or savings pair per variant")
+    parser.add_argument("--controlled", action="store_true", help="Use the savings policy and model intent parser")
     parser.add_argument("--recover", type=Path, help="Retired savings pilot directory")
     parser.add_argument("--approve", help="Exact fingerprint of the paid development plan")
     args = parser.parse_args()
@@ -370,7 +379,7 @@ def main():
             parser.error("verify requires --out only")
         result = verify(args.out)
     else:
-        plan = build_plan(args.suite, args.seed, args.prompt.read_text() if args.prompt else None, pilot=args.pilot, recover=args.recover)
+        plan = build_plan(args.suite, args.seed, args.prompt.read_text() if args.prompt else None, pilot=args.pilot, recover=args.recover, controlled=args.controlled)
         if args.plan:
             print(json.dumps(plan, indent=2))
             return

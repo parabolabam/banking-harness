@@ -26,6 +26,6 @@
 - Follow up on Anthropic response handling before further paid comparisons. No merge to the default branch or archive.
 
 ## 3. Controller comparison, issue #28
-- [ ] 3.1 Test the new candidate on independent synthetic orders before implementation.
-- [ ] 3.2 Freeze the policy and parser separately from direct execution. Verify metering, isolation and unchanged grading.
+- [x] 3.1 Test the new candidate on independent synthetic orders before implementation.
+- [x] 3.2 Freeze the policy and parser separately from direct execution. Verify metering, isolation and unchanged grading.
 - [ ] 3.3 Compare the entire reviewed suite on Luna High, seed 1729, one attempt per branch. Target 12/12 and six pairs. Retain all failures. Combined development ceiling USD 0.20, including the first run. No official benchmarks or validation data during development.

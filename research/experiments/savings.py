@@ -79,6 +79,9 @@ def worker(root, cases, model, meter):
     def relay(request):
         return json.loads(meter(request))
 
+    if meter.controlled:
+        from controller import Controller
+        relay = Controller(meter)
     return dialogue.simulate(root, cases, actor=relay, trial_factory=operations.Trial,
                              evaluate=operations.grade, provider=dict(id=model, prompt=meter.savings_prompt))
 

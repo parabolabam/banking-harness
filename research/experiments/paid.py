@@ -118,6 +118,7 @@ class Meter:
         self.db = db
         self.models = variants(config)
         self.maximum = config["max_output_tokens"]
+        self.controlled = config.get("agent") == "savings-controller-v1"
         self.savings_prompt = config["prompt"] if config.get("suite") == "savings" else None
         self.lock = threading.Lock()
         self.active = False
@@ -154,6 +155,8 @@ class Meter:
         users = [item for item in request["input"] if item.get("role") == "user"]
         expected = [{"role": "user", "content": text} for text in script]
         allowed = {"balance", "deposit"} if self.savings_prompt else {"search_knowledge"}
+        if self.controlled:
+            allowed = set()
         if self.savings_prompt and (request.get("instructions") != self.savings_prompt
                                     or {t["name"] for t in request["tools"]} != allowed):
             raise ValueError("Unexpected savings protocol")
