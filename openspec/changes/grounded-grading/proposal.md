@@ -23,3 +23,9 @@ None.
 ## Impact
 
 Changes future local research scoring and seed wording. Leaves original results and production runtime intact. See #26.
+
+## Public banking development set
+
+[Issue 26](https://github.com/parabolabam/banking-harness/issues/26) · [Phase 9](https://github.com/parabolabam/banking-harness/milestone/10)
+
+Build a separate public-source development collection. Cover retail banking across jurisdictions with regulator and consumer education material. Distinguish a broad discovery index from independently written questions with verifiable evidence. Do not import bank-internal documents, case narratives, customer information or official benchmark content. Keep historical runs and validation sets unchanged.

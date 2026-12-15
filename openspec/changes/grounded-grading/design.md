@@ -11,3 +11,28 @@ Use a bounded local HTTP relay to inspect the actual Responses replay of one seq
 ## Verification
 
 Run the checks in AGENTS.md. Docker verification runs on GitHub Actions when Docker is unavailable locally. Keep official acceptance disabled during development.
+
+# Public banking collection
+
+## Context
+
+A public repository needs evidence that readers can inspect without privileged access. Similar terms across countries can refer to different procedures.
+
+## Goals / Non-Goals
+
+Collect public references and author original synthetic banking questions linked to source-specific facts. Exclude paid inference, production policies, evaluation holdouts and benchmark tasks.
+
+## Decisions
+
+- Keep a link index separate from the scored set. Pair translations under one source key to avoid double counting. Count only original cases with explicit evidence as test cases.
+- Use original Spanish wording and short factual summaries. No scraped page bodies or individual complaint records. Keep attribution and jurisdiction beside evidence.
+- Require citations from observed retrieval. Use exact closed decisions as a reproducible diagnostic and keep retrieval coverage separate from reader accuracy. Candidate prompts must not contain answer keys.
+- Verify a real BM25 baseline over the mixed corpus. Retain misses in the report.
+
+## Risks / Trade-offs
+
+Source links and rules may change. Record snapshot dates, scope and review status. A discovery link is not an independently checked solution. Public cases are unsuitable as a blind acceptance set.
+
+## Migration Plan
+
+Publish an opt-in collection and offline checks under research. No existing schedule changes. Removing this collection leaves prior experiments unchanged.
