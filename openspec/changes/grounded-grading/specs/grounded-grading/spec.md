@@ -76,3 +76,7 @@ The development environment SHALL register local tools through the existing Agen
 #### Scenario: Four independent attempts
 - **WHEN** a route runs a fixed case four times
 - **THEN** credit Pass⁴ only if all four distinct attempts pass and report outages and incomplete groups separately
+
+#### Scenario: Plaintext reasoning before an answer
+- **WHEN** the configured Haiku gateway returns a completed unencrypted reasoning prefix and a final assistant message
+- **THEN** discard only the recognized non-replayable prefix at the transport boundary, preserve billing and the answer unchanged, and evaluate a separate four-trial comparison

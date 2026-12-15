@@ -39,3 +39,4 @@ All 174 Python tests, Go tests, vet and strict OpenSpec validation passed. The g
 - [ ] 5.1 Test the native dialogue, blocked and cached writes, isolated observations and complete groups.
 - [ ] 5.2 Run all synthetic finance controls through the stock Agent service.
 - [ ] 5.3 Account for four fresh trials per case and report checks and limitations.
+- [ ] 5.4 Verify gateway normalization independently of task content and preserve the initial run.
