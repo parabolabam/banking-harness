@@ -13,9 +13,9 @@ DOCS = plata.DATA / "banking_docs.json"
 PROMPT = plata.HERE / "prompts/banking.txt"
 
 
-def preflight():
+def preflight(cases=None):
     probes = []
-    for case in plata.read("banking.json"):
+    for case in (plata.read("banking.json") if cases is None else cases):
         for i, (topic, (_, refs)) in enumerate(zip(case["topics"], case["expected"], strict=True)):
             probes.append(dict(id=f"{case['id']}-{i}", query=topic, relevant=refs))
     with tempfile.TemporaryDirectory() as tmp:

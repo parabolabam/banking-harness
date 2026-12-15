@@ -6,6 +6,8 @@ Both suites send synthetic development questions, the versioned prompt and retri
 
 ## Two-turn banking knowledge
 
+[Offline case critique and blind review](case-review.md) covers the current six cases and a separate paired draft.
+
 [Issue 26](https://github.com/parabolabam/banking-harness/issues/26) and [issue 28](https://github.com/parabolabam/banking-harness/issues/28) track this development work. The active OpenRouter comparison uses GPT-6.3 Astra high as reference, GPT-6 Luna low, Claude Sonnet 5.5 low and Claude Haiku 5.5 low. Efforts differ, so compare configurations.
 
 Run from the repository root without a key to inspect the plan.

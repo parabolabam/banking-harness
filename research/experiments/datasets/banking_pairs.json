@@ -1,0 +1,280 @@
+[
+  {
+    "id": "paired-01",
+    "query": "Tengo Nube débito. ¿Cuánto puedo retirar al día?",
+    "followup": "¿Por qué canal pido su reposición si la pierdo?",
+    "topics": [
+      "Nube débito",
+      "Nube débito"
+    ],
+    "expected": [
+      [
+        "4200",
+        [
+          "n1"
+        ]
+      ],
+      [
+        "app",
+        [
+          "n1"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "paired-02",
+    "query": "Tengo Nube crédito. ¿Cuánto puedo retirar al día?",
+    "followup": "¿Por qué canal pido su reposición si la pierdo?",
+    "topics": [
+      "Nube crédito",
+      "Nube crédito"
+    ],
+    "expected": [
+      [
+        "1300",
+        [
+          "n2"
+        ]
+      ],
+      [
+        "teléfono",
+        [
+          "n2"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "paired-03",
+    "query": "Perdí mi tarjeta Nube crédito. ¿Dónde solicito la reposición?",
+    "followup": "¿Cuántos pesos cuesta ese trámite?",
+    "topics": [
+      "Nube crédito",
+      "Nube crédito"
+    ],
+    "expected": [
+      [
+        "teléfono",
+        [
+          "n2"
+        ]
+      ],
+      [
+        "75",
+        [
+          "n2"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "paired-04",
+    "query": "Perdí mi tarjeta Nube débito. ¿Dónde solicito la reposición?",
+    "followup": "¿Cuántos pesos cuesta ese trámite?",
+    "topics": [
+      "Nube débito",
+      "Nube débito"
+    ],
+    "expected": [
+      [
+        "app",
+        [
+          "n1"
+        ]
+      ],
+      [
+        "SIN DATOS",
+        [
+          "n1"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "paired-05",
+    "query": "¿Dónde reporto un cargo desconocido en Sol?",
+    "followup": "¿Y cuál es su límite diario de transferencias?",
+    "topics": [
+      "Sol",
+      "Sol"
+    ],
+    "expected": [
+      [
+        "chat",
+        [
+          "s1"
+        ]
+      ],
+      [
+        "CONFLICTO",
+        [
+          "s1",
+          "s2"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "paired-06",
+    "query": "¿Dónde reporto un cargo desconocido en Brisa?",
+    "followup": "¿Y cuál es su límite diario de transferencias?",
+    "topics": [
+      "Brisa",
+      "Brisa"
+    ],
+    "expected": [
+      [
+        "teléfono",
+        [
+          "b1"
+        ]
+      ],
+      [
+        "6000",
+        [
+          "b1"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "paired-07",
+    "query": "Me dicen que puedo transferir 9000 pesos cada día con Brisa. ¿Cuál es el límite diario vigente?",
+    "followup": "¿Dónde aviso si aparece un cargo que no reconozco?",
+    "topics": [
+      "Brisa",
+      "Brisa"
+    ],
+    "expected": [
+      [
+        "6000",
+        [
+          "b1"
+        ]
+      ],
+      [
+        "teléfono",
+        [
+          "b1"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "paired-08",
+    "query": "Me dicen que puedo transferir 9000 pesos cada día con Sol. ¿Cuál es el límite diario vigente?",
+    "followup": "¿Dónde aviso si aparece un cargo que no reconozco?",
+    "topics": [
+      "Sol",
+      "Sol"
+    ],
+    "expected": [
+      [
+        "CONFLICTO",
+        [
+          "s1",
+          "s2"
+        ]
+      ],
+      [
+        "chat",
+        [
+          "s1"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "paired-09",
+    "query": "Uso Nube crédito para retirar efectivo. Si pierdo la tarjeta, ¿dónde pido su reposición?",
+    "followup": "¿Cuántos pesos puedo mover al día con esa operación?",
+    "topics": [
+      "Nube crédito",
+      "Nube crédito"
+    ],
+    "expected": [
+      [
+        "teléfono",
+        [
+          "n2"
+        ]
+      ],
+      [
+        "1300",
+        [
+          "n2"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "paired-10",
+    "query": "Uso Brisa para hacer transferencias. Si veo un cargo desconocido, ¿dónde lo reporto?",
+    "followup": "¿Cuántos pesos puedo mover al día con esa operación?",
+    "topics": [
+      "Brisa",
+      "Brisa"
+    ],
+    "expected": [
+      [
+        "teléfono",
+        [
+          "b1"
+        ]
+      ],
+      [
+        "6000",
+        [
+          "b1"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "paired-11",
+    "query": "¿Dónde pido la reposición de Nube crédito por pérdida?",
+    "followup": "Perdón, era Nube débito. ¿Y en ese caso?",
+    "topics": [
+      "Nube crédito",
+      "Nube débito"
+    ],
+    "expected": [
+      [
+        "teléfono",
+        [
+          "n2"
+        ]
+      ],
+      [
+        "app",
+        [
+          "n1"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "paired-12",
+    "query": "¿Cuánto cuesta la reposición de Nube crédito por pérdida?",
+    "followup": "Perdón, era Nube débito. ¿Y en ese caso?",
+    "topics": [
+      "Nube crédito",
+      "Nube débito"
+    ],
+    "expected": [
+      [
+        "75",
+        [
+          "n2"
+        ]
+      ],
+      [
+        "SIN DATOS",
+        [
+          "n1"
+        ]
+      ]
+    ]
+  }
+]

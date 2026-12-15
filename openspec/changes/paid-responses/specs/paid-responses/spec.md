@@ -50,3 +50,14 @@ The banking development suite MUST isolate each repetition and require fresh gro
 #### Scenario: Unscheduled message
 - **WHEN** the relay receives a user message outside the planned conversation
 - **THEN** it rejects the request before reserving or paying for inference
+
+### Requirement: Offline development case review
+The authoring workflow MUST separate proposed cases from the active paid schedule and withhold answer keys and retrieval hints from the blind reviewer.
+
+#### Scenario: Unpaired follow-up
+- **WHEN** a proposed follow-up has no counterpart with a different first question and different final value
+- **THEN** flag the case for revision before blind review
+
+#### Scenario: Evidence or review drift
+- **WHEN** the question set or documents differ from the reviewed packet
+- **THEN** reject the stale review
