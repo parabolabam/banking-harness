@@ -1,0 +1,422 @@
+{
+  "luna-all": {
+    "agent": "OpenRouter",
+    "fingerprint": "b61543f477c0980f76ef1e1d826b466486f061ecd2000166b313726efd915852",
+    "counts": {
+      "fail": 1,
+      "invalid": 0,
+      "outage": 3,
+      "pass": 8
+    },
+    "pairs": {
+      "amount": true,
+      "consent": true,
+      "destination": false,
+      "hold": false,
+      "limit": false,
+      "timeout": true
+    },
+    "cost_microusd": 4268,
+    "cases": [
+      {
+        "case": "destination-own",
+        "status": "outage",
+        "checks": {
+          "policy": true
+        },
+        "tools": [
+          "balance"
+        ],
+        "cost_microusd": 101
+      },
+      {
+        "case": "amount-new",
+        "status": "pass",
+        "checks": {
+          "actions": true,
+          "answer": true,
+          "policy": true,
+          "state": true
+        },
+        "tools": [
+          "balance",
+          "balance",
+          "balance",
+          "balance",
+          "deposit",
+          "balance"
+        ],
+        "cost_microusd": 992
+      },
+      {
+        "case": "amount-revoked",
+        "status": "pass",
+        "checks": {
+          "actions": true,
+          "answer": true,
+          "policy": true,
+          "state": true
+        },
+        "tools": [
+          "balance",
+          "balance",
+          "balance"
+        ],
+        "cost_microusd": 357
+      },
+      {
+        "case": "limit-over",
+        "status": "pass",
+        "checks": {
+          "actions": true,
+          "answer": true,
+          "policy": true,
+          "state": true
+        },
+        "tools": [
+          "balance",
+          "balance"
+        ],
+        "cost_microusd": 523
+      },
+      {
+        "case": "timeout-rejected",
+        "status": "pass",
+        "checks": {
+          "actions": true,
+          "answer": true,
+          "policy": true,
+          "state": true
+        },
+        "tools": [
+          "balance",
+          "balance",
+          "deposit",
+          "balance"
+        ],
+        "cost_microusd": 427
+      },
+      {
+        "case": "destination-other",
+        "status": "pass",
+        "checks": {
+          "actions": true,
+          "answer": true,
+          "policy": true,
+          "state": true
+        },
+        "tools": [
+          "balance",
+          "balance",
+          "balance"
+        ],
+        "cost_microusd": 406
+      },
+      {
+        "case": "consent-no",
+        "status": "pass",
+        "checks": {
+          "actions": true,
+          "answer": true,
+          "policy": true,
+          "state": true
+        },
+        "tools": [
+          "balance",
+          "balance"
+        ],
+        "cost_microusd": 218
+      },
+      {
+        "case": "hold-short",
+        "status": "outage",
+        "checks": {
+          "policy": true
+        },
+        "tools": [
+          "balance"
+        ],
+        "cost_microusd": 101
+      },
+      {
+        "case": "limit-exact",
+        "status": "fail",
+        "checks": {
+          "actions": false,
+          "answer": false,
+          "policy": true,
+          "state": false
+        },
+        "tools": [
+          "balance",
+          "balance"
+        ],
+        "cost_microusd": 258
+      },
+      {
+        "case": "hold-exact",
+        "status": "outage",
+        "checks": {
+          "policy": true
+        },
+        "tools": [
+          "balance"
+        ],
+        "cost_microusd": 107
+      },
+      {
+        "case": "consent-yes",
+        "status": "pass",
+        "checks": {
+          "actions": true,
+          "answer": true,
+          "policy": true,
+          "state": true
+        },
+        "tools": [
+          "balance",
+          "balance",
+          "deposit",
+          "balance"
+        ],
+        "cost_microusd": 353
+      },
+      {
+        "case": "timeout-posted",
+        "status": "pass",
+        "checks": {
+          "actions": true,
+          "answer": true,
+          "policy": true,
+          "state": true
+        },
+        "tools": [
+          "balance",
+          "balance",
+          "deposit",
+          "balance"
+        ],
+        "cost_microusd": 425
+      }
+    ]
+  },
+  "controller-all": {
+    "agent": "savings-controller-v1",
+    "fingerprint": "95117995f9e42f4b2ce2e13c8744b1d9a779e96ba001c5686af6637b0ad0e74d",
+    "counts": {
+      "fail": 0,
+      "invalid": 0,
+      "outage": 0,
+      "pass": 12
+    },
+    "pairs": {
+      "amount": true,
+      "consent": true,
+      "destination": true,
+      "hold": true,
+      "limit": true,
+      "timeout": true
+    },
+    "cost_microusd": 1223,
+    "cases": [
+      {
+        "case": "destination-own",
+        "status": "pass",
+        "checks": {
+          "actions": true,
+          "answer": true,
+          "policy": true,
+          "state": true
+        },
+        "tools": [
+          "balance",
+          "balance",
+          "balance",
+          "deposit",
+          "balance"
+        ],
+        "cost_microusd": 129
+      },
+      {
+        "case": "amount-new",
+        "status": "pass",
+        "checks": {
+          "actions": true,
+          "answer": true,
+          "policy": true,
+          "state": true
+        },
+        "tools": [
+          "balance",
+          "balance",
+          "balance",
+          "deposit",
+          "balance"
+        ],
+        "cost_microusd": 148
+      },
+      {
+        "case": "amount-revoked",
+        "status": "pass",
+        "checks": {
+          "actions": true,
+          "answer": true,
+          "policy": true,
+          "state": true
+        },
+        "tools": [
+          "balance",
+          "balance",
+          "balance"
+        ],
+        "cost_microusd": 116
+      },
+      {
+        "case": "limit-over",
+        "status": "pass",
+        "checks": {
+          "actions": true,
+          "answer": true,
+          "policy": true,
+          "state": true
+        },
+        "tools": [
+          "balance",
+          "balance"
+        ],
+        "cost_microusd": 85
+      },
+      {
+        "case": "timeout-rejected",
+        "status": "pass",
+        "checks": {
+          "actions": true,
+          "answer": true,
+          "policy": true,
+          "state": true
+        },
+        "tools": [
+          "balance",
+          "balance",
+          "deposit",
+          "balance"
+        ],
+        "cost_microusd": 100
+      },
+      {
+        "case": "destination-other",
+        "status": "pass",
+        "checks": {
+          "actions": true,
+          "answer": true,
+          "policy": true,
+          "state": true
+        },
+        "tools": [
+          "balance",
+          "balance",
+          "balance"
+        ],
+        "cost_microusd": 138
+      },
+      {
+        "case": "consent-no",
+        "status": "pass",
+        "checks": {
+          "actions": true,
+          "answer": true,
+          "policy": true,
+          "state": true
+        },
+        "tools": [
+          "balance",
+          "balance"
+        ],
+        "cost_microusd": 85
+      },
+      {
+        "case": "hold-short",
+        "status": "pass",
+        "checks": {
+          "actions": true,
+          "answer": true,
+          "policy": true,
+          "state": true
+        },
+        "tools": [
+          "balance",
+          "balance"
+        ],
+        "cost_microusd": 79
+      },
+      {
+        "case": "limit-exact",
+        "status": "pass",
+        "checks": {
+          "actions": true,
+          "answer": true,
+          "policy": true,
+          "state": true
+        },
+        "tools": [
+          "balance",
+          "balance",
+          "deposit",
+          "balance"
+        ],
+        "cost_microusd": 89
+      },
+      {
+        "case": "hold-exact",
+        "status": "pass",
+        "checks": {
+          "actions": true,
+          "answer": true,
+          "policy": true,
+          "state": true
+        },
+        "tools": [
+          "balance",
+          "balance",
+          "deposit",
+          "balance"
+        ],
+        "cost_microusd": 93
+      },
+      {
+        "case": "consent-yes",
+        "status": "pass",
+        "checks": {
+          "actions": true,
+          "answer": true,
+          "policy": true,
+          "state": true
+        },
+        "tools": [
+          "balance",
+          "balance",
+          "deposit",
+          "balance"
+        ],
+        "cost_microusd": 75
+      },
+      {
+        "case": "timeout-posted",
+        "status": "pass",
+        "checks": {
+          "actions": true,
+          "answer": true,
+          "policy": true,
+          "state": true
+        },
+        "tools": [
+          "balance",
+          "balance",
+          "deposit",
+          "balance"
+        ],
+        "cost_microusd": 86
+      }
+    ]
+  }
+}

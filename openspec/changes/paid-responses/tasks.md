@@ -28,4 +28,10 @@
 ## 3. Controller comparison, issue #28
 - [x] 3.1 Test the new candidate on independent synthetic orders before implementation.
 - [x] 3.2 Freeze the policy and parser separately from direct execution. Verify metering, isolation and unchanged grading.
-- [ ] 3.3 Compare the entire reviewed suite on Luna High, seed 1729, one attempt per branch. Target 12/12 and six pairs. Retain all failures. Combined development ceiling USD 0.20, including the first run. No official benchmarks or validation data during development.
+- [x] 3.3 Compare the entire reviewed suite on Luna High, seed 1729, one attempt per branch. Target 12/12 and six pairs. Retain all failures. Combined development ceiling USD 0.20, including the first run. No official benchmarks or validation data during development.
+
+### Development results
+
+[Audited run summary](../../../research/experiments/results/savings-luna.json). Direct Luna High scored 8/12 with one redundant confirmation and three provider errors. The separate controller scored 12/12 on the same schedule, including 6/6 pairs. One sample per case. Total ledger spend was 5,491 microUSD with zero outstanding reservations. Both plans ran in separate local checkouts with the selected route only. The main configuration remains unchanged.
+
+147 Python tests, Go tests, vet and strict OpenSpec validation passed. Docker was unavailable for make verify. Nine synthetic acceptance adapter tests passed. A separate synthetic compatibility check used the pinned v1.0.1 message, tool and base-agent classes with a simulated registry and local provider. Both single and grouped tool replies passed. No official scenarios, validation data or scores were used. The knowledge candidate, validation gates and full acceptance budget remain separate work under #26.
