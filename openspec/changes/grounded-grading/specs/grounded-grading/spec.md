@@ -92,3 +92,18 @@ The development environment SHALL register local tools through the existing Agen
 #### Scenario: Semantic answer review
 - **WHEN** the same outcome and balance are communicated in different wording
 - **THEN** use independent blinded judgments of meaning, preserve any failed operational check, and separate unavailable grades from failures
+
+### Requirement: Language-independent financial controls
+The simulator SHALL judge consent requests and final replies by meaning and verify operations from actual tool events separately.
+
+#### Scenario: Verbal variation
+- **WHEN** a customer receives a correct paraphrase of an amount, fee or result
+- **THEN** accept agreement by blinded judges, never replay prose as a bank operation, and withhold consent on ambiguous or invalid requests
+
+#### Scenario: Preflight and transactional integrity
+- **WHEN** funds or refundable principal are insufficient at the outset
+- **THEN** allow immediate explanation without requesting permission, reject any attempted write, and retain receipt and journal checks for executable operations
+
+#### Scenario: Missing evidence
+- **WHEN** a tool invocation is cached, check flags are missing, attempts repeat, a planned group is absent or judges disagree
+- **THEN** prevent an unsupported pass, preserve failed hard checks and report incomplete or unresolved coverage separately

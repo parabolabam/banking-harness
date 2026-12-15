@@ -53,3 +53,9 @@ All 174 Python tests, Go tests, vet and strict OpenSpec validation passed. The g
 - [x] 6.4 Audit semantic verdicts on blinded saved answers and compare with strict scores.
 
 187 Python tests passed before the trailing vote block adjustment. All five judge tests passed after it. Go tests, vet, local simulator tests and strict OpenSpec passed. Docker unavailable for make verify. Verified all 80 new trials, replayed passing trajectories and inspected failures. Both judge batches settled and passed six controls apiece. No candidate reruns or official tasks. Combined results are documented in research/experiments/native-finance.md. Interpretation remains conditional on the original consent protocol.
+
+## 7. Independent evaluation audit
+
+- [ ] 7.1 Reproduce false passes and false failures with adversarial fixtures.
+- [ ] 7.2 Isolate language, consent, tool events and judge uncertainty.
+- [ ] 7.3 Verify missing groups, duplicated trials, cached calls and reporting.

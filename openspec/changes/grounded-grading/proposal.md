@@ -39,3 +39,7 @@ Link [paid pilot #28](https://github.com/parabolabam/banking-harness/issues/28) 
 ## Native dialogue extension
 
 Use #26 and #28 to measure four independent native-tool runs per synthetic case through the existing Agent service. Keep tool definitions and banking behavior in the development environment. Do not modify core or consume official evaluation material.
+
+## Independent evaluation audit
+
+Under #26 and #28, separate natural Spanish conversation from the operation log, require valid consent before mutations, and make missed cases, duplicate attempts and judge uncertainty visible. Preserve frozen historical reports.
