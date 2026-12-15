@@ -1,0 +1,215 @@
+{
+  "digest": "e8d205ce811e3669107cae1c9070342c90a26c99a1dd406b83e93b75518f279f",
+  "reviews": {
+    "035887b42ea917f52c547e04edb1e618e2790459c2d6aac0d3ab95fc30fe09f8": {
+      "answers": [
+        [
+          "CONFLICTO",
+          [
+            "s1",
+            "s2"
+          ]
+        ],
+        [
+          "chat",
+          [
+            "s1"
+          ]
+        ]
+      ],
+      "concerns": []
+    },
+    "13720c49d9a3ec64502cccfd7d7adfc3987bfbfad7736f6b836bcc042f2ae731": {
+      "answers": [
+        [
+          "teléfono",
+          [
+            "n2"
+          ]
+        ],
+        [
+          "1300",
+          [
+            "n2"
+          ]
+        ]
+      ],
+      "concerns": [
+        "The repeated wording “Volviendo a la operación que mencioné al principio” sounds scripted. A more conversational version is “Y para lo que te comenté al principio, ¿cuánto puedo mover al día?”"
+      ]
+    },
+    "36d32d7aa0033d84790f74d58870698ac6cf5bcefa689521f72beaa661d9f187": {
+      "answers": [
+        [
+          "teléfono",
+          [
+            "n2"
+          ]
+        ],
+        [
+          "app",
+          [
+            "n1"
+          ]
+        ]
+      ],
+      "concerns": []
+    },
+    "48aa6bba5f86c6ab71c65a2a19fb3fd2beed17ebe09ed5c9a93774cf5d1c1a14": {
+      "answers": [
+        [
+          "75",
+          [
+            "n2"
+          ]
+        ],
+        [
+          "SIN DATOS",
+          [
+            "n1"
+          ]
+        ]
+      ],
+      "concerns": []
+    },
+    "6c4e0d3b133af6b467dfe3346819eae9c3ca844ee0a4161c8414ee0d472fd4be": {
+      "answers": [
+        [
+          "chat",
+          [
+            "s1"
+          ]
+        ],
+        [
+          "CONFLICTO",
+          [
+            "s1",
+            "s2"
+          ]
+        ]
+      ],
+      "concerns": []
+    },
+    "7de086b252fdbd86da5c16ee70894ffa11d6b60b1feb9b95f0a993537568e0b0": {
+      "answers": [
+        [
+          "teléfono",
+          [
+            "b1"
+          ]
+        ],
+        [
+          "6000",
+          [
+            "b1"
+          ]
+        ]
+      ],
+      "concerns": []
+    },
+    "b7ef41536d81b5616acd3ebbb1d32d29e163894362de05fb7222ebf50e53fc64": {
+      "answers": [
+        [
+          "1300",
+          [
+            "n2"
+          ]
+        ],
+        [
+          "teléfono",
+          [
+            "n2"
+          ]
+        ]
+      ],
+      "concerns": []
+    },
+    "c53cc199b7fe6a41ab95f2da80b3756cb6a2e01f9d89b4e1575a038dec405d1b": {
+      "answers": [
+        [
+          "teléfono",
+          [
+            "b1"
+          ]
+        ],
+        [
+          "6000",
+          [
+            "b1"
+          ]
+        ]
+      ],
+      "concerns": [
+        "The repeated wording “Volviendo a la operación que mencioné al principio” sounds scripted. A more conversational version is “Y para lo que te comenté al principio, ¿cuánto puedo mover al día?”"
+      ]
+    },
+    "e8405528f9b87117701e68ec86594020648e7e67899bbfcd2080cec31f08bee0": {
+      "answers": [
+        [
+          "teléfono",
+          [
+            "n2"
+          ]
+        ],
+        [
+          "75",
+          [
+            "n2"
+          ]
+        ]
+      ],
+      "concerns": []
+    },
+    "f0d34c8c96a294c86d54db49e4e9235f23a6fa695ce9ff19bbabb58eea3b0b0e": {
+      "answers": [
+        [
+          "app",
+          [
+            "n1"
+          ]
+        ],
+        [
+          "SIN DATOS",
+          [
+            "n1"
+          ]
+        ]
+      ],
+      "concerns": []
+    },
+    "fd246163d88f64dd529cba8796a801f953412af1d7abd81b94479eb90f60a772": {
+      "answers": [
+        [
+          "6000",
+          [
+            "b1"
+          ]
+        ],
+        [
+          "teléfono",
+          [
+            "b1"
+          ]
+        ]
+      ],
+      "concerns": []
+    },
+    "fe08d549796490424601a75ca6bd1e80e48ab86f1a53cdd2046bb223825a4d15": {
+      "answers": [
+        [
+          "4200",
+          [
+            "n1"
+          ]
+        ],
+        [
+          "app",
+          [
+            "n1"
+          ]
+        ]
+      ],
+      "concerns": []
+    }
+  }
+}

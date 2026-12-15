@@ -52,3 +52,10 @@ class ReviewTests(unittest.TestCase):
         self.assertNotEqual(old["draft_digest"], new["draft_digest"])
         self.assertFalse(new["ready_for_human_signoff"])
         self.assertEqual(new["cleared_pairs"], [])
+
+    def test_reviews_are_bound_to_separate_draft_documents(self):
+        original, _ = critic.load()
+        self.assertNotEqual(original, self.docs)
+        self.assertEqual(critic.banking.DOCS.name, "banking_docs.json")
+        with self.assertRaises(ValueError):
+            decide(original, self.cases, self.vote, self.attack)

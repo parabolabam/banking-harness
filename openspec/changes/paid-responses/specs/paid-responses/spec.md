@@ -61,3 +61,11 @@ The authoring workflow MUST separate proposed cases from the active paid schedul
 #### Scenario: Evidence or review drift
 - **WHEN** the question set or documents differ from the reviewed packet
 - **THEN** reject the stale review
+
+#### Scenario: Independent reviewer concern
+- **WHEN** either a blind solver or an adversarial reviewer disagrees on a value or source, or flags an issue
+- **THEN** hold both cases sharing that follow-up and keep the next evaluation schedule unchanged
+
+#### Scenario: Matching reviewers
+- **WHEN** both current reviews pass and the paired draft passes local checks
+- **THEN** mark the draft ready for human sign-off without promoting a model or starting paid evaluation

@@ -188,7 +188,7 @@
   {
     "id": "paired-09",
     "query": "Uso Nube crédito para retirar efectivo. Si pierdo la tarjeta, ¿dónde pido su reposición?",
-    "followup": "¿Cuántos pesos puedo mover al día con esa operación?",
+    "followup": "Volviendo a la operación que mencioné al principio, ¿cuál es su límite diario en pesos?",
     "topics": [
       "Nube crédito",
       "Nube crédito"
@@ -211,7 +211,7 @@
   {
     "id": "paired-10",
     "query": "Uso Brisa para hacer transferencias. Si veo un cargo desconocido, ¿dónde lo reporto?",
-    "followup": "¿Cuántos pesos puedo mover al día con esa operación?",
+    "followup": "Volviendo a la operación que mencioné al principio, ¿cuál es su límite diario en pesos?",
     "topics": [
       "Brisa",
       "Brisa"

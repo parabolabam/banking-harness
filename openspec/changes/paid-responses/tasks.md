@@ -7,3 +7,4 @@
 - [x] 1.6 Cover Gemini and DeepSeek response shapes and version the expanded OpenRouter development questions and grading rules.
 - [x] 1.7 Restrict the active routes to OpenAI and Anthropic. Exercise two-turn synthetic evidence checks, isolation and metered continuations offline.
 - [x] 1.8 Audit case design and scorer sensitivity offline, prepare a separate paired draft and compare blind reviews.
+- [x] 1.9 Import independent blind and adversarial votes and block disputed pairs before candidate evaluation.

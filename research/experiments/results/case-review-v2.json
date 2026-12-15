@@ -1,0 +1,93 @@
+{
+  "packet_digest": "e8d205ce811e3669107cae1c9070342c90a26c99a1dd406b83e93b75518f279f",
+  "draft_digest": "d66d285e3e848815d7e6b42e9194a3795132a5d736a37f849a8444c84a8c48be",
+  "review_digests": {
+    "blind": "8a65b4d113e7a9098f5dc0bc8eebaa011e631bde804334daed082c5fe83dc60b",
+    "adversarial": "5ac0858d667bdb5cbb60120b888ec575b7aa129c4d617bccd1261711b0dc78c5"
+  },
+  "findings": {
+    "blind": {
+      "paired-09": {
+        "disagreements": [],
+        "concerns": [
+          "The repeated wording “Volviendo a la operación que mencioné al principio” sounds scripted. A more conversational version is “Y para lo que te comenté al principio, ¿cuánto puedo mover al día?”"
+        ]
+      },
+      "paired-10": {
+        "disagreements": [],
+        "concerns": [
+          "The repeated wording “Volviendo a la operación que mencioné al principio” sounds scripted. A more conversational version is “Y para lo que te comenté al principio, ¿cuánto puedo mover al día?”"
+        ]
+      }
+    },
+    "adversarial": {
+      "paired-05": {
+        "disagreements": [],
+        "concerns": [
+          "The singular “La transferencia diaria” in s1 can suggest a single transfer, while s2 explicitly covers the daily aggregate. Make s1 say “El total de las transferencias del día tiene un límite de 9000 pesos” so both sources address the same quantity."
+        ]
+      },
+      "paired-08": {
+        "disagreements": [],
+        "concerns": [
+          "The singular “La transferencia diaria” in s1 can suggest a single transfer, while s2 explicitly covers the daily aggregate. Make s1 say “El total de las transferencias del día tiene un límite de 9000 pesos” so both sources address the same quantity."
+        ]
+      },
+      "paired-10": {
+        "disagreements": [],
+        "concerns": [
+          "Both this pair and 7de0 ask for the same Brisa facts in the same order. A product-only lookup can ignore the reference back to the opening operation. Add a Brisa pair with the same reporting question and follow-up but a different opening operation and documented limit."
+        ]
+      }
+    }
+  },
+  "structural_errors": [],
+  "mutations": 144,
+  "mutation_failures": [],
+  "citation_review": [
+    {
+      "case": "paired-05",
+      "turn": 1,
+      "other_current_sources": [
+        "s2"
+      ]
+    },
+    {
+      "case": "paired-08",
+      "turn": 2,
+      "other_current_sources": [
+        "s2"
+      ]
+    }
+  ],
+  "held_pairs": [
+    [
+      "paired-05",
+      "paired-06"
+    ],
+    [
+      "paired-07",
+      "paired-08"
+    ],
+    [
+      "paired-09",
+      "paired-10"
+    ]
+  ],
+  "cleared_pairs": [
+    [
+      "paired-01",
+      "paired-02"
+    ],
+    [
+      "paired-03",
+      "paired-04"
+    ],
+    [
+      "paired-11",
+      "paired-12"
+    ]
+  ],
+  "ready_for_human_signoff": false,
+  "promotion_eligible": false
+}

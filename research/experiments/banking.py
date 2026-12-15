@@ -13,7 +13,7 @@ DOCS = plata.DATA / "banking_docs.json"
 PROMPT = plata.HERE / "prompts/banking.txt"
 
 
-def preflight(cases=None):
+def preflight(cases=None, docs=DOCS):
     probes = []
     for case in (plata.read("banking.json") if cases is None else cases):
         for i, (topic, (_, refs)) in enumerate(zip(case["topics"], case["expected"], strict=True)):
@@ -21,7 +21,7 @@ def preflight(cases=None):
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "probes.json"
         path.write_text(json.dumps(probes))
-        plata.check_retrieval(DOCS, path)
+        plata.check_retrieval(docs, path)
 
 
 def score(case, result):

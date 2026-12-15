@@ -9,11 +9,14 @@ import unicodedata
 
 import banking
 import plata
-from banking import preflight as check_topics
+
+
+def check_topics(cases, *, paired=True):
+    banking.preflight(cases, plata.DATA / "banking_pairs_docs.json" if paired else banking.DOCS)
 
 
 def load(paired=False):
-    return (json.loads(banking.DOCS.read_bytes()),
+    return (plata.read("banking_pairs_docs.json" if paired else "banking_docs.json"),
             plata.read("banking_pairs.json" if paired else "banking.json"))
 
 
@@ -164,7 +167,7 @@ if __name__ == "__main__":
     if args.blind:
         result = packet(docs, cases)
     if not args.blind and not result["errors"]:
-        check_topics(cases)
+        check_topics(cases, paired=args.paired)
     if args.review:
         result["review_findings"] = evaluate(docs, cases, json.loads(args.review.read_bytes()))
     print(json.dumps(result, ensure_ascii=False, indent=2))
