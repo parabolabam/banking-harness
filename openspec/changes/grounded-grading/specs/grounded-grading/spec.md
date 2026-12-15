@@ -118,3 +118,18 @@ The harness SHALL request strict JSON Schema on every Responses turn and validat
 #### Scenario: Valid message and judgment
 - **WHEN** the actor returns a valid message object
 - **THEN** deliver its message via the existing RPC and preserve the original structured item for history. Only a valid structured judgment can authorize a decision.
+
+### Requirement: Financial tool contracts and calibrated judgments
+Providers SHALL permit opt-in strict function schemas for closed tools with all fields required. Existing optional tools retain their previous non-strict behavior. The simulator SHALL enforce authorization and validate arguments independently of provider compliance.
+
+#### Scenario: Requested principal
+- **WHEN** the customer requests a payment
+- **THEN** specify principal separately from the additional fee and verify both the arguments and resulting debit
+
+#### Scenario: Blind review
+- **WHEN** a judge checks consent
+- **THEN** provide only relevant pre-operation facts and distinguish historical entries from the current request, withholding future decisions and outcomes
+
+#### Scenario: Structured calibration
+- **WHEN** running strict controls before a comparison
+- **THEN** require both judges to agree with each held label, keep labels private from the judges and record verified spend and incomplete coverage

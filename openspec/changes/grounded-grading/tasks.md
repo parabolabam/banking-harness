@@ -77,3 +77,9 @@ An independent agent reproduced false passes and false failures and reviewed the
 - [x] 9.2 Validate native judge verdicts and preserve diagnostics.
 
 208 experiment tests passed and 28 related checks passed after stricter duplicate handling. Nine synthetic adapter tests passed. Go tests, vet, simulator and trial tests passed. Docker unavailable for make verify. Both live ledgers verified. Results and limitations are in research/experiments/native-finance.md. No official tasks or merge.
+
+## 10. Independent audits and strict calibration (#26, #28)
+
+- [ ] 10.1 Audit and test the strict financial schemas and simulator.
+- [ ] 10.2 Audit judge context and protect blinded assessment.
+- [ ] 10.3 Calibrate strict judgments and check cost headroom before expanding coverage.
