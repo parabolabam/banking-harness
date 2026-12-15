@@ -80,3 +80,7 @@ The development environment SHALL register local tools through the existing Agen
 #### Scenario: Plaintext reasoning before an answer
 - **WHEN** the configured Haiku gateway returns a completed unencrypted reasoning prefix and a final assistant message
 - **THEN** discard only the recognized non-replayable prefix at the transport boundary, preserve billing and the answer unchanged, and evaluate a separate four-trial comparison
+
+#### Scenario: Complete the development set
+- **WHEN** the remaining finance cases are scheduled
+- **THEN** exclude every pilot case, keep the prompt and grading fixed, run four independent repetitions per route and report combined results with cohort provenance
