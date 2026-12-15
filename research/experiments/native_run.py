@@ -36,7 +36,7 @@ class Meter(openrouter.Meter):
         return data
 
 
-def plan(variant=None):
+def plan(variant=None, remaining=False):
     config = openrouter.settings()
     names = ["openai/gpt-6-luna@high:openai", "anthropic/claude-haiku-5.5@low:anthropic"]
     if variant is not None:
@@ -47,7 +47,7 @@ def plan(variant=None):
     config["models"] = [cards[k] for k in names]
     cap = min(config["limits"]["total"], 100000 if variant else 500000)
     config["limits"].update(total=cap, trial=min(config["limits"]["trial"], 100000), roles={"agent":cap})
-    cases = finance.cases()[:4]
+    cases = finance.cases()[4:] if remaining else finance.cases()[:4]
     schedule = [dict(variant=v, case=c["id"], rep=i, key=f'{v}/{c["id"]}/{i}')
                 for i in range(1,5) for c in cases for v in names]
     here = Path(__file__).resolve().parent
@@ -118,9 +118,10 @@ if __name__ == "__main__":
     cli.add_argument("--approve")
     cli.add_argument("--limit", type=int, default=1)
     cli.add_argument("--variant")
+    cli.add_argument("--remaining", action="store_true", help="Only cases after the four-case pilot")
     cli.add_argument("--verify", action="store_true")
     args = cli.parse_args()
-    frozen = plan(args.variant)
+    frozen = plan(args.variant, args.remaining)
     if not args.out:
         print(json.dumps(frozen, indent=2))
     elif args.out.resolve().is_relative_to(n.ROOT):
