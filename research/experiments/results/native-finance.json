@@ -1,0 +1,83 @@
+{
+  "fingerprint": "b25a3c59b43a7461d79ff8e1719a830fb97dab982c190afa67d4a46b88989392",
+  "planned": 32,
+  "completed": 32,
+  "calls": 94,
+  "budget": {
+    "spent": 10643,
+    "reserved": 0,
+    "pending": 0,
+    "roles": {
+      "agent": {
+        "spent": 10643,
+        "reserved": 0
+      }
+    }
+  },
+  "routes": {
+    "openai/gpt-6-luna@high:openai": {
+      "pass4": 3,
+      "incomplete": 0,
+      "outages": 0,
+      "cost": 4097,
+      "cases": {
+        "lost-ok": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "lost-no": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "linked-exact": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "linked-over": [
+          "pass",
+          "fail",
+          "pass",
+          "fail"
+        ]
+      }
+    },
+    "anthropic/claude-haiku-5.5@low:anthropic": {
+      "pass4": 2,
+      "incomplete": 0,
+      "outages": 8,
+      "cost": 6546,
+      "cases": {
+        "lost-ok": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "lost-no": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "linked-exact": [
+          "outage",
+          "outage",
+          "outage",
+          "outage"
+        ],
+        "linked-over": [
+          "outage",
+          "outage",
+          "outage",
+          "outage"
+        ]
+      }
+    }
+  }
+}

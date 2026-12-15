@@ -1,7 +1,7 @@
 # Reproducible development controls
 
 For Spanish questions from six jurisdictions, see the [public banking development set](datasets/public_bank/README.md) and its offline retrieval check.
-See the [financial simulator and matched pilot](finance.md) for fee, hold and linked refund cases.
+See the [financial simulator and matched pilot](finance.md) for fee, hold and linked refund cases. The [native dialogue experiment](native-finance.md) measures four-trial reliability.
 
 Use a **clean Git checkout** and a dedicated output directory outside it. The four controls below are offline after setup. The runner supports POSIX hosts and one local SQLite database per run.
 
