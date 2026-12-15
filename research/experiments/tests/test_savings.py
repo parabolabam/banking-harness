@@ -112,3 +112,29 @@ class DraftTests(unittest.TestCase):
         self.assertEqual(len(packet), 12)
         self.assertTrue(all("expected" not in r and "-" not in r["id"] for r in packet))
         savings.review(rows)
+
+
+class Recovery(unittest.TestCase):
+    def test_larger_reservation_and_carry_forward(self):
+        import paid
+        from ledger import Ledger
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        with patch("run.freeze", return_value={"fingerprint": "old"}):
+            p = run.build_plan("savings", 42, pilot=True)
+        (root / "manifest.json").write_text(json.dumps({"plan": p}))
+        db = Ledger(root / "ledger.sqlite", "old", p["config"]["limits"])
+        db.finish(db.reserve(p["schedule"][0]["scenario"]+"/1", "agent", 1), 1, {"status":"pass"})
+        with self.assertRaises(ValueError):
+            run.build_plan("savings", 42, pilot=True, recover=root)
+        db.finish(db.reserve(p["schedule"][1]["scenario"]+"/1", "agent", 2), 2, {"status":"outage"})
+        trial = p["schedule"][2]["scenario"]+"/1"
+        token = db.reserve(trial, "agent", 12)
+        with self.assertRaises(ValueError):
+            run.build_plan("savings", 42, pilot=True, recover=root)
+        db.settle(token, 9)
+        with patch("run.freeze", return_value={"fingerprint": "new"}):
+            new = run.build_plan("savings", 42, pilot=True, recover=root)
+        self.assertEqual(new["config"]["limits"]["total"], 999988)
+        self.assertEqual(new["schedule"], p["schedule"][2:])
+        luna = next(m for m in p["config"]["models"] if "luna" in m["id"])
+        self.assertGreater(paid.reservation(luna, 4096), paid.charge(luna, 32768, 4096, writes=32768))
