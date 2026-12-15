@@ -1,9 +1,10 @@
 """Shared development data, prompt and grades for comparison and GEPA."""
 import json
+import os
 import re
 import subprocess
 import tempfile
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 
 import grounding
@@ -72,17 +73,20 @@ def preflight():
         path = corpus("pilot", Path(tmp) / "pilot.json")
         subprocess.run(["go", "run", "-mod=readonly", HERE / "replay.go", path,
                         str(SETTINGS["search_limit"])], cwd=ROOT / "core",
-                       check=True, capture_output=True, timeout=90)
+                       check=True, capture_output=True, timeout=90,
+                       env={k: v for k, v in os.environ.items() if k != "OPENAI_API_KEY"})
 
 
 @contextmanager
-def model_worker(size, prompt):
+def model_worker(size, prompt, meter=None):
     import local
     import models
 
     with tempfile.TemporaryDirectory() as tmp:
         path = corpus("pilot", Path(tmp) / "pilot.json")
-        with models.server(size) as spec, local.agent(ROOT, *spec, path, prompt) as ask:
+        server = nullcontext((None, size)) if meter else models.server(size)
+        options = {"meter": meter} if meter else {}
+        with server as spec, local.agent(ROOT, *spec, path, prompt, **options) as ask:
             def evaluate(case, seed):
                 result = ask(case["query"])
                 grade = score(case, result)

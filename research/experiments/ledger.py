@@ -136,3 +136,8 @@ class Ledger:
     def summary(self):
         with self._transaction() as db:
             return self._summary(db)
+
+    def trial_spend(self, trial):
+        with self._transaction() as db:
+            return db.execute("SELECT coalesce(sum(actual),0) FROM calls WHERE trial=?",
+                              (trial,)).fetchone()[0]

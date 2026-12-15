@@ -4,6 +4,7 @@ import hashlib
 from importlib import metadata
 import json
 from pathlib import Path
+import os
 import platform
 import sqlite3
 import subprocess
@@ -31,7 +32,8 @@ def freeze(root: Path, files: list[Path], config: dict, seed: int) -> dict:
     root = root.resolve(strict=True)
 
     def run(*args):
-        return subprocess.check_output(args, cwd=root, text=True, timeout=30).strip()
+        return subprocess.check_output(args, cwd=root, text=True, timeout=30,
+                                       env={k: v for k, v in os.environ.items() if k != "OPENAI_API_KEY"}).strip()
 
     if run("git", "status", "--porcelain", "--untracked-files=all"):
         raise ValueError("dirty checkout: commit or remove local changes before evaluation")

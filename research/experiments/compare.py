@@ -23,14 +23,18 @@ def _paired(deltas):
 
 
 def summarize(rows):
+    sizes = SIZES
+    if rows and "calls" in rows[0]:
+        from paid import MODELS
+        sizes = MODELS
     tasks = sorted({row["case"] for row in rows})
     index = {(r["size"], r["case"], r.get("repetition", r.get("rep"))): r for r in rows}
-    expected = {(s, t, i) for s in SIZES for t in tasks for i in REPS}
+    expected = {(s, t, i) for s in sizes for t in tasks for i in REPS}
     if len(tasks) != 6 or len(rows) != len(expected) or set(index) != expected:
-        raise ValueError("Expected two models with four trials on each of six matching tasks")
+        raise ValueError("Expected all models with four trials on each of six matching tasks")
 
     summaries = {}
-    for size in SIZES:
+    for size in sizes:
         group = [index[size, t, i] for t in tasks for i in REPS]
         wins = {t: sum(index[size, t, i]["grade"]["passed"] for i in REPS) for t in tasks}
         latency = sorted(r["result"]["latency_ms"] for r in group)
@@ -48,16 +52,25 @@ def summarize(rows):
             counts = [r["result"][key] for r in group]
             stats[key] = None if None in counts else sum(counts)
             stats[key + "_missing"] = counts.count(None)
+        if sizes != SIZES:
+            stats["cost_microusd"] = sum(r["cost"] for r in group)
+            stats["cost_usd"] = stats["cost_microusd"] / 1_000_000
+            stats["cost_per_success_microusd"] = (stats["cost_microusd"] / sum(wins.values())
+                                                  if sum(wins.values()) else None)
         summaries[size] = stats
 
-    a, b = (summaries[s]["task_pass_counts"] for s in SIZES)
-    return {
-        "promotion_eligible": False, "models": summaries,
-        "scope": "Plata development only. Stops count as failures. Local compute cost is unknown.",
-        "paired": {
-            "direction": "1.5B minus 0.5B",
+    def paired(candidate):
+        a, b = (summaries[s]["task_pass_counts"] for s in (sizes[0], candidate))
+        return {
+            "direction": "1.5B minus 0.5B" if sizes == SIZES else f"{candidate} minus {sizes[0]}",
             "uncertainty": "Exploratory task bootstrap. Six tasks can yield degenerate intervals.",
             "pass1": _paired([(b[t] - a[t]) / 4 for t in tasks]),
             "pass4": _paired([int(b[t] == 4) - int(a[t] == 4) for t in tasks]),
-        },
+        }
+
+    return {
+        "promotion_eligible": False, "models": summaries,
+        "scope": ("Plata development only. Stops count as failures. Local compute cost is unknown."
+                  if sizes == SIZES else "Plata development only. Standard inference charges in USD."),
+        "paired": paired(sizes[1]) if sizes == SIZES else {s: paired(s) for s in sizes[1:]},
     }

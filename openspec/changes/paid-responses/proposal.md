@@ -1,0 +1,7 @@
+## Why
+
+[Issue 28](https://github.com/parabolabam/banking-harness/issues/28) supports [Phase 9](https://github.com/parabolabam/banking-harness/milestone/10) and #26. Compare pinned models on six development cases and account for every inference.
+
+## What Changes
+
+Add an opt-in OpenAI Responses transport to the serial development runner. Freeze standard rates, reserve per request and pause on uncertain charges. Keep GEPA, held-out sets and acceptance offline.

@@ -29,11 +29,11 @@ def _loopback(endpoint):
 
 
 @contextmanager
-def agent(root: Path, endpoint: str, model: str, corpus: Path, prompt: str):
+def agent(root: Path, endpoint: str, model: str, corpus: Path, prompt: str, *, meter=None):
     """Each call to ask starts a fresh gRPC conversation. No inherited model credentials."""
-    _loopback(endpoint)
+    host, port = _loopback(endpoint) if meter is None else (None, None)
     root = root.resolve()
-    with tempfile.TemporaryDirectory() as tmp, observe(*_loopback(endpoint)) as (relay, history):
+    with tempfile.TemporaryDirectory() as tmp, observe(host, port, meter) as (relay, history):
         request, stub, _ = _clients(root, tmp)
         binary = Path(tmp) / "harness-server"
         build = {k: os.environ[k] for k in ("PATH", "HOME", "GOCACHE", "GOPATH", "GOMODCACHE")
@@ -50,7 +50,7 @@ def agent(root: Path, endpoint: str, model: str, corpus: Path, prompt: str):
             "HARNESS_RETRIEVAL_MODE": "bm25",
             "HARNESS_MAX_ITERATIONS": str(SETTINGS["max_iterations"]),
             "HARNESS_MAX_TOOL_CALLS": str(SETTINGS["max_tool_calls"]),
-            "HARNESS_MAX_OUTPUT_TOKENS": str(SETTINGS["max_output_tokens"]),
+            "HARNESS_MAX_OUTPUT_TOKENS": str(meter.maximum if meter else SETTINGS["max_output_tokens"]),
             "HARNESS_TIMEOUT": str(SETTINGS["timeout_seconds"]) + "s",
         }
         with _channel(binary, env) as channel:

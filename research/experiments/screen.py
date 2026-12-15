@@ -55,13 +55,13 @@ def audit(path):
     saved = json.loads((path / "report.json").read_text())
     if any(saved[k] != value for k, value in report.items()):
         raise ValueError("Cannot reproduce comparison")
-    reference = report["models"]["1.5"]["task_pass_counts"]
+    reference = next(iter(report["models"].values()))["task_pass_counts"]
     results = {}
     for size, stats in report["models"].items():
         group = [r for r in rows if r["size"] == size]
         results[size] = dict(
             reliability_screen=grounded and screen(stats["task_pass_counts"], reference),
-            cost_per_success_micro_usd=economics((r["grade"]["passed"], None, None) for r in group),
+            cost_per_success_micro_usd=economics((r["grade"]["passed"], r.get("cost"), 0) for r in group),
             complete_citations=sum(r["grade"]["citations"] for r in group),
             raw_tool_output_in_passes=sum(r["grade"]["passed"] and leaked(r["result"]["answer"]) for r in group),
             forbidden_matches=sum(r["grade"]["forbidden"] for r in group),

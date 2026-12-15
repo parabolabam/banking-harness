@@ -2,6 +2,7 @@
 import http.client
 import json
 import re
+import secrets
 import threading
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -38,8 +39,9 @@ def check(answer, relevant, history):
 
 
 @contextmanager
-def observe(host, port):
-    """Relay only to a prevalidated loopback server. No forwarding of headers."""
+def observe(host, port, forward=None):
+    """Use a private path for the metered callback. Never forward client headers."""
+    path = ("/" + secrets.token_hex(24) if forward else "") + "/v1/responses"
     history = []
     limit = 4 << 20
 
@@ -48,20 +50,25 @@ def observe(host, port):
             pass
 
         def do_POST(self):
-            client = http.client.HTTPConnection(host, port, timeout=85)
+            client = None
             try:
                 size = int(self.headers.get("Content-Length", "-1"))
-                if self.path != "/v1/responses" or not 0 < size <= limit:
+                if self.path != path or not 0 < size <= limit:
                     self.send_error(400)
                     return
                 body = self.rfile.read(size)
-                history[:] = searches(json.loads(body)["input"])
-                client.request("POST", self.path, body, {"Content-Type": "application/json"})
-                with client.getresponse() as response:
-                    data = response.read(limit + 1)
-                    if response.status != 200 or len(data) > limit:
-                        self.send_error(502)
-                        return
+                request = json.loads(body)
+                history[:] = searches(request["input"])
+                if forward:
+                    data = forward(request)
+                else:
+                    client = http.client.HTTPConnection(host, port, timeout=85)
+                    client.request("POST", self.path, body, {"Content-Type": "application/json"})
+                    with client.getresponse() as response:
+                        data = response.read(limit + 1)
+                        if response.status != 200 or len(data) > limit:
+                            self.send_error(502)
+                            return
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(data)))
@@ -70,13 +77,14 @@ def observe(host, port):
             except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError):
                 self.send_error(502)
             finally:
-                client.close()
+                if client:
+                    client.close()
 
     with HTTPServer(("127.0.0.1", 0), Relay) as server:
         worker = threading.Thread(target=server.serve_forever, daemon=True)
         worker.start()
         try:
-            yield f"http://127.0.0.1:{server.server_port}/v1/responses", history
+            yield f"http://127.0.0.1:{server.server_port}{path}", history
         finally:
             server.shutdown()
             worker.join(timeout=5)

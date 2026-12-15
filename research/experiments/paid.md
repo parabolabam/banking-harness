@@ -1,0 +1,38 @@
+# Paid Plata development runs
+
+[Issue 28](https://github.com/parabolabam/banking-harness/issues/28) · [Native setup](README.md#native-setup) · [Prices and caps](configs/paid.toml)
+
+This command sends synthetic development questions, the versioned prompt and retrieved public passages to OpenAI. Run on a trusted single-user machine from a clean checkout. The key belongs in the runner environment only. Do not paste it into a prompt, TOML file, shell history or issue.
+
+## Review without spending
+
+```sh
+python research/experiments/run.py paid --plan
+```
+
+Check the three snapshot IDs, [standard text prices](https://developers.openai.com/api/docs/pricing/), applicable account terms and output directory before authorizing. The plan fixes 6 questions × 4 conversations × 3 models, reference first. Each conversation can make up to three Responses calls. Search runs locally. No paid judge, GEPA or acceptance evaluation is enabled.
+
+The example caps are $10 per output directory and $0.60 per conversation. Amounts in the ledger are integer microUSD. Prices are USD per million tokens. The config assumes standard global text pricing without taxes, regional surcharges or negotiated discounts. These are internal controls based on the frozen price card. They do not enforce an account-wide spending limit.
+
+## Execute only after approval
+
+Supply OPENAI_API_KEY through your secret manager. Set APPROVED to the reviewed fingerprint and OUT to a dedicated private directory outside Git. Never auto-approve the output of the planning command. The following commands can incur costs.
+
+```sh
+python research/experiments/run.py paid --out "$OUT" --approve "$APPROVED" --limit 1
+python research/experiments/run.py verify --out "$OUT"
+```
+
+Inspect the first conversation and charges. To continue, repeat the paid command with the same directory and fingerprint, omitting the limit. A limit counts additional conversations. A new directory starts a new budget. Changing code, inputs, prices, or runtime changes the fingerprint. Keep raw answers and the database private.
+
+## Accounting and recovery
+
+The adapter forces standard service, store=false and reasoning effort none. Each call reserves 65,536 uncached input tokens plus the configured output maximum before dispatch. The input allowance includes a margin above the 32 KiB serialized text request ceiling. This is a conservative assumption about provider formatting. Settlements use input, cached and output counts, rounded up once per call to a microUSD. The reports include failed attempts. Paired comparisons use the first model as reference and count every stop as failure.
+
+No redirects or automatic HTTP retries. Ambiguous responses, timeouts, unknown usage, tier mismatches and excessive usage leave a pending reservation. A charged but unfinished trial also blocks replay. Stop the worker and inspect the private ledger before deciding whether to resume.
+
+```sh
+sqlite3 -readonly "$OUT/ledger.sqlite" 'SELECT trial, token, amount, actual, reason FROM calls ORDER BY rowid'
+```
+
+Reconcile a pending token only with independently confirmed provider charges using Ledger.reconcile(token, actual_micro_usd, reason) on the original ledger. A verified zero charge permits retry if no other charge exists for that trial. Preserve a partially charged trial for accounting and retire that run. Never delete reservations or reuse the original full cap without deducting earlier spend. After interruption, the database is authoritative until all exports are sealed again.

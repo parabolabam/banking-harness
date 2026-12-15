@@ -1,0 +1,24 @@
+# Example caps in microUSD. No spending without explicit plan approval.
+total = 10000000
+trial = 600000
+max_output_tokens = 1024
+price_date = "2026-12-15"
+source = "https://developers.openai.com/api/docs/pricing/"
+# Standard text rates in USD per million tokens. First entry is the reference.
+[[models]]
+id = "gpt-5.4-2026-03-05"
+input = 2.50
+cached = 0.25
+output = 15.00
+
+[[models]]
+id = "gpt-5.4-mini-2026-03-17"
+input = 0.75
+cached = 0.075
+output = 4.50
+
+[[models]]
+id = "gpt-5.4-nano-2026-03-17"
+input = 0.20
+cached = 0.02
+output = 1.25

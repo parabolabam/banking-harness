@@ -13,6 +13,8 @@ The first three suites use scripted controls, are ineligible for promotion and s
 
 ## Plata in one place
 
+For opt-in [paid development runs](paid.md), review the separate [prices and limits](configs/paid.toml). The following commands use local models.
+
 Edit [settings](configs/plata.toml) and the [prompt](prompts/instruction.txt). The [development questions](datasets/plata_dev.json) and [corpus membership](datasets/corpora.json) are versioned inputs. Commit changes before planning. The [historical results](results/pilot.md) retain their original configuration.
 
 After [native setup](#native-setup), preview the resolved configuration and schedule without model weights. Install [local snapshots](models.md) before execution.
