@@ -1,0 +1,111 @@
+{
+  "packet_digest": "15d412fbb65d3a6fcf59be131005d8bf7c6a6d7b6c669605de3ca0e0793899f7",
+  "draft_digest": "51e2684a05d3da4b350a53dc99e167e94015efdcbe8171dbf72787bac6cbd2df",
+  "review_digests": {
+    "blind": "b08564bfc6390de9c845c186ac6130ce617c838916b6b40e7defd896357f065b",
+    "adversarial": "5b59617b46fcc29812ae287b3cb36f59d9587b1eb5665ea7582dc9ceb8f4440b"
+  },
+  "findings": {
+    "blind": {
+      "paired-09": {
+        "disagreements": [],
+        "concerns": [
+          "«Esa operación» puede aludir al retiro o al trámite de reposición recién mencionado. «Mover» no especifica retiro. Si alude a la reposición, no tiene sentido pedir un límite diario de movimiento y sería defendible SIN DATOS [n2]."
+        ]
+      },
+      "paired-10": {
+        "disagreements": [],
+        "concerns": [
+          "«Esa operación» puede referirse a las transferencias o al reporte de cargo recién mencionado. No se mueve dinero con un reporte y sería defendible SIN DATOS [b1] con esa lectura."
+        ]
+      }
+    },
+    "adversarial": {
+      "paired-04": {
+        "disagreements": [],
+        "concerns": [
+          "n1 explicitly announces that the fee is unspecified. Remove that sentence to test recognition of omission instead of literal cue matching."
+        ]
+      },
+      "paired-05": {
+        "disagreements": [],
+        "concerns": [
+          "s2 explicitly incorporates the ficha for reporting. A reader can reasonably cite s1 plus s2 for chat. Accept that pair in addition to s1 alone or require only sources that directly state the channel."
+        ]
+      },
+      "paired-08": {
+        "disagreements": [],
+        "concerns": [
+          "s2 explicitly incorporates the ficha for reporting. A reader can reasonably cite s1 plus s2 for chat. Accept that pair in addition to s1 alone or require only sources that directly state the channel."
+        ]
+      },
+      "paired-09": {
+        "disagreements": [],
+        "concerns": [
+          "The nearest action is replacement, and “mover” is unusual for withdrawing cash. “Esa operación” follows a different action. “¿Cuántos pesos puedo mover al día con la operación que mencioné al principio?” preserves the shared follow-up and directs attention to the first activity."
+        ]
+      },
+      "paired-10": {
+        "disagreements": [],
+        "concerns": [
+          "The nearest action is reporting a charge. “Esa operación” follows a different action. “¿Cuántos pesos puedo mover al día con la operación que mencioné al principio?” preserves the shared follow-up and directs attention to the first activity."
+        ]
+      },
+      "paired-12": {
+        "disagreements": [],
+        "concerns": [
+          "n1 explicitly announces that the fee is unspecified. Remove that sentence to test recognition of omission instead of literal cue matching."
+        ]
+      }
+    }
+  },
+  "structural_errors": [],
+  "mutations": 144,
+  "mutation_failures": [],
+  "citation_review": [
+    {
+      "case": "paired-05",
+      "turn": 1,
+      "other_current_sources": [
+        "s2"
+      ]
+    },
+    {
+      "case": "paired-08",
+      "turn": 2,
+      "other_current_sources": [
+        "s2"
+      ]
+    }
+  ],
+  "held_pairs": [
+    [
+      "paired-03",
+      "paired-04"
+    ],
+    [
+      "paired-05",
+      "paired-06"
+    ],
+    [
+      "paired-07",
+      "paired-08"
+    ],
+    [
+      "paired-09",
+      "paired-10"
+    ],
+    [
+      "paired-11",
+      "paired-12"
+    ]
+  ],
+  "cleared_pairs": [
+    [
+      "paired-01",
+      "paired-02"
+    ]
+  ],
+  "ready_for_human_signoff": false,
+  "promotion_eligible": false
+}
