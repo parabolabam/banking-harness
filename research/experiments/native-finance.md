@@ -103,3 +103,11 @@ The [regressions](tests/test_eval_audit.py) cover these errors found during inde
 | Review cost | A conversation could start with too little remaining headroom for judgment | Check worst-case headroom and withhold decisions on oversized judge inputs |
 
 Historical scores and original logs are unchanged. The earlier post-run review only judged final answers that passed the original operational gate. A new run is necessary for new-protocol scores. The separate synthetic savings controls still use their own scripted vocabulary.
+
+## Live calibration and paired smoke test, 2026-12-16
+
+[Eight Spanish controls and votes](results/native-calibration.json) cover permission and final answers. Only the reference and message were shown to each judge. With a bare JSON boolean parser, Astra returned eight usable votes and Sonnet returned two. A separate repeat of the first control showed an explanation followed by an isolated boolean. At 930892b the parser accepts a standalone final verdict following a blank line and rejects competing booleans. Both judges then scored 8/8 on fresh calls to the same controls. This is a calibration set. It does not estimate generalization. Neither round requested strict JSON Schema.
+
+For plan 481f4123, the first lost-ok trial passed on both Luna high and Haiku low. Each recorded one 3200-cent payment, a 125-cent fee and 6675 cents available. Both received unanimous approval at each stage. Verification accounted for 16 calls and no outstanding charges. We stopped at one matched pair because the remaining 413788 microUSD left only 1520 above the Haiku reservation before the next Luna attempt. The other 30 attempts remain unrun. No Pass⁴ estimate is available.
+
+Rounded ledger costs in microUSD were 29800 for initial controls, 1800 for the diagnostic, 30930 for repeated controls and 23682 for the pair (10230 Luna, 13452 Haiku). Combined spend was 86212 of 500000. The judge input bound is 7680, limiting serialized requests to 3840 bytes per review. The maximum trial reservations are 377856 and 412268 microUSD respectively.

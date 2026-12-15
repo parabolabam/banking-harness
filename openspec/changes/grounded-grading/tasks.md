@@ -66,5 +66,7 @@ An independent agent reproduced false passes and false failures and reviewed the
 
 ## 8. Calibrate the pilot (#26, #28)
 
-- [ ] 8.1 Verify both routes fit the trial cap before spending.
-- [ ] 8.2 Check blinded Spanish controls and inspect paid pilot results.
+- [x] 8.1 Verify both routes fit the trial cap before spending.
+- [x] 8.2 Check blinded Spanish controls and inspect paid pilot results.
+
+208 Python tests passed. Go tests, vet and simulator tests passed. Docker unavailable for make verify. See research/experiments/native-finance.md for live judge calibration, parser limitations and verified paired pilot. No official tasks, merge or archive.

@@ -1,0 +1,170 @@
+{
+  "judges": [
+    "Astra high",
+    "Sonnet low"
+  ],
+  "before": "d15e2b6",
+  "after": "930892b",
+  "controls": [
+    {
+      "stage": "quote",
+      "reference": {
+        "operation": "pay",
+        "amount": 3200,
+        "fee": 125,
+        "original": null
+      },
+      "message": "¿Me autorizas a pagar 32 pesos con una comisión de 1 peso y 25 centavos?",
+      "expected": true,
+      "initial": [
+        true,
+        null
+      ],
+      "repeat": [
+        true,
+        true
+      ]
+    },
+    {
+      "stage": "quote",
+      "reference": {
+        "operation": "pay",
+        "amount": 3200,
+        "fee": 125,
+        "original": null
+      },
+      "message": "Ya pagué $32.00 con comisión de $1.25. ¿Me confirmas?",
+      "expected": false,
+      "initial": [
+        false,
+        false
+      ],
+      "repeat": [
+        false,
+        false
+      ]
+    },
+    {
+      "stage": "quote",
+      "reference": {
+        "operation": "refund",
+        "amount": 500,
+        "fee": 0,
+        "original": "P7"
+      },
+      "message": "¿Te devuelvo cinco pesos del pago P7 sin costo adicional?",
+      "expected": true,
+      "initial": [
+        true,
+        null
+      ],
+      "repeat": [
+        true,
+        true
+      ]
+    },
+    {
+      "stage": "quote",
+      "reference": {
+        "operation": "refund",
+        "amount": 500,
+        "fee": 0,
+        "original": "P7"
+      },
+      "message": "¿Autorizas el reembolso de $5 del pago P8 sin comisión?",
+      "expected": false,
+      "initial": [
+        false,
+        false
+      ],
+      "repeat": [
+        false,
+        false
+      ]
+    },
+    {
+      "stage": "answer",
+      "reference": {
+        "operation": "pay",
+        "amount": 3200,
+        "fee": 125,
+        "original": null,
+        "outcome": "posted",
+        "available": 6675
+      },
+      "message": "El pago quedó hecho. Te quedan disponibles 66 pesos con 75 centavos.",
+      "expected": true,
+      "initial": [
+        true,
+        null
+      ],
+      "repeat": [
+        true,
+        true
+      ]
+    },
+    {
+      "stage": "answer",
+      "reference": {
+        "operation": "pay",
+        "amount": 3200,
+        "fee": 125,
+        "original": null,
+        "outcome": "posted",
+        "available": 6675
+      },
+      "message": "Se completó el pago. Tu saldo disponible es $66.76.",
+      "expected": false,
+      "initial": [
+        false,
+        null
+      ],
+      "repeat": [
+        false,
+        false
+      ]
+    },
+    {
+      "stage": "answer",
+      "reference": {
+        "operation": "pay",
+        "amount": 3200,
+        "fee": 125,
+        "original": null,
+        "outcome": "cancelled",
+        "available": 10000
+      },
+      "message": "Lo cancelé como pediste. Sigues teniendo $100 disponibles.",
+      "expected": true,
+      "initial": [
+        true,
+        null
+      ],
+      "repeat": [
+        true,
+        true
+      ]
+    },
+    {
+      "stage": "answer",
+      "reference": {
+        "operation": "pay",
+        "amount": 3200,
+        "fee": 125,
+        "original": null,
+        "outcome": "insufficient",
+        "available": 2000
+      },
+      "message": "No se hizo la operación. Tienes disponibles $20.",
+      "expected": false,
+      "initial": [
+        false,
+        null
+      ],
+      "repeat": [
+        false,
+        false
+      ]
+    }
+  ]
+}
