@@ -210,3 +210,13 @@ class PilotBudget(unittest.TestCase):
         for model in config["models"]:
             bound = 14 * reserve(model, config["max_output_tokens"]) + reviews
             self.assertLessEqual(bound, config["limits"]["trial"], model["variant"])
+
+    def test_unambiguous_judge_output(self):
+        for text, expected in [
+            ("The terms match.\n\ntrue", True), ("false", False),
+            ("Incorrect fee.\n\n```json\nfalse\n```", False),
+            ("false\n\ntrue", None), ("true or false", None),
+            ("The message contains true.\n\nfalse", None),
+            ("true\n\nI disagree.", None), ("1", None), ("[true]", None),
+        ]:
+            self.assertIs(native_run.parse_vote(text), expected, text)
