@@ -64,7 +64,8 @@ def settings():
 
 
 def reservation(model, maximum):
-    return charge(model, INPUT_BOUND, maximum, writes=INPUT_BOUND)
+    bound = model.get("input_bound", INPUT_BOUND)
+    return charge(model, bound, maximum, writes=bound)
 
 
 def charge(model, inputs, outputs, cached=0, writes=0):
@@ -164,7 +165,7 @@ class Meter:
                        max_output_tokens=self.maximum)
         self.prepare(request)
         body = json.dumps(request, ensure_ascii=False, allow_nan=False).encode()
-        if len(body) > INPUT_BOUND // 2:
+        if len(body) > model.get("input_bound", INPUT_BOUND) // 2:
             raise BudgetPause("Request exceeds the text input bound")
         token = self.db.reserve(self.key, "agent", reservation(model, self.maximum))
         data, call = self.exchange(body)

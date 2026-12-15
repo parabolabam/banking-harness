@@ -81,15 +81,15 @@ def discover(card):
         raise ValueError("Unavailable or incompatible endpoint for " + name)
     prices = endpoint["pricing"]
     if (rate(prices.get("request", 0)) or rate(prices.get("internal_reasoning", 0)) > rate(prices["completion"])
-            or any(t.get("min_prompt_tokens", 0) <= paid.INPUT_BOUND for t in prices.get("overrides", []))):
+            or any(t.get("min_prompt_tokens", 0) <= card.get("input_bound", paid.INPUT_BOUND) for t in prices.get("overrides", []))):
         raise ValueError("Unsupported price tier for " + name)
     fields = ("prompt", "completion", "input_cache_read", "input_cache_write", "input_cache_write_1h")
     rates = {k: format(rate(prices[k]).normalize(), "f") for k in fields if k in prices}
     return dict(id=name, tag=card["tag"], provider=endpoint["provider_name"], rates=rates)
 
 
-def snapshot():
-    cards = routes()["models"]
+def snapshot(cards=None):
+    cards = cards or routes()["models"]
     with ThreadPoolExecutor(max_workers=4) as pool:
         catalog = pool.submit(fetch, "/models")
         records = list(pool.map(discover, cards))
@@ -101,7 +101,7 @@ def snapshot():
 
 def check_prices(models):
     expected = [{k: model[k] for k in ("id", "canonical_slug", "tag", "rates", "provider")} for model in models]
-    if snapshot() != expected:
+    if snapshot(models) != expected:
         raise BudgetPause("Route or price changed. Refresh the lock and review a new plan.")
 
 
@@ -138,7 +138,7 @@ def billed(model, call, maximum):
     if (call["provider"] != model["provider"] or call["tag"] != model["tag"]
             or call["resolved_model"] not in (model["id"], model["canonical_slug"])):
         raise ValueError("Provider changed")
-    for field, bound in (("input_tokens", paid.INPUT_BOUND), ("output_tokens", maximum)):
+    for field, bound in (("input_tokens", model.get("input_bound", paid.INPUT_BOUND)), ("output_tokens", maximum)):
         if type(call[field]) is not int or not 0 <= call[field] <= bound:
             raise ValueError("Invalid usage")
     cost = int(rate(call["cost_usd"]).to_integral_value(rounding=ROUND_CEILING))

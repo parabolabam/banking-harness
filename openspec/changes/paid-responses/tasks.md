@@ -15,5 +15,5 @@
 - [x] 2.1 Reproduce the missing revision and extra condition with failing checks before implementation.
 - [x] 2.2 Reject structurally invalid pairs before blind packet generation and planning.
 - [ ] 2.3 Verify packet compatibility, negative controls, test suites and the strict change status.
-- [ ] 2.4 Test paid interruption, old charges, remaining pairs and long continuations before implementation.
+- [x] 2.4 Test paid interruption, old charges, remaining pairs and long continuations before implementation.
 - [ ] 2.5 Validate prices and a separate recovery fingerprint before continuing the approved pilot.

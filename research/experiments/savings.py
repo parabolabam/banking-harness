@@ -106,3 +106,35 @@ def summarize(rows):
                             failures={r["case"]: failures(r) for r in group if r["status"] != "pass"},
                             cost_microusd=sum(r["cost"] for r in group))
     return routes
+
+
+def recover(path, config, trials):
+    """Carry forward confirmed costs from a retired, first-generation pilot."""
+    import sqlite3
+    from contextlib import closing
+
+    path = Path(path).resolve(strict=True)
+    prior = json.loads((path / "manifest.json").read_bytes())["plan"]
+    original = prior["config"]
+    cards = lambda cfg: [{k: v for k, v in card.items() if k != "input_bound"} for card in cfg["models"]]
+    if (original["suite"] != "savings" or not original["pilot"] or "recovery" in original
+            or prior["schedule"] != trials or original["prompt"] != config["prompt"]
+            or cards(original) != cards(config) or original["limits"] != config["limits"]):
+        raise ValueError("Incompatible retired pilot")
+    with closing(sqlite3.connect((path / "ledger.sqlite").as_uri() + "?mode=ro", uri=True)) as db:
+        spec, = db.execute("SELECT spec FROM run WHERE id=1").fetchone()
+        if json.loads(spec) != [prior["fingerprint"], original["limits"]]:
+            raise ValueError("Unexpected ledger")
+        charges = db.execute("SELECT trial, actual, result IS NOT NULL FROM calls ORDER BY rowid").fetchall()
+    keys = [t["scenario"] + "/1" for t in trials]
+    done = [key for key, _, finished in charges if finished]
+    if (len(done) % 2 or done != keys[:len(done)] or len(done) >= len(keys)
+            or any(cost is None or cost < 0 or key not in keys[:len(done)+1] for key, cost, _ in charges)):
+        raise ValueError("Unsettled or unmatched recovery")
+    spent = sum(cost for _, cost, _ in charges)
+    cap = original["limits"]["total"] - spent
+    if spent <= 0 or cap <= 0:
+        raise ValueError("No recoverable pilot budget")
+    config["limits"].update(total=cap, roles={"agent": cap})
+    config["recovery"] = dict(path=str(path), fingerprint=prior["fingerprint"], spent=spent, completed=done)
+    return trials[len(done):]

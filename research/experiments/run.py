@@ -56,7 +56,9 @@ def cases(suite):
     return rows
 
 
-def build_plan(suite, seed, prompt=None, *, pilot=False):
+def build_plan(suite, seed, prompt=None, *, pilot=False, recover=None):
+    if recover and (suite != "savings" or not pilot):
+        raise ValueError("Recovery requires a savings pilot")
     if pilot and suite not in ("evidence", "savings"):
         raise ValueError("Pilot requires evidence or savings")
     if suite not in SUITES or type(seed) is not int or not 0 <= seed < 2**63:
@@ -89,6 +91,9 @@ def build_plan(suite, seed, prompt=None, *, pilot=False):
                       agent="OpenRouter", prompt=savings.PROMPT.read_text().strip(), retrieval="disabled",
                       metric="Savings pairs v1", max_iterations=7, max_tool_calls=6, timeout_seconds=180)
         config.pop("model")
+        for card in config["models"]:
+            if card["id"] == "openai/gpt-6-luna":
+                card["input_bound"] = 131072
         if pilot:
             cap = min(config["limits"]["total"], 1_000_000)
             config["limits"].update(total=cap, roles={"agent": cap})
@@ -139,10 +144,12 @@ def build_plan(suite, seed, prompt=None, *, pilot=False):
                     cap = min(1_000_000, config["limits"]["total"])
                     config["limits"].update(total=cap, roles={"agent": cap})
             sizes = paid.variants(config)
-    snapshot = freeze(ROOT, files, config, seed)
     if suite == "savings":
         schedule = savings.schedule(cases(suite), paid.variants(config), seed, pilot)
-        return dict(snapshot, seed=seed, config=config, schedule=schedule)
+        if recover:
+            schedule = savings.recover(recover, config, schedule)
+        return dict(freeze(ROOT, files, config, seed), seed=seed, config=config, schedule=schedule)
+    snapshot = freeze(ROOT, files, config, seed)
     # Same randomization across matched candidates, even when the code SHA changes.
     ids = [case["id"] for case in cases(suite)]
     seed_group = "paid" if suite in GATEWAYS else suite
@@ -211,7 +218,8 @@ def summarize(plan, rows, budget):
 def execute(plan, out, limit=None, *, approval=None):
     if plan["config"]["suite"] in GATEWAYS:
         if not approval or approval != plan["fingerprint"] or plan != build_plan(
-                plan["config"]["suite"], plan["seed"], pilot=plan["config"].get("pilot", False)):
+                plan["config"]["suite"], plan["seed"], pilot=plan["config"].get("pilot", False),
+                recover=plan["config"].get("recovery", {}).get("path")):
             raise ValueError("Approve the exact paid plan fingerprint with --approve")
         key = GATEWAYS[plan["config"]["suite"]]
         if not os.getenv(key, "").strip():
@@ -312,7 +320,8 @@ def _execute(plan, out, limit):
                         result = run(case, spec["seed"])
                         db.finish(token, 0 if suite == "plata" else result["cost"], {**result, **spec})
     override = plan["config"].get("prompt") if suite == "plata" else None
-    if build_plan(suite, seed, override, pilot=plan["config"].get("pilot", False)) != plan:
+    if build_plan(suite, seed, override, pilot=plan["config"].get("pilot", False),
+                recover=plan["config"].get("recovery", {}).get("path")) != plan:
         raise ValueError("inputs changed during execution, discard run")
     completed = db.results()
     rows = [completed[key] for key in ids[:len(completed)]]
@@ -347,6 +356,7 @@ def main():
     parser.add_argument("--plan", action="store_true", help="preflight without running")
     parser.add_argument("--prompt", type=Path, help="Plata only. Store resolved text in the manifest")
     parser.add_argument("--pilot", action="store_true", help="Run one matched evidence or savings pair per variant")
+    parser.add_argument("--recover", type=Path, help="Retired savings pilot directory")
     parser.add_argument("--approve", help="Exact fingerprint of the paid development plan")
     args = parser.parse_args()
     if args.pilot and args.suite not in ("evidence", "savings"):
@@ -360,7 +370,7 @@ def main():
             parser.error("verify requires --out only")
         result = verify(args.out)
     else:
-        plan = build_plan(args.suite, args.seed, args.prompt.read_text() if args.prompt else None, pilot=args.pilot)
+        plan = build_plan(args.suite, args.seed, args.prompt.read_text() if args.prompt else None, pilot=args.pilot, recover=args.recover)
         if args.plan:
             print(json.dumps(plan, indent=2))
             return
