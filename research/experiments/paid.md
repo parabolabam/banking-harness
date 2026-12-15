@@ -1,10 +1,31 @@
 # Paid Plata development runs
 
-[Issue 28](https://github.com/parabolabam/banking-harness/issues/28) · [Native setup](README.md#native-setup) · [Prices and caps](configs/paid.toml)
+[Issue 28](https://github.com/parabolabam/banking-harness/issues/28) · [Native setup](README.md#native-setup) · [OpenAI Direct](configs/paid.toml) · [OpenRouter](configs/openrouter.toml)
 
-This command sends synthetic development questions, the versioned prompt and retrieved public passages to OpenAI. Run on a trusted single-user machine from a clean checkout. The key belongs in the runner environment only. Do not paste it into a prompt, TOML file, shell history or issue.
+Both suites send synthetic development questions, the versioned prompt and retrieved public passages to the selected gateway and upstream provider. Run on a trusted single-user machine from a clean checkout. The key belongs in the runner environment only. Do not paste it into a prompt, TOML file, shell history or issue.
 
-## Review without spending
+## OpenRouter
+
+The `openrouter` suite uses only OPENROUTER_API_KEY and the [OpenRouter Responses endpoint](https://openrouter.ai/docs/api/reference/responses/overview). The default matrix has six routes, six questions and four conversations per question. The first variant is the reference. GPT-6.3 Astra and Luna use the same prompts and scheduled seeds as the direct runs.
+
+From the repository root, list paid text candidates advertising tools and reasoning with indicative USD per million input and output tokens. The second command reads the committed [route lock](configs/openrouter.lock.json) offline.
+
+```sh
+python research/experiments/openrouter.py
+python research/experiments/run.py openrouter --plan
+```
+
+Edit [the route list](configs/openrouter.toml) using tags from `https://openrouter.ai/api/v1/models/{author}/{model}/endpoints`. Run `python research/experiments/openrouter.py --refresh` to download endpoint prices without credentials. Review and commit both files before planning. Public metadata cannot guarantee account access, supported reasoning levels or privacy eligibility.
+
+For a real run, use the approval process below with `openrouter` in place of `paid`, its own fingerprint, its own key and a fresh directory. Each directory has an independent budget. The example sets $10 per directory and $0.60 per conversation. Use an OpenRouter credit limit as a second control. No fallback to a direct key is available.
+
+Before starting or resuming inference, the runner checks the public prices against the frozen plan. It restricts [routing](https://openrouter.ai/docs/guides/routing/provider-selection) to the configured tag, rejects fallback and data collection, requires parameter support and caps prompt and completion rates. A base slug can cover multiple deployments. The response must confirm a single attempt, matching provider name and model, and no BYOK. The route tag records the requested constraint. It does not prove a specific physical server or region.
+
+The ledger reserves the highest applicable input or cache rate plus the output allowance. Settlement uses the returned positive USD credit cost, rounded up to microUSD, including cache effects. Credit purchase fees are excluded. Unknown cost, unexpected metadata and overages pause the run for review. Standard text calls only. Do not send production traces or customer data.
+
+## OpenAI Direct
+
+### Review without spending
 
 ```sh
 python research/experiments/run.py paid --plan
@@ -29,7 +50,7 @@ Inspect the first conversation and charges. To continue, repeat the paid command
 
 ## Accounting and recovery
 
-The adapter forces standard service, store=false and the configured effort. Each call reserves 32,768 input tokens at the default 30-minute cache write rate plus the configured output maximum (4,096 including reasoning) before dispatch. The input allowance includes a margin above the 16 KiB serialized text request ceiling. This is a conservative assumption about provider formatting. Settlements use ordinary input, cache reads, [cache writes](https://developers.openai.com/api/docs/guides/prompt-caching/) and output counts, rounded up once per call to a microUSD. Astra reserves $0.49152 per call. A continuation can pause if earlier charges leave less than that amount in the trial budget. Missing write counts or unexpected cache lifetimes require review. The reports include failed attempts. Paired comparisons use the first model as reference and count every stop as failure.
+The direct adapter forces standard service, store=false and the configured effort. Each call reserves 32,768 input tokens at the default 30-minute cache write rate plus the configured output maximum (4,096 including reasoning) before dispatch. The input allowance includes a margin above the 16 KiB serialized text request ceiling. This is a conservative assumption about provider formatting. Settlements use ordinary input, cache reads, [cache writes](https://developers.openai.com/api/docs/guides/prompt-caching/) and output counts, rounded up once per call to a microUSD. Astra reserves $0.49152 per call. A continuation can pause if earlier charges leave less than that amount in the trial budget. Missing write counts or unexpected cache lifetimes require review on direct runs. The reports include failed attempts. Paired comparisons use the first model as reference and count every stop as failure.
 
 No redirects or automatic HTTP retries. Ambiguous responses, timeouts, unknown usage, tier mismatches and excessive usage leave a pending reservation. A charged but unfinished trial also blocks replay. Stop the worker and inspect the private ledger before deciding whether to resume.
 

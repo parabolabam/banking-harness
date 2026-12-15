@@ -1,0 +1,180 @@
+"""OpenRouter discovery, route locking and Responses billing for synthetic trials."""
+import argparse
+import json
+import os
+import re
+import tomllib
+from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal, InvalidOperation, ROUND_CEILING
+from pathlib import Path
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+import paid
+from ledger import BudgetPause
+
+BASE = "https://openrouter.ai/api/v1"
+CONFIG = Path(__file__).with_name("configs") / "openrouter.toml"
+LOCK = CONFIG.with_suffix(".lock.json")
+ROUTING = dict(allow_fallbacks=False, require_parameters=True, data_collection="deny")
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+def fetch(path, body=None):
+    headers = {"Accept": "application/json"}
+    if body is not None:
+        if path != "/responses":
+            raise ValueError("Invalid inference path")
+        headers.update({"Authorization": "Bearer " + os.environ["OPENROUTER_API_KEY"],
+                        "Content-Type": "application/json", "X-OpenRouter-Metadata": "enabled"})
+    request = Request(BASE + path, data=body, headers=headers)
+    limit = (4 if body else 16) << 20
+    with build_opener(NoRedirect()).open(request, timeout=60 if body else 20) as response:
+        data = response.read(limit + 1)
+        if response.status != 200 or len(data) > limit:
+            raise ValueError("Invalid OpenRouter response")
+        return data
+
+
+def post(body):
+    return fetch("/responses", body)
+
+
+def routes():
+    cfg = tomllib.loads(CONFIG.read_text())
+    if set(cfg) != {"models", "total", "trial", "max_output_tokens"} or not cfg["models"]:
+        raise ValueError("Invalid OpenRouter configuration")
+    for card in cfg["models"]:
+        if (set(card) != {"id", "tag", "effort"} or card["effort"] not in paid.EFFORTS
+                or not re.fullmatch(r"[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*", card["id"])
+                or not re.fullmatch(r"[a-z0-9-]+(?:/[a-z0-9._-]+)*", card["tag"])):
+            raise ValueError("Invalid OpenRouter model, tag or effort")
+    return cfg
+
+
+def rate(value):
+    try:
+        number = Decimal(str(value))
+    except InvalidOperation:
+        raise ValueError("Missing or invalid USD amount") from None
+    if not number.is_finite() or number < 0:
+        raise ValueError("Invalid USD amount")
+    return number * 1_000_000
+
+
+def discover(card):
+    name = card["id"]
+    data = json.loads(fetch(f"/models/{name}/endpoints"))["data"]
+    matches = [e for e in data["endpoints"] if e["tag"] == card["tag"]]
+    if data["id"] != name or len(matches) != 1:
+        raise ValueError("No unique route for " + name)
+    endpoint = matches[0]
+    if (endpoint["status"] != 0 or endpoint.get("service_tier") not in (None, "default")
+            or not {"tools", "reasoning", "max_tokens"} <= set(endpoint["supported_parameters"])):
+        raise ValueError("Unavailable or incompatible endpoint for " + name)
+    prices = endpoint["pricing"]
+    if (rate(prices.get("request", 0)) or rate(prices.get("internal_reasoning", 0)) > rate(prices["completion"])
+            or any(t.get("min_prompt_tokens", 0) <= paid.INPUT_BOUND for t in prices.get("overrides", []))):
+        raise ValueError("Unsupported price tier for " + name)
+    fields = ("prompt", "completion", "input_cache_read", "input_cache_write", "input_cache_write_1h")
+    rates = {k: format(rate(prices[k]).normalize(), "f") for k in fields if k in prices}
+    return dict(id=name, tag=card["tag"], provider=endpoint["provider_name"], rates=rates)
+
+
+def snapshot():
+    cards = routes()["models"]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        return list(pool.map(discover, cards))
+
+
+def check_prices(models):
+    expected = [{k: model[k] for k in ("id", "tag", "rates", "provider")} for model in models]
+    if snapshot() != expected:
+        raise BudgetPause("Route or price changed. Refresh the lock and review a new plan.")
+
+
+def settings():
+    cfg = routes()
+    for k in ("total", "trial", "max_output_tokens"):
+        if type(cfg[k]) is not int or not 0 < cfg[k] < 2**63:
+            raise ValueError("Positive integer limits required")
+    if not 16 <= cfg["max_output_tokens"] <= 4096:
+        raise ValueError("Invalid output limit")
+    total, trial = cfg.pop("total"), cfg.pop("trial")
+    cfg["limits"] = dict(total=total, trial=trial, roles={"agent": total}, concurrency=1)
+    seen = set()
+    for card, record in zip(cfg["models"], json.loads(LOCK.read_bytes()), strict=True):
+        if any(card[k] != record[k] for k in ("id", "tag")):
+            raise ValueError("Refresh the OpenRouter lock")
+        rates = record["rates"]
+        prompt, completion = Decimal(rates["prompt"]), Decimal(rates["completion"])
+        ceiling = max(Decimal(v) for k, v in rates.items() if k != "completion")
+        if min(prompt, completion) <= 0:
+            raise ValueError("Expected paid text rates")
+        label = f"{card['id']}@{card['effort']}:{card['tag']}"
+        card.update(record, variant=label, input=str(prompt), output=str(completion), write=str(ceiling),
+                    cached=rates.get("input_cache_read", str(prompt)))
+        if label in seen or paid.reservation(card, cfg["max_output_tokens"]) > min(total, trial):
+            raise ValueError("Duplicate variant or insufficient budget for " + label)
+        seen.add(label)
+    return dict(cfg, gateway="openrouter", source=BASE + "/models", routing=ROUTING,
+                input_bound=paid.INPUT_BOUND)
+
+
+def billed(model, call, maximum):
+    """Actual OpenRouter credits in USD, rounded upward once per payment."""
+    if call["provider"] != model["provider"] or call["tag"] != model["tag"]:
+        raise ValueError("Provider changed")
+    for field, bound in (("input_tokens", paid.INPUT_BOUND), ("output_tokens", maximum)):
+        if type(call[field]) is not int or not 0 <= call[field] <= bound:
+            raise ValueError("Invalid usage")
+    cost = int(rate(call["cost_usd"]).to_integral_value(rounding=ROUND_CEILING))
+    if not call["input_tokens"] or not 0 < cost <= paid.reservation(model, maximum):
+        raise ValueError("Unconfirmed or excessive charge")
+    return cost
+
+
+class Meter(paid.Meter):
+    def prepare(self, request):
+        model = self.model
+        request["provider"] = dict(ROUTING, only=[model["tag"]], max_price={
+            "prompt": model["input"], "completion": model["output"], "request": "0"})
+
+    def exchange(self, body):
+        data = post(body)
+        response = json.loads(data, parse_float=Decimal)
+        meta = response["openrouter_metadata"]
+        selected, = [e for e in meta["endpoints"]["available"] if e["selected"]]
+        if (meta["is_byok"] is not False or meta["attempt"] != 1
+                or selected["model"] != self.model["id"] or response["model"] != self.model["id"]
+                or response.get("service_tier") not in (None, "default")):
+            raise ValueError("Unexpected upstream route")
+        usage = response["usage"]
+        if type(usage.get("cost")) not in (int, Decimal):
+            raise ValueError("Missing cost")
+        call = dict(provider=selected["provider"], tag=self.model["tag"], cost_usd=str(usage["cost"]),
+                    input_tokens=usage["input_tokens"], output_tokens=usage["output_tokens"])
+        call["cost_microusd"] = billed(self.model, call, self.maximum)
+        return data, call
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--refresh", action="store_true", help="Update the price lock for configured routes")
+    if parser.parse_args().refresh:
+        records = snapshot()
+        LOCK.write_text(json.dumps(records, indent=2, sort_keys=True) + "\n")
+        print(f"Updated {len(records)} routes in {LOCK.name}")
+    else:
+        for model in json.loads(fetch("/models"))["data"]:
+            if (model.get("architecture", {}).get("output_modalities") != ["text"]
+                    or ":" in model["id"]
+                    or not {"tools", "reasoning", "max_tokens"} <= set(model.get("supported_parameters", []))):
+                continue
+            prices = model["pricing"]
+            if any(Decimal(prices.get(k, "-1")) <= 0 for k in ("prompt", "completion")):
+                continue
+            print(model["id"], rate(prices["prompt"]), rate(prices["completion"]))

@@ -5,3 +5,5 @@
 ## What Changes
 
 Add an opt-in OpenAI Responses transport to the serial development runner. Freeze standard rates, reserve per request and pause on uncertain charges. Keep GEPA, held-out sets and acceptance offline.
+
+Extend the same runner with a separate OpenRouter route lock and credential boundary. Retain the direct OpenAI control and matched development schedule.

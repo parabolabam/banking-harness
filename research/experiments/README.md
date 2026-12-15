@@ -1,6 +1,6 @@
 # Reproducible development controls
 
-Use a **clean Git checkout** and a dedicated output directory outside it. All suites are offline after setup. The runner supports POSIX hosts and one local SQLite database per run.
+Use a **clean Git checkout** and a dedicated output directory outside it. The four controls below are offline after setup. The runner supports POSIX hosts and one local SQLite database per run.
 
 | Suite | Intervention | What a pass means |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ The first three suites use scripted controls, are ineligible for promotion and s
 
 ## Plata in one place
 
-For opt-in [paid development runs](paid.md), review the separate [prices and limits](configs/paid.toml). The following commands use local models.
+For opt-in [paid runs](paid.md), choose [OpenAI Direct](configs/paid.toml) or [OpenRouter](configs/openrouter.toml). The following commands use local models.
 
 Edit [settings](configs/plata.toml) and the [prompt](prompts/instruction.txt). The [development questions](datasets/plata_dev.json) and [corpus membership](datasets/corpora.json) are versioned inputs. Commit changes before planning. The [historical results](results/pilot.md) retain their original configuration.
 

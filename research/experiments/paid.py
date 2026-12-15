@@ -82,8 +82,13 @@ def verify_costs(config, rows, budget):
     for row in rows:
         total = 0
         for call in row["calls"]:
-            cost = charge(prices[row["size"]], call["input_tokens"], call["output_tokens"],
-                          call["cached_tokens"], call["cache_write_tokens"] if "write" in prices[row["size"]] else 0)
+            model = prices[row["size"]]
+            if config.get("gateway") == "openrouter":
+                from openrouter import billed
+                cost = billed(model, call, config["max_output_tokens"])
+            else:
+                cost = charge(model, call["input_tokens"], call["output_tokens"],
+                              call["cached_tokens"], call["cache_write_tokens"] if "write" in model else 0)
             if cost != call["cost_microusd"]:
                 raise ValueError("Call price mismatch")
             total += cost
@@ -148,10 +153,21 @@ class Meter:
             raise ValueError("Unexpected model, task or tool")
         request.update(store=False, service_tier="default", reasoning={"effort": model["effort"]},
                        max_output_tokens=self.maximum)
+        self.prepare(request)
         body = json.dumps(request, ensure_ascii=False, allow_nan=False).encode()
         if len(body) > INPUT_BOUND // 2:
             raise BudgetPause("Request exceeds the text input bound")
         token = self.db.reserve(self.key, "agent", reservation(model, self.maximum))
+        data, call = self.exchange(body)
+        self.db.settle(token, call["cost_microusd"])
+        self.calls.append(call)
+        return data
+
+    def prepare(self, request):
+        """OpenAI Direct uses the standard request as built."""
+
+    def exchange(self, body):
+        model = self.model
         data = post(body)
         response = json.loads(data)
         if response["model"] != model["id"] or response["service_tier"] != "default":
@@ -166,7 +182,5 @@ class Meter:
         actual = charge(model, inputs, outputs, cached, writes)
         if not inputs or inputs > INPUT_BOUND or outputs > self.maximum:
             raise ValueError("Usage outside reservation")
-        self.db.settle(token, actual)
-        self.calls.append(dict(input_tokens=inputs, output_tokens=outputs, cached_tokens=cached,
-                               cache_write_tokens=writes, cost_microusd=actual))
-        return data
+        return data, dict(input_tokens=inputs, output_tokens=outputs, cached_tokens=cached,
+                          cache_write_tokens=writes, cost_microusd=actual)

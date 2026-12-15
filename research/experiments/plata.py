@@ -74,7 +74,7 @@ def preflight():
         subprocess.run(["go", "run", "-mod=readonly", HERE / "replay.go", path,
                         str(SETTINGS["search_limit"])], cwd=ROOT / "core",
                        check=True, capture_output=True, timeout=90,
-                       env={k: v for k, v in os.environ.items() if k != "OPENAI_API_KEY"})
+                       env={k: v for k, v in os.environ.items() if k not in ("OPENAI_API_KEY", "OPENROUTER_API_KEY")})
 
 
 @contextmanager

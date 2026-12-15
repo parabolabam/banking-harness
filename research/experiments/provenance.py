@@ -33,7 +33,7 @@ def freeze(root: Path, files: list[Path], config: dict, seed: int) -> dict:
 
     def run(*args):
         return subprocess.check_output(args, cwd=root, text=True, timeout=30,
-                                       env={k: v for k, v in os.environ.items() if k != "OPENAI_API_KEY"}).strip()
+                                       env={k: v for k, v in os.environ.items() if k not in ("OPENAI_API_KEY", "OPENROUTER_API_KEY")}).strip()
 
     if run("git", "status", "--porcelain", "--untracked-files=all"):
         raise ValueError("dirty checkout: commit or remove local changes before evaluation")

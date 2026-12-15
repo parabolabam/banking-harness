@@ -28,3 +28,14 @@ The runner MUST derive each model and effort pair from the ordered plan and dist
 #### Scenario: Missing cache usage
 - **WHEN** the response omits the billed cache write count
 - **THEN** the adapter retains the reservation and pauses
+
+### Requirement: Isolated routing and settlement
+OpenRouter runs MUST use their own credential, fixed upstream preference, verified public rate card and request-level credit charge.
+
+#### Scenario: Changed public rate
+- **WHEN** a configured endpoint no longer matches the frozen price record
+- **THEN** no inference is sent
+
+#### Scenario: Unconfirmed charge
+- **WHEN** OpenRouter omits cost or reports an unexpected provider
+- **THEN** the reservation remains pending and another dispatch is blocked

@@ -1,0 +1,35 @@
+# Credits billed by OpenRouter, capped in microUSD per directory and conversation.
+total = 10000000
+trial = 600000
+max_output_tokens = 4096
+
+# First entry is the reference. Each tag selects a deployment from /endpoints.
+[[models]]
+id = "openai/gpt-6.3-astra"
+tag = "openai"
+effort = "high"
+
+[[models]]
+id = "anthropic/claude-sonnet-5.5"
+tag = "anthropic"
+effort = "low"
+
+[[models]]
+id = "google/gemini-4-neon"
+tag = "google-vertex/global"
+effort = "low"
+
+[[models]]
+id = "openai/gpt-6-luna"
+tag = "openai"
+effort = "low"
+
+[[models]]
+id = "anthropic/claude-haiku-5.5"
+tag = "anthropic"
+effort = "low"
+
+[[models]]
+id = "deepseek/deepseek-v4.1-flash-1017"
+tag = "wafer/us"
+effort = "low"

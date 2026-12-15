@@ -24,7 +24,7 @@ def _paired(deltas):
 
 def summarize(rows, config=None):
     sizes = SIZES
-    if config and config["suite"] == "paid":
+    if config and config["suite"] in ("paid", "openrouter"):
         from paid import variants
         sizes = tuple(variants(config))
     tasks = sorted({row["case"] for row in rows})
