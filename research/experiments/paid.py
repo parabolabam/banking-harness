@@ -3,6 +3,7 @@ import http.client
 import json
 import math
 import os
+import re
 import threading
 import tomllib
 from contextlib import closing
@@ -12,8 +13,13 @@ from pathlib import Path
 from ledger import BudgetPause
 
 CONFIG = Path(__file__).with_name("configs") / "paid.toml"
-MODELS = ("gpt-5.4-2026-03-05", "gpt-5.4-mini-2026-03-17", "gpt-5.4-nano-2026-03-17")
-INPUT_BOUND = 65536
+INPUT_BOUND = 32768
+EFFORTS = {"none", "low", "medium", "high", "xhigh", "max"}
+
+
+def variants(config):
+    """Read the frozen order, including manifests written before effort variants."""
+    return {m.get("variant", m["id"]): m for m in config["models"]}
 
 
 def settings():
@@ -25,36 +31,59 @@ def settings():
             raise ValueError("Positive integer limits required")
     if not 16 <= cfg["max_output_tokens"] <= 4096:
         raise ValueError("Expected 16..4096 output tokens")
-    if tuple(m["id"] for m in cfg["models"]) != MODELS:
-        raise ValueError("Unsupported snapshot list")
-    for m in cfg["models"]:
-        if set(m) != {"id", "input", "cached", "output"} or m["cached"] > m["input"]:
+    cards = cfg.pop("models")
+    if not isinstance(cards, list) or not cards:
+        raise ValueError("At least one model required")
+    cfg["models"] = []
+    seen = set()
+    for m in cards:
+        if set(m) != {"id", "efforts", "input", "cached", "write", "output"}:
             raise ValueError("Invalid price card")
-        for field in ("input", "cached", "output"):
+        name = m["id"]
+        if not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]*", name) or name in seen:
+            raise ValueError("Invalid or duplicate model ID")
+        seen.add(name)
+        efforts = m.pop("efforts")
+        if (not isinstance(efforts, list) or not efforts
+                or any(not isinstance(e, str) or e not in EFFORTS for e in efforts)
+                or len(set(efforts)) != len(efforts)):
+            raise ValueError("Expected distinct fixed reasoning efforts")
+        for field in ("input", "cached", "write", "output"):
             v = m[field]
             if type(v) not in (int, float) or not math.isfinite(v) or v <= 0:
                 raise ValueError("Missing or invalid price")
+        if not m["cached"] <= m["input"] <= m["write"]:
+            raise ValueError("Invalid cache prices")
+        if reservation(m, cfg["max_output_tokens"]) > min(cfg["trial"], cfg["total"]):
+            raise ValueError("Budget cannot cover one request for " + name)
+        cfg["models"].extend(dict(m, effort=e, variant=f"{name}@{e}") for e in efforts)
     total = cfg.pop("total")
     cfg["limits"] = dict(total=total, trial=cfg.pop("trial"), roles={"agent": total}, concurrency=1)
-    cfg.update(service_tier="default", reasoning="none", input_bound=INPUT_BOUND)
+    cfg.update(service_tier="default", cache_ttl="30m", input_bound=INPUT_BOUND)
     return cfg
 
 
-def charge(model, inputs, outputs, cached=0):
-    if any(type(n) is not int or n < 0 for n in (inputs, outputs, cached)) or cached > inputs:
+def reservation(model, maximum):
+    return charge(model, INPUT_BOUND, maximum, writes=INPUT_BOUND)
+
+
+def charge(model, inputs, outputs, cached=0, writes=0):
+    if any(type(n) is not int or n < 0 for n in (inputs, outputs, cached, writes)) or cached + writes > inputs:
         raise ValueError("Invalid token usage")
-    amount = sum(Decimal(str(model[k])) * n for k, n in
-                 (("input", inputs - cached), ("cached", cached), ("output", outputs)))
+    counts = {"input": inputs - cached - writes, "cached": cached, "output": outputs}
+    if writes:
+        counts["write"] = writes
+    amount = sum(Decimal(str(model[k])) * n for k, n in counts.items())
     return int(amount.to_integral_value(rounding=ROUND_CEILING))
 
 
 def verify_costs(config, rows, budget):
-    prices = {m["id"]: m for m in config["models"]}
+    prices = variants(config)
     for row in rows:
         total = 0
         for call in row["calls"]:
             cost = charge(prices[row["size"]], call["input_tokens"], call["output_tokens"],
-                          call["cached_tokens"])
+                          call["cached_tokens"], call["cache_write_tokens"] if "write" in prices[row["size"]] else 0)
             if cost != call["cost_microusd"]:
                 raise ValueError("Call price mismatch")
             total += cost
@@ -81,7 +110,7 @@ class Meter:
     """One serial Go worker. Only the relay thread may dispatch an HTTP request."""
     def __init__(self, db, config):
         self.db = db
-        self.models = {m["id"]: m for m in config["models"]}
+        self.models = variants(config)
         self.maximum = config["max_output_tokens"]
         self.lock = threading.Lock()
         self.active = False
@@ -117,23 +146,27 @@ class Meter:
         if (request["model"] != model["id"] or request["input"][0] != {"role": "user", "content": self.query}
                 or any(t["type"] != "function" or t["name"] != "search_knowledge" for t in request["tools"])):
             raise ValueError("Unexpected model, task or tool")
-        request.update(store=False, service_tier="default", reasoning={"effort": "none"},
+        request.update(store=False, service_tier="default", reasoning={"effort": model["effort"]},
                        max_output_tokens=self.maximum)
         body = json.dumps(request, ensure_ascii=False, allow_nan=False).encode()
         if len(body) > INPUT_BOUND // 2:
             raise BudgetPause("Request exceeds the text input bound")
-        token = self.db.reserve(self.key, "agent", charge(model, INPUT_BOUND, self.maximum))
+        token = self.db.reserve(self.key, "agent", reservation(model, self.maximum))
         data = post(body)
         response = json.loads(data)
         if response["model"] != model["id"] or response["service_tier"] != "default":
             raise ValueError("Unexpected billing tier or snapshot")
         usage = response["usage"]
         inputs, outputs = usage["input_tokens"], usage["output_tokens"]
-        cached = usage["input_tokens_details"]["cached_tokens"]
-        actual = charge(model, inputs, outputs, cached)
+        details = usage["input_tokens_details"]
+        cached, writes = details["cached_tokens"], details["cache_write_tokens"]
+        breakdown = details.get("cache_write_tokens_details")
+        if breakdown is not None and (breakdown["ttl_12h_tokens"] != 0 or breakdown["ttl_30m_tokens"] != writes):
+            raise ValueError("Unexpected cache lifetime")
+        actual = charge(model, inputs, outputs, cached, writes)
         if not inputs or inputs > INPUT_BOUND or outputs > self.maximum:
             raise ValueError("Usage outside reservation")
         self.db.settle(token, actual)
         self.calls.append(dict(input_tokens=inputs, output_tokens=outputs, cached_tokens=cached,
-                               cost_microusd=actual))
+                               cache_write_tokens=writes, cost_microusd=actual))
         return data

@@ -85,10 +85,10 @@ def build_plan(suite, seed, prompt=None):
                 raise ValueError("Paid runs require the registered development prompt")
             files += [paid.CONFIG, HERE / "paid.py", HERE / "ledger.py", HERE / "run.py"]
             config.update(paid.settings())
-            config.update(purpose="paid development", metric="grounded Plata paid v1",
+            config.update(purpose="paid development", metric="grounded Plata paid v2",
                           settings={k: v for k, v in models.SETTINGS.items()
                                     if k not in ("sampling", "max_output_tokens")})
-            sizes = paid.MODELS
+            sizes = paid.variants(config)
     snapshot = freeze(ROOT, files, config, seed)
     # Same randomization across matched candidates, even when the code SHA changes.
     ids = [case["id"] for case in cases(suite)]
@@ -122,7 +122,7 @@ def summarize(plan, rows, budget):
     summary["data_valid"] = summary["promotion_eligible"] and not budget["pending"]
     if plan["config"]["suite"] in ("plata", "paid") and summary["complete"]:
         import compare
-        summary.update(compare.summarize(rows))
+        summary.update(compare.summarize(rows, plan["config"]))
     summary["promotion_eligible"] = False  # Development runs cannot qualify a candidate.
     summary["budget"] = budget
     summary["metric"] = plan["config"]["metric"]
@@ -193,7 +193,8 @@ def _execute(plan, out, limit):
         (out / "SHA256SUMS").unlink(missing_ok=True)
         for size, group in groupby(todo, key=lambda pair: pair[1].get("size")):
             if suite in ("plata", "paid"):
-                runner = plata.model_worker(size, plan["config"]["prompt"], meter)
+                model = meter.models[size]["id"] if meter else size
+                runner = plata.model_worker(model, plan["config"]["prompt"], meter)
             elif suite == "bank":
                 runner = nullcontext(exercise)
             else:

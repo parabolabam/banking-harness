@@ -10,7 +10,9 @@ This command sends synthetic development questions, the versioned prompt and ret
 python research/experiments/run.py paid --plan
 ```
 
-Check the three snapshot IDs, [standard text prices](https://developers.openai.com/api/docs/pricing/), applicable account terms and output directory before authorizing. The plan fixes 6 questions × 4 conversations × 3 models, reference first. Each conversation can make up to three Responses calls. Search runs locally. No paid judge, GEPA or acceptance evaluation is enabled.
+Check the model IDs and reasoning levels, [standard text prices](https://developers.openai.com/api/docs/pricing/), applicable account terms and output directory before authorizing. The plan fixes 6 questions × 4 conversations × 7 variants (168 conversations), reference first. Each conversation can make up to three Responses calls. Search runs locally. No paid judge, GEPA or acceptance evaluation is enabled.
+
+Edit the ordered `[[models]]` entries in [paid.toml](configs/paid.toml) and commit changes before planning. Each model has one price card and a list of distinct efforts. The first model and its first effort define the reference. The runner sends the API ID only and groups results by `id@effort`. Verify support for each combination in the [model catalog](https://developers.openai.com/api/docs/models/). The IDs in this example have no date suffix. A frozen plan cannot guarantee identical provider weights over time. Only the exact configured response model ID is accepted.
 
 The example caps are $10 per output directory and $0.60 per conversation. Amounts in the ledger are integer microUSD. Prices are USD per million tokens. The config assumes standard global text pricing without taxes, regional surcharges or negotiated discounts. These are internal controls based on the frozen price card. They do not enforce an account-wide spending limit.
 
@@ -27,7 +29,7 @@ Inspect the first conversation and charges. To continue, repeat the paid command
 
 ## Accounting and recovery
 
-The adapter forces standard service, store=false and reasoning effort none. Each call reserves 65,536 uncached input tokens plus the configured output maximum before dispatch. The input allowance includes a margin above the 32 KiB serialized text request ceiling. This is a conservative assumption about provider formatting. Settlements use input, cached and output counts, rounded up once per call to a microUSD. The reports include failed attempts. Paired comparisons use the first model as reference and count every stop as failure.
+The adapter forces standard service, store=false and the configured effort. Each call reserves 32,768 input tokens at the default 30-minute cache write rate plus the configured output maximum (4,096 including reasoning) before dispatch. The input allowance includes a margin above the 16 KiB serialized text request ceiling. This is a conservative assumption about provider formatting. Settlements use ordinary input, cache reads, [cache writes](https://developers.openai.com/api/docs/guides/prompt-caching/) and output counts, rounded up once per call to a microUSD. Astra reserves $0.49152 per call. A continuation can pause if earlier charges leave less than that amount in the trial budget. Missing write counts or unexpected cache lifetimes require review. The reports include failed attempts. Paired comparisons use the first model as reference and count every stop as failure.
 
 No redirects or automatic HTTP retries. Ambiguous responses, timeouts, unknown usage, tier mismatches and excessive usage leave a pending reservation. A charged but unfinished trial also blocks replay. Stop the worker and inspect the private ledger before deciding whether to resume.
 

@@ -51,7 +51,10 @@ def audit(path):
     for row in rows:
         if row["grade"] != scorer(cases[row["case"]], row["result"]):
             raise ValueError("Cannot reproduce grade")
-    report = compare.summarize(rows)
+    config = None
+    if source == "trials.jsonl":
+        config = json.loads((path / "manifest.json").read_bytes())["plan"]["config"]
+    report = compare.summarize(rows, config)
     saved = json.loads((path / "report.json").read_text())
     if any(saved[k] != value for k, value in report.items()):
         raise ValueError("Cannot reproduce comparison")

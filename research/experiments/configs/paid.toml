@@ -1,24 +1,39 @@
-# Example caps in microUSD. No spending without explicit plan approval.
+# microUSD caps. No spending without explicit plan approval.
 total = 10000000
 trial = 600000
-max_output_tokens = 1024
+max_output_tokens = 4096
 price_date = "2026-12-15"
 source = "https://developers.openai.com/api/docs/pricing/"
-# Standard text rates in USD per million tokens. First entry is the reference.
+# Standard text USD per million tokens. First model and effort are the reference.
+# Cache writes use the default 30-minute lifetime.
 [[models]]
-id = "gpt-5.4-2026-03-05"
-input = 2.50
-cached = 0.25
-output = 15.00
+id = "gpt-6.3-astra"
+efforts = ["high"]
+input = 8.00
+cached = 0.40
+write = 10.00
+output = 40.00
 
 [[models]]
-id = "gpt-5.4-mini-2026-03-17"
-input = 0.75
-cached = 0.075
-output = 4.50
+id = "gpt-6.2-sol"
+efforts = ["medium", "low"]
+input = 2.00
+cached = 0.10
+write = 2.50
+output = 10.00
 
 [[models]]
-id = "gpt-5.4-nano-2026-03-17"
-input = 0.20
-cached = 0.02
-output = 1.25
+id = "gpt-6.1-terra"
+efforts = ["low"]
+input = 1.00
+cached = 0.05
+write = 1.25
+output = 5.00
+
+[[models]]
+id = "gpt-6-luna"
+efforts = ["medium", "low", "none"]
+input = 0.10
+cached = 0.01
+write = 0.125
+output = 0.50

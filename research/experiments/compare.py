@@ -22,11 +22,11 @@ def _paired(deltas):
             "ties": deltas.count(0), "bootstrap95": [samples[DRAWS // 40], samples[-1 - DRAWS // 40]]}
 
 
-def summarize(rows):
+def summarize(rows, config=None):
     sizes = SIZES
-    if rows and "calls" in rows[0]:
-        from paid import MODELS
-        sizes = MODELS
+    if config and config["suite"] == "paid":
+        from paid import variants
+        sizes = tuple(variants(config))
     tasks = sorted({row["case"] for row in rows})
     index = {(r["size"], r["case"], r.get("repetition", r.get("rep"))): r for r in rows}
     expected = {(s, t, i) for s in sizes for t in tasks for i in REPS}
