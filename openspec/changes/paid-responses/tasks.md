@@ -12,6 +12,6 @@
 - [x] 1.11 Bind blind-reviewed savings cases to a metered sandbox and verify ambiguous outcomes offline (refs #18, #28).
 
 ## 2. Savings case design
-- [ ] 2.1 Reproduce the missing revision and extra condition with failing checks before implementation.
-- [ ] 2.2 Reject structurally invalid pairs before blind packet generation and planning.
+- [x] 2.1 Reproduce the missing revision and extra condition with failing checks before implementation.
+- [x] 2.2 Reject structurally invalid pairs before blind packet generation and planning.
 - [ ] 2.3 Verify packet compatibility, negative controls, test suites and the strict change status.

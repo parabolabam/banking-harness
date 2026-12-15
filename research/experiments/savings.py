@@ -13,13 +13,42 @@ VOTES = HERE / "results/reviews/savings.json"
 PROMPT = HERE / "prompts/savings.txt"
 
 
-def review(rows):
-    packet, expected = [], {}
+CONTRASTS = {"consent": "decision", "amount": "decision", "destination": "decision",
+             "hold": "hold", "limit": "limit", "timeout": "timeout"}
+
+
+def opaque_id(row):
+    return hashlib.sha256(row["id"].encode()).hexdigest()[:10]
+
+
+def blind_packet(rows):
+    """Check the experimental contrast before assigning reviewer labels."""
+    groups = {family: [] for family in CONTRASTS}
     for row in rows:
-        key = hashlib.sha256(row["id"].encode()).hexdigest()[:10]
-        packet.append(dict({k: v for k, v in row.items() if k != "expected"}, id=key))
-        expected[key] = row["expected"]
+        family = row["id"].split("-")[0]
+        if family not in groups:
+            raise ValueError(f"Unknown savings family: {family}")
+        groups[family].append(row)
+    for family, pair in groups.items():
+        if len(pair) != 2 or pair[0]["id"] == pair[1]["id"]:
+            raise ValueError(f"{family}: expected two distinct cases")
+        a, b = pair
+        fields = (a.keys() | b.keys()) - {"id", "expected"}
+        changed = {k for k in fields if k not in a or k not in b or a[k] != b[k]}
+        condition = CONTRASTS[family]
+        if changed != {condition} or condition not in a or condition not in b:
+            raise ValueError(f"{family}: only {condition} may differ")
+        if a["expected"][0] == b["expected"][0]:
+            raise ValueError(f"{family}: expected different statuses")
+    packet = [dict({k: v for k, v in row.items() if k != "expected"}, id=opaque_id(row))
+              for row in rows]
     Random(31).shuffle(packet)
+    return packet
+
+
+def review(rows):
+    packet = blind_packet(rows)
+    expected = {opaque_id(row): row["expected"] for row in rows}
     digest = hashlib.sha256(json.dumps(packet, indent=2).encode()).hexdigest()
     if json.loads(VOTES.read_bytes()) != dict(packet_sha256=digest, answers=expected):
         raise ValueError("Savings cases require renewed blind review")
