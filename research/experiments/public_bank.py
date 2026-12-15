@@ -114,22 +114,30 @@ def grade(c, answer, searches):
                 and grounding.check(answer, c["relevant"], searches))
 
 
-def audit():
-    docs, cases = load()
-    validate(docs, cases)
+def retrieve(cases, path):
     result = subprocess.run(["go", "run", "-mod=readonly", HERE / "replay.go", DATA / "docs.json",
-                             "10", DATA / "cases.json"], cwd=HERE.parents[1] / "core",
+                             "10", path], cwd=HERE.parents[1] / "core",
                             capture_output=True, text=True, timeout=120)
     lines = result.stdout.splitlines()
     if result.returncode not in (0, 1) or len(lines) != len(cases):
         raise RuntimeError(result.stderr)
-    misses = {k: [] for k in (1, 3, 5, 10)}
+    ranked = {}
     for line, case in zip(lines, cases, strict=True):
         case_id, _, hits = line.split(" ", 2)
         if case_id != case["id"]:
             raise ValueError("Unmatched retrieval row")
+        ranked[case_id] = hits.strip("[]").split()
+    return ranked
+
+
+def audit():
+    docs, cases = load()
+    validate(docs, cases)
+    ranked = retrieve(cases, DATA / "cases.json")
+    misses = {k: [] for k in (1, 3, 5, 10)}
+    for case_id, case in zip(ranked, cases, strict=True):
         for k in misses:
-            if not set(case["relevant"]) <= set(hits.strip("[]").split()[:k]):
+            if not set(case["relevant"]) <= set(ranked[case_id][:k]):
                 misses[k].append(case_id)
     return dict(discovery_links=len(index()), documents=len(docs), cases=len(cases),
                 covered={k: len(cases)-len(v) for k, v in misses.items()}, misses=misses)

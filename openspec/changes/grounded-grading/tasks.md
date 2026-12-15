@@ -16,6 +16,10 @@ Python discovery passed 151 tests. The public tests and offline replay passed ag
 
 ## 3. Interactive public banking
 
-- [ ] 3.1 Test isolation, consent, reconciliation, evidence and state failures first.
-- [ ] 3.2 Add 100 requests and nine distinct paths with a reproducible offline replay.
-- [ ] 3.3 Record checks, limitations and retrieval failures.
+- [x] 3.1 Test isolation, consent, reconciliation, evidence and state failures first.
+- [x] 3.2 Add 100 requests and nine distinct paths with a reproducible offline replay.
+- [x] 3.3 Record checks, limitations and retrieval failures.
+
+## Interactive checks on 2026-12-15
+
+Python discovery passed 157 tests. After adding the public actor and export, all 15 public banking tests passed, including five additional dialogue tests. Both replays reproduced the recorded JSON. The export parsed as 1,000 unique IDs. Go tests, vet and strict OpenSpec validation passed. Docker remained unavailable for make verify. No paid calls, external review or acceptance runs. See research/experiments/results/public-dialogues.json for the public-view actor and q069 retrieval miss.

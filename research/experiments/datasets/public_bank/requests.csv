@@ -1,0 +1,101 @@
+question,action,request
+q001,dispute,Abre una aclaración por el atraso incorrecto que me atribuyen como cofirmante.
+q002,reminder,Recuérdame contactar al comercio por el reembolso que no aparece.
+q003,statement,Prepara el desglose de lo que aún se debe del préstamo que cofirmé.
+q004,alert,Avísame de los ingresos por PayID mientras se completa el traslado.
+q005,revoke,Retira el permiso para los futuros débitos de esta suscripción sin tocar el contrato.
+q006,reminder,Programa un recordatorio para revisar el cambio de banco al séptimo día hábil.
+q007,replace,Pide otra tarjeta de crédito porque bloqueé la mía definitivamente.
+q008,terminate,Cancela la tarjeta con el cargo desconocido para que no se vuelva a usar.
+q009,statement,Quiero una copia del contrato de la cuenta conjunta para comprobar las excepciones.
+q010,appointment,Reserva una cita para revisar cómo levantar temporalmente el congelamiento de crédito.
+q011,direct_debit,Configura la domiciliación variable de la factura de luz.
+q012,appointment,Agenda una visita a sucursal para tramitar la baja por fallecimiento.
+q013,alert,Activa un aviso si se devuelve el cheque que deposité.
+q014,checklist,Prepara la lista de requisitos para consultar beneficiarios del seguro de vida.
+q015,standing_order,Programa la orden permanente para pagar mi renta fija mensual.
+q016,alert,Quiero un aviso cada vez que llegue la fecha de corte de mi tarjeta.
+q017,trace,Rastrea la transferencia con los datos corregidos para consultar el CEP.
+q018,reminder,Recuérdame comprobar la cancelación de la portabilidad en dos días hábiles bancarios.
+q019,reminder,Recuérdame dar de baja el contrato del gimnasio directamente con la empresa.
+q020,approve_payment,Acepta la solicitud CoDi que ya revisé en la aplicación.
+q021,move_alias,Inicia el traslado de mi PayID a la cuenta indicada en el formulario.
+q022,trace,Investiga en qué momento se canceló la orden SPEI.
+q023,checklist,Arma una lista con los trámites de búsqueda de seguros y depósitos por fallecimiento.
+q024,statement,Descarga el estado de cuenta donde aparece el saldo al corte.
+q025,dispute,Abre un expediente para revisar las firmas exigidas al cerrar la cuenta conjunta.
+q026,freeze,Bloquea temporalmente la tarjeta que perdí fuera del horario de oficina.
+q027,reminder,Recuérdame renovar el CVV dinámico antes de terminar la compra.
+q028,appointment,Reserva una cita en ventanilla para presentar la identificación original y cobrar el cheque.
+q029,statement,Genera un resumen agregado de mis depósitos elegibles en esta institución.
+q030,statement,Exporta la lista de domiciliaciones y órdenes permanentes antes del cambio de banco.
+q031,statement,Separa mis depósitos elegibles por institución en un informe.
+q032,review,Envía el cheque depositado a revisión de autenticidad aunque el saldo esté disponible.
+q033,stop_payroll,Cancela mi portabilidad de nómina y deja abierta la cuenta.
+q034,stop_payroll,Tramita desde aquí la baja del traslado de mi sueldo.
+q035,alert,Avísame cuando se confirme el abono al destinatario del SPEI liquidado.
+q036,suppress,Desactiva las promociones financieras de este banco sin cambiar los avisos de seguridad.
+q037,dispute,Reclama la cuota que se cargó después de cancelar el pago recurrente.
+q038,autopay,Programa el pago automático del mínimo para el próximo vencimiento de la tarjeta.
+q039,dispute,Registra mi inconformidad por la fecha errónea que enviaron al historial crediticio.
+q040,checklist,Guarda los pasos para consultar el código dinámico de la tarjeta digital.
+q041,appointment,Quiero una cita de atención en sucursal para notificar el fallecimiento del titular.
+q042,alert,Activa alertas de atrasos para el crédito de auto que cofirmé.
+q043,statement,Dame el detalle de impuestos y seguro pagados con la reserva hipotecaria.
+q044,alert,Avisa cuando el saldo disponible para gastar quede por debajo del umbral configurado.
+q045,review,Remite al acreedor para revisión el acuerdo de quita que me propuso el despacho.
+q046,appointment,Agenda una visita a atención a clientes para cambiar el NIP de débito.
+q047,replace,Tramita la reposición de la tarjeta bloqueada sin mover el dinero de Bolsillos.
+q048,alert,Avísame cuando se procese el cargo duplicado que todavía figura pendiente.
+q049,dispute,Abre una aclaración con el emisor por el SPEI devuelto que no se refleja en mi saldo.
+q050,report,Registra que un desconocido ofreció ayuda sospechosa en el cajero.
+q051,checklist,Guarda una guía para consultar si soy beneficiaria de una póliza de vida.
+q052,statement,Prepara el detalle de mis compras dentro del periodo de gracia.
+q053,report,Documenta la llamada de cobranza que recibí después de inscribirme en REUS.
+q054,revoke,Anula la autorización del gimnasio para debitar mi cuenta.
+q055,terminate,Da de baja la tarjeta donde apareció una operación que no reconozco.
+q056,checklist,Prepara los pasos para solicitar la búsqueda BCD por internet.
+q057,trace,Consulta si el receptor ya remitió la confirmación para generar el CEP.
+q058,recall,Solicita ayuda para recuperar la transferencia equivocada sin prometer que vuelva el dinero.
+q059,report,Notifica al banco que recibí fondos ajenos por error y déjalos intactos.
+q060,statement,Genera un comparativo del costo anual total de mis ofertas de tarjeta.
+q061,checklist,Guarda la lista de documentos de identificación para solicitar la cuenta.
+q062,standing_order,Ordena que el banco envíe cada mes el mismo importe del alquiler.
+q063,dispute,Impugna la comisión por sobregiro de la compra única que nunca autoricé cubrir.
+q064,review,Pasa el convenio de cobranza a la entidad acreedora para validar sus condiciones.
+q065,statement,Separa en el informe lo apartado en Bolsillos de lo disponible para compras.
+q066,trace,Vuelve a consultar el CEP usando la cuenta beneficiaria y el monto corregidos.
+q067,dispute,Abre una aclaración por la comisión que me cobraron al trasladar mi sueldo.
+q068,start_payroll,Activa la portabilidad de mi nómina a la cuenta elegida.
+q069,review,Envía a revisión la autorización de la agencia externa que negocia mi deuda.
+q070,freeze,Quiero inmovilizar la tarjeta solo mientras busco dónde la dejé.
+q071,checklist,Guarda los requisitos para generar mi NIP presencialmente.
+q072,statement,Prepara el detalle del comercio y la fecha e importe del cargo dudoso.
+q073,reminder,Recuérdame consultar el CEP al cumplirse media hora desde el pago.
+q074,alert,Avísame en cuanto esté disponible el comprobante del SPEI liquidado.
+q075,trace,Inicia el seguimiento del pago que el proveedor todavía ve en proceso.
+q076,statement,Genera el comprobante del estado de devolución de la transferencia.
+q077,statement,Desglosa los intereses del adelanto desde la fecha en que retiré efectivo.
+q078,statement,Lista las suscripciones de mi tarjeta que podrían seguir cobrándose durante el bloqueo.
+q079,report,Reporta la oferta sospechosa que exige un anticipo para liberar el préstamo.
+q080,review,Solicita que se compruebe en SIPRES el registro de la financiera.
+q081,request_payment,Genera el cobro CoDi para la venta registrada en mi cuenta de comercio.
+q082,statement,Descarga la constancia de mi aclaración por el cargo desconocido.
+q083,review,Pide revisar las alternativas para la remesa ya abonada sin anular el envío.
+q084,dispute,Reclama la diferencia entre el efectivo entregado por el cajero y el débito registrado.
+q085,checklist,Prepara una lista para congelar el historial en las tres agencias de crédito.
+q086,appointment,Agenda una consulta sobre la búsqueda de beneficiarios de la cuenta de mi madre.
+q087,alert,Quiero avisos de los pagos entrantes por PayID durante el bloqueo de mi tarjeta.
+q088,trace,Verifica el estado del pago aunque todavía no se genere el CEP.
+q089,review,Pide revisar los datos del SPEI rechazado antes de intentar otro envío.
+q090,autopay,Deja configurado el pago mínimo mensual de mi tarjeta.
+q091,statement,Prepara una copia del historial donde figura el atraso real del mes pasado.
+q092,appointment,Reserva un turno en ventanilla para cobrar el cheque federal de 900 dólares.
+q093,checklist,Haz una lista de los documentos para cancelar la tarjeta por fallecimiento.
+q094,suppress,Quiero dejar de recibir llamadas comerciales de este banco.
+q095,review,Solicita una revisión del cálculo de la reserva para gastos hipotecarios.
+q096,appointment,Agéndame una visita para abrir una cuenta sin depósito inicial.
+q097,revoke,Retira la autorización de pago recurrente de la tarjeta sin llamar al comercio.
+q098,statement,Desglosa los cargos por sobregiro de los pagos electrónicos recurrentes.
+q099,cancel_remittance,Cancela la remesa cubierta que envié hace doce minutos y que sigue sin abonarse.
+q100,trace,Consulta el avance del reporte de compra desconocida con el folio registrado.

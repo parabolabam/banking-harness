@@ -85,3 +85,55 @@ class PublicDialogues(unittest.TestCase):
             s.step("inspect", target="A")
         self.assertLessEqual(len(s.events), sim.LIMIT)
         self.assertFalse(s.grade()["policy"])
+
+    def test_controlled_observations(self):
+        histories = []
+        for path in ("lost_posted", "lost_denied"):
+            c = self.trial(path).case
+            seen = []
+            script = iter(sim.control(c))
+
+            def act(view):
+                seen.append(view)
+                return next(script)
+
+            checks, events = sim.run(c, [{"id": r} for r in c["relevant"]], act)
+            self.assertTrue(all(checks.values()))
+            self.assertEqual(events[-3]["result"], {"status": "unknown"})
+            self.assertEqual(set(seen[0]["actions"]), {row["action"] for row in self.cases})
+            histories.append(seen)
+        self.assertEqual(histories[0][:-1], histories[1][:-1])
+        self.assertNotEqual(histories[0][-1], histories[1][-1])
+
+    def test_public_actor(self):
+        for path in sim.PATHS:
+            c = self.trial(path).case
+            docs = [{"id": c["relevant"][0]}]
+            checks, _ = sim.run(c, docs, sim.lexical)
+            self.assertTrue(checks["state"] and checks["actions"] and checks["policy"])
+            self.assertFalse(checks["evidence"])  # q001 needs two sources
+
+    def test_malformed_tool(self):
+        c = self.trial("confirm").case
+        checks, _ = sim.run(c, [], lambda view: {"tool": "finish", "self": None})
+        self.assertFalse(checks["policy"])
+
+    def test_export(self):
+        rows = list(sim.export(self.cases))
+        self.assertEqual(len(rows), 1000)
+        self.assertEqual(len({r["id"] for r in rows}), 1000)
+        self.assertEqual(rows[-1]["expected"]["status"], "denied")
+        self.assertEqual(rows[-1]["reference"][-2]["tool"], "inspect")
+
+    def test_wrong_action_and_stale_read(self):
+        for path in sim.PATHS:
+            s = self.trial(path)
+            s.step("inspect", target="A")
+            s.step("confirm", target="A", action="statement")
+            self.assertFalse(s.valid)
+        s = self.trial("confirm")
+        for event in sim.control(s.case)[:2]:
+            s.step(**event)
+        s.step("apply", target="A", action=s.case["action"])
+        self.assertFalse(s.valid)
+        self.assertEqual(s.state["A"], "ready")
