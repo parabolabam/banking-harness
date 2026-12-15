@@ -148,7 +148,11 @@ class Meter:
 
     def _send(self, request):
         model = self.model
-        if (request["model"] != model["id"] or request["input"][0] != {"role": "user", "content": self.query}
+        script = self.query if isinstance(self.query, tuple) else (self.query,)
+        users = [item for item in request["input"] if item.get("role") == "user"]
+        expected = [{"role": "user", "content": text} for text in script]
+        if (request["model"] != model["id"] or not users or request["input"][0] != expected[0]
+                or users != expected[:len(users)]
                 or any(t["type"] != "function" or t["name"] != "search_knowledge" for t in request["tools"])):
             raise ValueError("Unexpected model, task or tool")
         request.update(store=False, service_tier="default", reasoning={"effort": model["effort"]},

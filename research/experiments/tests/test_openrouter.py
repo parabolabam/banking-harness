@@ -97,30 +97,15 @@ class RouterTests(unittest.TestCase):
 
     def test_complete_comparison(self):
         import screen
-        def shaped(body):
-            data = json.loads(self.respond(body))
-            if data["model"].startswith("google/"):
-                data["output"].insert(0, dict(type="reasoning", summary=[]))
-                if data["output"][-1]["type"] == "message":
-                    data["output"].append(dict(type="reasoning", encrypted_content="opaque"))
-            if data["model"].startswith("deepseek/") and data["output"][0]["type"] == "function_call":
-                data["output"].insert(0, dict(type="message", role="assistant",
-                                              content=[dict(type="output_text", text="Searching")]))
-            elif data["model"].startswith("deepseek/"):
-                data["output"].insert(0, dict(type="reasoning", status="completed",
-                                              content=[dict(type="reasoning_text", text="fixture")]))
-            return json.dumps(data).encode()
-
-        self.post.side_effect = shaped
         report = self.execute(None)
         self.assertEqual(report["counts"]["outage"], 0)
         for model in report["models"].values():
             self.assertEqual([c["trials"] for c in model["cohorts"].values()], [24, 24])
-        self.assertEqual(len(report["paired"]), 5)
-        self.assertEqual(len(screen.audit(self.out)), 6)
-        self.assertEqual(self.post.call_count, 576)
+        self.assertEqual(len(report["paired"]), 3)
+        self.assertEqual(len(screen.audit(self.out)), 4)
+        self.assertEqual(self.post.call_count, 384)
         self.assertEqual(run.verify(self.out), report)
-        self.assertEqual(report["budget"]["spent"], 576 * 12)
+        self.assertEqual(report["budget"]["spent"], 384 * 12)
         direct = run.build_plan("paid", 42)
         original = {c["id"] for c in run.cases("paid")}
         self.assertEqual([r["seed"] for r in direct["schedule"][:24]],
@@ -143,12 +128,17 @@ class RouterTests(unittest.TestCase):
             ("deepseek", [tool, tool], [tool, tool]),
             ("google", [msg, dict(reason, status="incomplete")], [msg, dict(reason, status="incomplete")]),
         ]:
-            model = next(m for m in self.plan["config"]["models"] if m["id"].startswith(vendor + "/"))
+            # Historical transport fixtures stay independent of the active price lock.
+            name = {"google": "google/gemini-4-neon", "deepseek": "deepseek/deepseek-v4.1-flash-1017"}[vendor]
+            model = dict(self.plan["config"]["models"][0], id=name, canonical_slug=name,
+                         provider=vendor, tag=vendor, input="3", output="15", write="3")
             meter = openrouter.Meter(None, self.plan["config"])
             meter.model = model
             body = json.dumps(dict(model=model["id"], input=[])).encode()
-            data = json.loads(self.respond(body))
-            data["output"] = items
+            data = dict(model=name, status="completed", output=items,
+                        usage=dict(input_tokens=100, output_tokens=10, cost=0.00001),
+                        openrouter_metadata=dict(requested=name, is_byok=False, attempt=1,
+                            endpoints=dict(available=[dict(selected=True, provider=vendor, model=name)])))
             if vendor == "google":
                 data["service_tier"] = "provisioned"
                 data["usage"].update(is_byok=False, cost=0.00045)
@@ -161,10 +151,72 @@ class RouterTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     meter.exchange(body)
 
+    def test_unplanned_followup_is_blocked_before_dispatch(self):
+        import openrouter
+        from unittest.mock import Mock
+        db = Mock()
+        meter = openrouter.Meter(db, self.plan["config"])
+        meter.model = self.plan["config"]["models"][0]
+        meter.query = "first"
+        meter.key = "test"
+        meter.calls = []
+        with self.assertRaises(ValueError):
+            meter._send(dict(model=meter.model["id"], tools=[],
+                             input=[dict(role="user", content="first"), dict(role="user", content="extra")]))
+        db.reserve.assert_not_called()
+        self.post.assert_not_called()
+
+    def test_banking_conversations(self):
+        import screen
+        self.plan = run.build_plan("banking", 42)
+        self.assertEqual(len(self.plan["schedule"]), 96)
+        self.assertEqual({m["provider"] for m in self.plan["config"]["models"]}, {"OpenAI", "Anthropic"})
+        self.assertEqual(len(self.plan["config"]["models"]), 4)
+        cases = {c["query"]: c for c in run.cases("banking")}
+
+        def respond(body):
+            req = json.loads(body)
+            questions = [i["content"] for i in req["input"] if i.get("role") == "user"]
+            case = cases[questions[0]]
+            turn = len(questions) - 1
+            if turn:
+                self.assertEqual(questions[1], case["followup"])
+                self.assertTrue(any(i.get("role") == "assistant" for i in req["input"]))
+            data = json.loads(self.respond(body))
+            if req["input"][-1].get("role") == "user":
+                data["output"] = [dict(type="function_call", name="search_knowledge", call_id=f"call{turn}",
+                                       arguments=json.dumps(dict(query=case["topics"][turn], limit=3)))]
+            else:
+                value, refs = case["expected"][turn]
+                text = value + "".join(f" [{ref}]" for ref in refs)
+                data["output"][0]["content"][0]["text"] = text
+            return json.dumps(data).encode()
+
+        self.post.side_effect = respond
+        report = self.execute(None)
+        self.assertEqual(report["counts"]["pass"], 96)
+        self.assertEqual(report["budget"]["spent"], 384 * 12)
+        self.assertEqual(self.post.call_count, 384)
+        self.assertEqual(run.verify(self.out), report)
+        self.assertTrue(all(m["reliability_screen"] for m in screen.audit(self.out).values()))
+
+    def test_banking_requires_both_turns(self):
+        import banking
+        case = run.cases("banking")[0]
+        turns = [dict(answer=v+" "+" ".join(f"[{r}]" for r in refs), searches=[refs], stop="")
+                 for v, refs in case["expected"]]
+        self.assertTrue(banking.score(case, dict(turns=turns))["passed"])
+        for bad in (dict(answer="999 [other]"), dict(searches=[]), dict(stop="provider_error")):
+            for index in range(2):
+                changed = turns.copy()
+                changed[index] = dict(changed[index], **bad)
+                self.assertFalse(banking.score(case, dict(turns=changed))["passed"])
+        self.assertFalse(banking.score(case, dict(turns=turns[:1]))["passed"])
+
     def test_extended_plan_and_grades(self):
         import plata
         cases = run.cases("openrouter")
-        self.assertEqual(len(self.plan["schedule"]), 288)
+        self.assertEqual(len(self.plan["schedule"]), 192)
         self.assertEqual(len(set(c["query"] for c in cases)), 12)
         for text, passed in [
             ("Es mensual.", True), ("No es diario, es por mes.", True),

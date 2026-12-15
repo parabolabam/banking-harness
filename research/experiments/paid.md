@@ -4,9 +4,25 @@
 
 Both suites send synthetic development questions, the versioned prompt and retrieved public passages to the selected gateway and upstream provider. Run on a trusted single-user machine from a clean checkout. The key belongs in the runner environment only. Do not paste it into a prompt, TOML file, shell history or issue.
 
+## Two-turn banking knowledge
+
+[Issue 26](https://github.com/parabolabam/banking-harness/issues/26) and [issue 28](https://github.com/parabolabam/banking-harness/issues/28) track this development work. The active OpenRouter comparison uses GPT-6.3 Astra high as reference, GPT-6 Luna low, Claude Sonnet 5.5 low and Claude Haiku 5.5 low. Efforts differ, so compare configurations.
+
+Run from the repository root without a key to inspect the plan.
+
+```sh
+python research/experiments/run.py banking --plan
+```
+
+The [six synthetic dialogues](datasets/banking.json) use [fictional documents](datasets/banking_docs.json) and a [fixed prompt](prompts/banking.txt). Four fresh conversations per scenario and route give 96 conversations and up to 192 customer turns. Each conversation shares a single spending limit across both turns. The reference and candidates receive the same questions. Only questions and retrieved passages enter the conversation. Test-only topics check retrieval coverage before spending. The model supplies its own search query on each turn.
+
+Check whether follow-ups preserve context when a customer corrects a product, an archived document conflicts with a current one, two current documents disagree or a fee or deadline is missing. Each turn requires one search, the exact supporting IDs among that turn’s hits and a short value or uncertainty label. Both turns must pass. This measures controlled answers and evidence use. Free-form response quality, simulated mutations and independent semantic judges remain separate work.
+
+Apply the approval procedure below to `banking` with its own fingerprint. Stop on budget exhaustion or uncertain billing. Report Pass⁴, outage counts and cost per success. Require 6/6 perfect scenarios, reconciled costs and no unresolved incidents before considering further validation. Six correlated tasks cannot establish the 95% target. The [frozen acceptance protocol](upstream.md) remains isolated.
+
 ## OpenRouter
 
-The `openrouter` suite uses only OPENROUTER_API_KEY and the [OpenRouter Responses endpoint](https://openrouter.ai/docs/api/reference/responses/overview). The default matrix has six routes, twelve questions and four conversations per question (288 attempts). [Version 3](datasets/plata_dev_v3.json) retains six previously inspected questions with revised lexical rules and adds six questions on the same public sources. Report questions 01–06 and 07–12 separately. The direct and local controls retain version 2. The first variant is the reference. GPT-6.3 Astra and Luna use the same prompts and scheduled seeds as the direct runs.
+The `openrouter` suite uses only OPENROUTER_API_KEY and the [OpenRouter Responses endpoint](https://openrouter.ai/docs/api/reference/responses/overview). The default matrix has four routes, twelve questions and four conversations per question (192 attempts). [Version 3](datasets/plata_dev_v3.json) retains six previously inspected questions with revised lexical rules and adds six questions on the same public sources. Report questions 01–06 and 07–12 separately. The direct and local controls retain version 2. The first variant is the reference. GPT-6.3 Astra and Luna use the same prompts and scheduled seeds as the direct runs.
 
 From the repository root, list paid text candidates advertising tools and reasoning with indicative USD per million input and output tokens. The second command reads the committed [route lock](configs/openrouter.lock.json) offline.
 
@@ -21,7 +37,7 @@ For a real run, use the approval process below with `openrouter` in place of `pa
 
 Before starting or resuming inference, the runner checks the public prices against the frozen plan. It restricts [routing](https://openrouter.ai/docs/guides/routing/provider-selection) to the configured tag, rejects fallback and data collection, requires parameter support and caps prompt and completion rates. A base slug can cover multiple deployments. The response must confirm a single attempt, matching provider name and model, and no BYOK. The route tag records the requested constraint. It does not prove a specific physical server or region.
 
-The ledger reserves the highest applicable input or cache rate plus the output allowance. Settlement uses the returned positive USD credit cost, rounded up to microUSD, including cache effects. Credit purchase fees are excluded. Unknown cost, unexpected metadata and overages pause the run for review. Gemini provisioned responses require explicit non-BYOK usage within locked text rates. The adapter retains encrypted reasoning for tool replay, drops unsupported reasoning on known response shapes and labels intermediate DeepSeek messages as commentary. Do not send production traces or customer data.
+The ledger reserves the highest applicable input or cache rate plus the output allowance. Settlement uses the returned positive USD credit cost, rounded up to microUSD, including cache effects. Credit purchase fees are excluded. Unknown cost, unexpected metadata and overages pause the run for review. Do not send production traces or customer data.
 
 ## OpenAI Direct
 

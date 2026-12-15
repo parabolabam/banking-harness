@@ -39,3 +39,14 @@ OpenRouter runs MUST use their own credential, fixed upstream preference, verifi
 #### Scenario: Unconfirmed charge
 - **WHEN** OpenRouter omits cost or reports an unexpected provider
 - **THEN** the reservation remains pending and another dispatch is blocked
+
+### Requirement: Matched banking conversations
+The banking development suite MUST isolate each repetition and require fresh grounded evidence on both user turns, with a single budget per conversation.
+
+#### Scenario: Missing follow-up evidence
+- **WHEN** the follow-up repeats a correct value without retrieving evidence on that turn
+- **THEN** the conversation fails even if the first answer passed
+
+#### Scenario: Unscheduled message
+- **WHEN** the relay receives a user message outside the planned conversation
+- **THEN** it rejects the request before reserving or paying for inference

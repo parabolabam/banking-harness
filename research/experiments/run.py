@@ -22,9 +22,10 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 DATA = HERE.parent / "retrieval"
 SETS = HERE / "datasets"
-GATEWAYS = {"paid": "OPENAI_API_KEY", "openrouter": "OPENROUTER_API_KEY"}
+ROUTER_SUITES = {"openrouter", "banking"}
+GATEWAYS = {"banking": "OPENROUTER_API_KEY", "paid": "OPENAI_API_KEY", "openrouter": "OPENROUTER_API_KEY"}
 MODEL_SUITES = {"plata", *GATEWAYS}
-SUITES = {"dialogue": SETS / "knowledge.json", "bank": SETS / "synthetic.json",
+SUITES = {"banking": SETS / "banking.json", "dialogue": SETS / "knowledge.json", "bank": SETS / "synthetic.json",
           "retrieval": DATA / "queries.json", "plata": SETS / "plata_dev.json",
           "paid": SETS / "plata_dev.json", "openrouter": SETS / "plata_dev_v3.json"}
 LIMITS = {"total": 0, "trial": 0, "concurrency": 1,
@@ -87,16 +88,23 @@ def build_plan(suite, seed, prompt=None):
             if prompt is not None:
                 raise ValueError("Paid runs require the registered development prompt")
             files += [HERE / "paid.py", HERE / "ledger.py", HERE / "run.py"]
-            if suite == "openrouter":
+            if suite in ROUTER_SUITES:
                 import openrouter
                 files += [openrouter.CONFIG, openrouter.LOCK, HERE / "openrouter.py"]
                 config.update(openrouter.settings(), task_count=task_count)
+                if suite == "banking":
+                    import banking
+                    files += [HERE / "banking.py", banking.DOCS, banking.PROMPT]
+                    text = banking.PROMPT.read_text().strip()
+                    config.update(prompt=text, prompt_sha256=digest(text.encode()), turns=2)
             else:
                 files.append(paid.CONFIG)
                 config.update(paid.settings())
             config.update(purpose="paid development", metric="grounded Plata paid v3" if suite == "openrouter" else "grounded Plata paid v2",
                           settings={k: v for k, v in models.SETTINGS.items()
                                     if k not in ("sampling", "max_output_tokens")})
+            if suite == "banking":
+                config["metric"] = "Synthetic banking knowledge v1"
             sizes = paid.variants(config)
     snapshot = freeze(ROOT, files, config, seed)
     # Same randomization across matched candidates, even when the code SHA changes.
@@ -176,7 +184,7 @@ def _execute(plan, out, limit):
     db = Ledger(database, plan["fingerprint"], plan["config"]["limits"])
     meter = None
     if suite in GATEWAYS:
-        if suite == "openrouter":
+        if suite in ROUTER_SUITES:
             from openrouter import Meter
         else:
             from paid import Meter
@@ -203,15 +211,20 @@ def _execute(plan, out, limit):
     if todo:
         if suite in MODEL_SUITES:
             import plata
-            plata.preflight(SUITES[suite])
-        if suite == "openrouter":
+            if suite == "banking":
+                import banking
+                banking.preflight()
+            else:
+                plata.preflight(SUITES[suite])
+        if suite in ROUTER_SUITES:
             import openrouter
             openrouter.check_prices(plan["config"]["models"])
         (out / "SHA256SUMS").unlink(missing_ok=True)
         for size, group in groupby(todo, key=lambda pair: pair[1].get("size")):
             if suite in MODEL_SUITES:
                 model = meter.models[size]["id"] if meter else size
-                runner = plata.model_worker(model, plan["config"]["prompt"], meter)
+                worker = banking.model_worker if suite == "banking" else plata.model_worker
+                runner = worker(model, plan["config"]["prompt"], meter)
             elif suite == "bank":
                 runner = nullcontext(exercise)
             else:
@@ -222,7 +235,8 @@ def _execute(plan, out, limit):
                     case = by_id[spec.get("case", spec["scenario"])]
                     role = "simulator" if suite == "bank" else "agent"
                     if meter:
-                        result = meter.run(key, size, case["query"], lambda: run(case, spec["seed"]))
+                        script = (case["query"], case["followup"]) if suite == "banking" else case["query"]
+                        result = meter.run(key, size, script, lambda: run(case, spec["seed"]))
                         # Per-call charges are settled. Commit only the trial result here.
                         db.finish(db.reserve(key, role, 0), 0, {**result, **spec})
                     else:
@@ -267,7 +281,7 @@ def main():
     parser.add_argument("--approve", help="Exact fingerprint of the paid development plan")
     args = parser.parse_args()
     if args.approve and args.suite not in GATEWAYS:
-        parser.error("--approve requires paid or openrouter")
+        parser.error("--approve requires paid, openrouter or banking")
     if args.prompt and args.suite != "plata":
         parser.error("--prompt requires plata")
     if args.suite == "verify":

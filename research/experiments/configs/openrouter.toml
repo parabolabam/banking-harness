@@ -15,11 +15,6 @@ tag = "anthropic"
 effort = "low"
 
 [[models]]
-id = "google/gemini-4-neon"
-tag = "google-vertex/global"
-effort = "low"
-
-[[models]]
 id = "openai/gpt-6-luna"
 tag = "openai"
 effort = "low"
@@ -27,9 +22,4 @@ effort = "low"
 [[models]]
 id = "anthropic/claude-haiku-5.5"
 tag = "anthropic"
-effort = "low"
-
-[[models]]
-id = "deepseek/deepseek-v4.1-flash-1017"
-tag = "wafer/us"
 effort = "low"

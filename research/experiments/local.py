@@ -56,12 +56,21 @@ def agent(root: Path, endpoint: str, model: str, corpus: Path, prompt: str, *, m
         with _channel(binary, env) as channel:
             client = stub(channel)
 
-            def ask(query: str) -> dict:
+            conversation_id = ""
+
+            def ask(query: str, *, followup=False) -> dict:
+                nonlocal conversation_id
+                if not followup:
+                    conversation_id = ""
+                elif not conversation_id:
+                    raise ValueError("Missing conversation for follow-up")
                 history.clear()
                 start = time.perf_counter()
                 answer, reason, usage = "", "", None
                 try:
-                    response = client.Step(request(message=query), timeout=SETTINGS["timeout_seconds"])
+                    response = client.Step(request(message=query, conversation_id=conversation_id),
+                                           timeout=SETTINGS["timeout_seconds"])
+                    conversation_id = response.conversation_id
                     if response.HasField("usage") and not response.usage.incomplete:
                         usage = response.usage
                     if response.HasField("answer"):

@@ -58,7 +58,9 @@ def observe(host, port, forward=None):
                     return
                 body = self.rfile.read(size)
                 request = json.loads(body)
-                history[:] = searches(request["input"])
+                items = request["input"]
+                start = max((i for i, item in enumerate(items) if item.get("role") == "user"), default=0)
+                history[:] = searches(items[start:])
                 if forward:
                     data = forward(request)
                 else:

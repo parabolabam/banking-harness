@@ -1,0 +1,38 @@
+[
+  {
+    "id": "n1",
+    "title": "Nube débito vigente",
+    "text": "Nube débito. El retiro diario tiene un límite de 4200 pesos. Reposición por pérdida en la app. La comisión de reposición no se especifica.",
+    "url": "https://bank.example.invalid/n1"
+  },
+  {
+    "id": "n0",
+    "title": "Nube débito archivado",
+    "text": "Nube débito. El límite de retiro diario era de 2500 pesos y se pedía la reposición en sucursal.",
+    "url": "https://bank.example.invalid/n0"
+  },
+  {
+    "id": "n2",
+    "title": "Nube crédito vigente",
+    "text": "Nube crédito. Límite diario de retiro de 1300 pesos. La reposición se pide por teléfono y cuesta 75 pesos.",
+    "url": "https://bank.example.invalid/n2"
+  },
+  {
+    "id": "s1",
+    "title": "Sol ficha vigente",
+    "text": "Sol. La transferencia diaria tiene límite de 9000 pesos. Se reporta un cargo desconocido por chat.",
+    "url": "https://bank.example.invalid/s1"
+  },
+  {
+    "id": "s2",
+    "title": "Sol contrato vigente",
+    "text": "Sol. Límite diario de transferencia de 7000 pesos. Canal para reportar cargos desconocidos conforme a la ficha.",
+    "url": "https://bank.example.invalid/s2"
+  },
+  {
+    "id": "b1",
+    "title": "Brisa vigente",
+    "text": "Brisa. La transferencia diaria tiene límite de 6000 pesos. Se reportan cargos desconocidos por teléfono. No se publican plazos de resolución.",
+    "url": "https://bank.example.invalid/b1"
+  }
+]

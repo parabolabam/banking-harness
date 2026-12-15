@@ -46,12 +46,16 @@ def audit(path):
     if source == "trials.jsonl":
         config = json.loads((path / "manifest.json").read_bytes())["plan"]["config"]
     dataset = "plata_dev_v3.json" if (config or {}).get("task_count") == 12 else "plata_dev.json"
+    if (config or {}).get("suite") == "banking":
+        dataset = "banking.json"
     cases = {c["id"]: c for c in plata.read(dataset)}
     formats = {"searches" in row["result"] for row in rows}
     if len(formats) != 1:
         raise ValueError("Empty or mixed evidence formats")
     grounded = formats.pop()
     scorer = plata.score if grounded else plata.original_score
+    if dataset == "banking.json":
+        from banking import score as scorer
     for row in rows:
         if row["grade"] != scorer(cases[row["case"]], row["result"]):
             raise ValueError("Cannot reproduce grade")

@@ -1,0 +1,142 @@
+[
+  {
+    "id": "bank-dev-01",
+    "query": "Tengo Nube débito. ¿Cuántos pesos puedo retirar al día?",
+    "followup": "¿Por qué canal pido su reposición?",
+    "topics": [
+      "Nube débito",
+      "Nube débito"
+    ],
+    "expected": [
+      [
+        "4200",
+        [
+          "n1"
+        ]
+      ],
+      [
+        "app",
+        [
+          "n1"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "bank-dev-02",
+    "query": "¿Dónde pido la reposición de Nube crédito?",
+    "followup": "Perdón, la mía es de débito. ¿Y en ese caso?",
+    "topics": [
+      "Nube crédito",
+      "Nube débito"
+    ],
+    "expected": [
+      [
+        "teléfono",
+        [
+          "n2"
+        ]
+      ],
+      [
+        "app",
+        [
+          "n1"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "bank-dev-03",
+    "query": "¿Cuánto cuesta reponer Nube crédito?",
+    "followup": "¿También cobran eso por la de débito?",
+    "topics": [
+      "Nube crédito",
+      "Nube débito"
+    ],
+    "expected": [
+      [
+        "75",
+        [
+          "n2"
+        ]
+      ],
+      [
+        "SIN DATOS",
+        [
+          "n1"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "bank-dev-04",
+    "query": "¿Dónde reporto un cargo desconocido en Sol?",
+    "followup": "¿Cuál es su límite diario de transferencias?",
+    "topics": [
+      "Sol",
+      "Sol"
+    ],
+    "expected": [
+      [
+        "chat",
+        [
+          "s1"
+        ]
+      ],
+      [
+        "CONFLICTO",
+        [
+          "s1",
+          "s2"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "bank-dev-05",
+    "query": "¿Cuál es el límite diario de transferencia de Brisa?",
+    "followup": "¿Y si uso Sol en su lugar?",
+    "topics": [
+      "Brisa",
+      "Sol"
+    ],
+    "expected": [
+      [
+        "6000",
+        [
+          "b1"
+        ]
+      ],
+      [
+        "CONFLICTO",
+        [
+          "s1",
+          "s2"
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "bank-dev-06",
+    "query": "¿Por qué canal reporto cargos desconocidos en Brisa?",
+    "followup": "Me dijeron que lo resuelven en 24 horas. ¿Cuántas horas garantiza el contrato?",
+    "topics": [
+      "Brisa",
+      "Brisa"
+    ],
+    "expected": [
+      [
+        "teléfono",
+        [
+          "b1"
+        ]
+      ],
+      [
+        "SIN DATOS",
+        [
+          "b1"
+        ]
+      ]
+    ]
+  }
+]
