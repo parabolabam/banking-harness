@@ -88,3 +88,7 @@ The development environment SHALL register local tools through the existing Agen
 #### Scenario: Answer versus action errors
 - **WHEN** analysts review completed trials
 - **THEN** retain the original strict score and separately report presentation-only differences, missing or wrong statuses, blocked writes and skipped consent using the observed trajectory
+
+#### Scenario: Semantic answer review
+- **WHEN** the same outcome and balance are communicated in different wording
+- **THEN** use independent blinded judgments of meaning, preserve any failed operational check, and separate unavailable grades from failures

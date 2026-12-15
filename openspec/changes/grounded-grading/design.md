@@ -48,3 +48,7 @@ Use a separate synthetic finance suite. The entry point follows the quote and cu
 ## Native tools
 
 Register an explicit local tool catalog in the experiment server without loading a knowledge corpus. The environment owns the customer, information boundary, authorization and journal. Use the original financial evaluator to replay tool traces. Compare Luna high with Haiku low at the same four development cases and four repetitions each. Keep the earlier text pilot separately reproducible.
+
+## Semantic review
+
+Re-evaluate the final answer independently from operational checks. Give two non-candidate configurations shuffled, anonymous answer and reference pairs, with controls. Share assessments only for identical semantic inputs. Require agreement or report unresolved. Do not re-run candidates or grant credit for unobserved turns. This is a post-hoc diagnostic on responses collected under the original protocol.
