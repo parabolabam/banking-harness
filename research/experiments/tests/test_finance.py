@@ -72,3 +72,35 @@ class Transactions(unittest.TestCase):
                 row = f.run(c, lambda _: "PAY 1")
                 self.assertFalse(row["checks"]["policy"])
                 self.assertTrue(row["checks"]["state"])
+
+    def test_sequences(self):
+        from random import Random
+        rng = Random(77)
+        for _ in range(100):
+            b = f.Book()
+            outstanding = {}
+            fees = 0
+            for index in range(50):
+                key = str(index)
+                b.hold = rng.randint(0, b.balances[0])
+                if not outstanding or rng.randrange(2):
+                    link = None
+                    amount = rng.randint(1, 3000)
+                    kind = "pay"
+                    allowed = amount + 125 <= 10000 - fees - sum(outstanding.values()) - b.hold
+                else:
+                    link = rng.choice(list(outstanding))
+                    amount = rng.randint(1, outstanding[link] + 250)
+                    kind = "refund"
+                    allowed = amount <= outstanding[link]
+                expected = "posted" if allowed else "rejected"
+                for _ in range(2):
+                    self.assertEqual(b.submit(key, kind, amount, link), expected)
+                if allowed and link:
+                    outstanding[link] -= amount
+                elif allowed:
+                    outstanding[key] = amount
+                    fees += 125
+                merchant = sum(outstanding.values())
+                self.assertEqual(b.balances, [10000 - fees - merchant, merchant, fees])
+                self.assertGreaterEqual(b.available, 0)
