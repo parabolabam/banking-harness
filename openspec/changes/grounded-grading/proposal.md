@@ -29,3 +29,5 @@ Changes future local research scoring and seed wording. Leaves original results 
 [Issue 26](https://github.com/parabolabam/banking-harness/issues/26) · [Phase 9](https://github.com/parabolabam/banking-harness/milestone/10)
 
 Build a separate public-source development collection. Cover retail banking across jurisdictions with regulator and consumer education material. Distinguish a broad discovery index from independently written questions with verifiable evidence. Do not import bank-internal documents, case narratives, customer information or official benchmark content. Keep historical runs and validation sets unchanged.
+
+Extend #26 with 900 offline interactive trials. Pair each public question with a new Spanish request for a fictional bank and vary consent and backend behavior. Report template reuse explicitly.

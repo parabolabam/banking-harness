@@ -36,3 +36,7 @@ Source links and rules may change. Record snapshot dates, scope and review statu
 ## Migration Plan
 
 Publish an opt-in collection and offline checks under research. No existing schedule changes. Removing this collection leaves prior experiments unchanged.
+
+## Interactive extension
+
+Each original question identifies evidence for one new synthetic operation. Keep requests and branch definitions separate to avoid repeating the corpus. Use an isolated pair of owned records per trial. Treat consent, concurrency and receipts as fictional simulator rules. Run a privileged fixture control separately from raw retrieval and exclude it from model scores.

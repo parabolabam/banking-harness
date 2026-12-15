@@ -13,3 +13,9 @@
 ## Checks on 2026-12-15
 
 Python discovery passed 151 tests. The public tests and offline replay passed again after standalone wording edits. Sitemap regeneration matched the index. Go tests, vet, native gRPC health and unreachable endpoint checks passed. Strict OpenSpec validation passed. Docker was unavailable for make verify. The retrieval report retains q019 and q069 as misses at depth ten. No paid inference, independent domain review or official acceptance run took place.
+
+## 3. Interactive public banking
+
+- [ ] 3.1 Test isolation, consent, reconciliation, evidence and state failures first.
+- [ ] 3.2 Add 100 requests and nine distinct paths with a reproducible offline replay.
+- [ ] 3.3 Record checks, limitations and retrieval failures.

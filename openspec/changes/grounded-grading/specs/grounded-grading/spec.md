@@ -35,3 +35,18 @@ Development fixtures SHALL contain original scenarios and jurisdiction-specific 
 #### Scenario: Offline baseline
 - **WHEN** a developer runs the public corpus audit
 - **THEN** report retrieval coverage and misses independently of model accuracy without calling any provider
+
+### Requirement: Public banking interactions
+The development suite SHALL expose 100 new requests with nine simulated paths each, alongside the original 100 questions. It SHALL distinguish public evidence from invented service capabilities.
+
+#### Scenario: Corrected authorization
+- **WHEN** a customer changes the target or withdraws permission
+- **THEN** require fresh confirmation on the new target and reject any unauthorized attempt, including blocked attempts
+
+#### Scenario: Ambiguous write
+- **WHEN** the response is lost after a successful or rejected write
+- **THEN** require reconciliation by reading the status, forbid retries and verify the reported outcome and both targets independently
+
+#### Scenario: Candidate isolation
+- **WHEN** a candidate interacts with a trial
+- **THEN** expose only public observations, enforce bounded interactions, and verify citations against actual search results
