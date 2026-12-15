@@ -52,6 +52,7 @@ class RouterTests(unittest.TestCase):
             self.assertTrue(req["provider"]["require_parameters"])
             self.assertEqual(req["provider"]["data_collection"], "deny")
             self.assertFalse(req["store"])
+            self.assertNotIn("parallel_tool_calls", req)
         self.assertEqual(run.verify(self.out)["budget"]["spent"], 48)
         for file in self.out.iterdir():
             for secret in (b"fake-router", b"fake-direct"):

@@ -7,6 +7,7 @@ import tomllib
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal, InvalidOperation, ROUND_CEILING
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 import paid
@@ -40,7 +41,10 @@ def fetch(path, body=None):
 
 
 def post(body):
-    return fetch("/responses", body)
+    try:
+        return fetch("/responses", body)
+    except HTTPError as exc:
+        raise BudgetPause(f"OpenRouter HTTP {exc.code}. Check route compatibility and reconcile usage.") from None
 
 
 def routes():
@@ -140,6 +144,9 @@ def billed(model, call, maximum):
 class Meter(paid.Meter):
     def prepare(self, request):
         model = self.model
+        # This optional flag is not advertised on all tool-capable routes.
+        # The Go runtime still rejects parallel batches in serial mode.
+        request.pop("parallel_tool_calls", None)
         request["provider"] = dict(ROUTING, only=[model["tag"]], max_price={
             "prompt": model["input"], "completion": model["output"], "request": "0"})
 
