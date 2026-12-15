@@ -201,3 +201,12 @@ class Audit(unittest.TestCase):
         trial.turns=1
         trial.respond("No alcanza.")
         self.assertEqual(n.grade(c,trial,None,None)[0],"unresolved")
+
+class PilotBudget(unittest.TestCase):
+    def test_all_routes_fit(self):
+        config = native_run.plan()["config"]
+        reserve = native_run.paid.reservation
+        reviews = 2 * sum(reserve(j, native_run.JUDGE_LIMIT) for j in config["judges"])
+        for model in config["models"]:
+            bound = 14 * reserve(model, config["max_output_tokens"]) + reviews
+            self.assertLessEqual(bound, config["limits"]["trial"], model["variant"])

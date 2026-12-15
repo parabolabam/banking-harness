@@ -63,3 +63,8 @@ All 174 Python tests, Go tests, vet and strict OpenSpec validation passed. The g
 ## Independent audit checks on 2026-12-16
 
 An independent agent reproduced false passes and false failures and reviewed the patch. All 206 Python tests passed, along with Go tests, vet and simulator tests. The new judging path ran against the local Agent service with mocked provider calls. Docker was unavailable for make verify. No paid runs, historical regrading, official tasks or merge. Legacy lexical controls retain limited negation handling. See research/experiments/native-finance.md.
+
+## 8. Calibrate the pilot (#26, #28)
+
+- [ ] 8.1 Verify both routes fit the trial cap before spending.
+- [ ] 8.2 Check blinded Spanish controls and inspect paid pilot results.
