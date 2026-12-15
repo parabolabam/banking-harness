@@ -14,6 +14,13 @@
 ## 2. Savings case design
 - [x] 2.1 Reproduce the missing revision and extra condition with failing checks before implementation.
 - [x] 2.2 Reject structurally invalid pairs before blind packet generation and planning.
-- [ ] 2.3 Verify packet compatibility, negative controls, test suites and the strict change status.
+- [x] 2.3 Verify packet compatibility, negative controls, test suites and the strict change status.
 - [x] 2.4 Test paid interruption, old charges, remaining pairs and long continuations before implementation.
-- [ ] 2.5 Validate prices and a separate recovery fingerprint before continuing the approved pilot.
+- [x] 2.5 Validate prices and a separate recovery fingerprint before continuing the approved pilot.
+
+## Validation record
+
+- Draft tests failed against the original checks. All six malformed pairs now fail before packet generation. The original reviewed packet still matches.
+- The first linked worktree had Go VCS stamping errors. A clean clone passed 143 tests before recovery changes. The final checkout passed 144 Python tests, Go tests, go vet and simulator Go tests. Docker was unavailable for make verify.
+- The authorized pilot ran on 25cf4fa and recovery on 95fb7be. The first ledger recorded 65,972 microUSD including 332 for a partial Luna Low dialogue. The second spent 2,488 of the remaining 934,028 microUSD. Both ledgers had zero pending charges. The ten recorded dialogues include six passes, one conduct failure and three provider errors. Only six reached an unknown receipt. Reliability and promotion remain unassessed.
+- Follow up on Anthropic response handling before further paid comparisons. No merge to the default branch or archive.
