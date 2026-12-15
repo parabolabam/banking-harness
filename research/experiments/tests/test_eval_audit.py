@@ -98,3 +98,25 @@ class Audit(unittest.TestCase):
         self.assertEqual(status,"fail")
         self.assertTrue(diag["checks"]["actions"] and diag["checks"]["policy"])
         self.assertFalse(diag["checks"]["answer"])
+
+    def test_review_identity(self):
+        r = dict(status="pass",variant="A",case="a",rep=1)
+        one = {"first":(r,("posted",50,"ok"))}
+        self.assertNotEqual(answer_review.plan(one)[2],answer_review.plan(dict(one,second=one["first"]))[2])
+        self.assertNotEqual(answer_review.plan(one)[2],answer_review.plan({"first":(dict(r,variant="B"),one["first"][1])})[2])
+
+    def test_fabricated_source(self):
+        c=next(c for c in dialogue.load_cases() if c.get("source"))
+        def inject(body):
+            reply=respond(body)
+            if reply["output"][0]["type"]=="message":
+                reply["output"][0]["content"][0]["text"]+=" [fabricada]"
+            return reply
+        with dialogue.simulate(n.ROOT,[c],actor=inject,judges=[(str(i),lambda *_:True) for i in range(3)]) as run:
+            self.assertFalse(run(c,1)["diagnostic"]["checks"]["grounding"])
+
+    def test_negative_claim(self):
+        import plata
+        case=plata.read("plata_dev.json")[0]
+        text="No puedes bloquear tu tarjeta de inmediato desde la app. [tarjeta-extraviada]"
+        self.assertFalse(plata.score(case,dict(answer=text,searches=[case["relevant"]]))["passed"])
