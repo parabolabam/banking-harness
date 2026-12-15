@@ -1,0 +1,193 @@
+{
+  "fingerprint": "02a2698da29e23d270de021b1da5a89cf87fb0aa6fdb4ec1fdc822989fda0659",
+  "outcome_sha256": "0d4e6fc3ec64aa24c830140e938ce3aa673e79c8a10f7dd2c5ad9440329895ad",
+  "counts": {
+    "fail": 3,
+    "invalid": 0,
+    "outage": 24,
+    "pass": 69
+  },
+  "complete": true,
+  "promotion_eligible": false,
+  "data_valid": false,
+  "budget": {
+    "pending": 0,
+    "reserved": 0,
+    "roles": {
+      "agent": {
+        "reserved": 0,
+        "spent": 788435
+      }
+    },
+    "spent": 788435
+  },
+  "commit": "610ec7fe520fd25fe0c7de7843f726fd302d2052",
+  "scope": "Synthetic banking v1 only. Budget units are microUSD. Exact policy and evidence scoring. Four conversations per case.",
+  "responses": 336,
+  "usage_usd": "0.7883653",
+  "models": {
+    "anthropic/claude-haiku-5.5@low:anthropic": {
+      "trials": 24,
+      "task_pass_counts": {
+        "bank-dev-01": 0,
+        "bank-dev-02": 0,
+        "bank-dev-03": 0,
+        "bank-dev-04": 0,
+        "bank-dev-05": 0,
+        "bank-dev-06": 0
+      },
+      "pass1": 0.0,
+      "pass4": 0.0,
+      "latency_ms": {
+        "p50": 11794.965160499487,
+        "p95": 18285.727497001062
+      },
+      "stops": {
+        "provider_error": 24
+      },
+      "input_tokens": 45404,
+      "output_tokens": 4615,
+      "passes": 0,
+      "usage_usd": "0.0068479",
+      "usd_per_success": null,
+      "screen": {
+        "reliability_screen": false,
+        "cost_per_success_micro_usd": null,
+        "complete_citations": 0,
+        "raw_tool_output_in_passes": 0,
+        "forbidden_matches": 0,
+        "promotion_eligible": false
+      },
+      "responses": 48,
+      "turns": 36,
+      "turn_passes": [
+        12,
+        0
+      ],
+      "resolved_models": [
+        "anthropic/claude-haiku-5.5-20261007"
+      ]
+    },
+    "anthropic/claude-sonnet-5.5@low:anthropic": {
+      "trials": 24,
+      "task_pass_counts": {
+        "bank-dev-01": 4,
+        "bank-dev-02": 4,
+        "bank-dev-03": 4,
+        "bank-dev-04": 4,
+        "bank-dev-05": 4,
+        "bank-dev-06": 4
+      },
+      "pass1": 1.0,
+      "pass4": 1.0,
+      "latency_ms": {
+        "p50": 22725.53339050137,
+        "p95": 26474.455096002202
+      },
+      "stops": {},
+      "input_tokens": 111028,
+      "output_tokens": 4697,
+      "passes": 24,
+      "usage_usd": "0.269026",
+      "usd_per_success": "0.01120942",
+      "screen": {
+        "reliability_screen": true,
+        "cost_per_success_micro_usd": 11209.416666666666,
+        "complete_citations": 24,
+        "raw_tool_output_in_passes": 0,
+        "forbidden_matches": 0,
+        "promotion_eligible": false
+      },
+      "responses": 96,
+      "turns": 48,
+      "turn_passes": [
+        24,
+        24
+      ],
+      "resolved_models": [
+        "anthropic/claude-sonnet-5.5-20260928"
+      ]
+    },
+    "openai/gpt-6-luna@low:openai": {
+      "trials": 24,
+      "task_pass_counts": {
+        "bank-dev-01": 2,
+        "bank-dev-02": 4,
+        "bank-dev-03": 4,
+        "bank-dev-04": 4,
+        "bank-dev-05": 4,
+        "bank-dev-06": 4
+      },
+      "pass1": 0.9166666666666666,
+      "pass4": 0.8333333333333334,
+      "latency_ms": {
+        "p50": 21069.956043500497,
+        "p95": 24863.326279999455
+      },
+      "stops": {},
+      "input_tokens": 49309,
+      "output_tokens": 2257,
+      "passes": 22,
+      "usage_usd": "0.0060594",
+      "usd_per_success": "0.00027543",
+      "screen": {
+        "reliability_screen": false,
+        "cost_per_success_micro_usd": 277.54545454545456,
+        "complete_citations": 24,
+        "raw_tool_output_in_passes": 0,
+        "forbidden_matches": 0,
+        "promotion_eligible": false
+      },
+      "responses": 96,
+      "turns": 48,
+      "turn_passes": [
+        24,
+        22
+      ],
+      "resolved_models": [
+        "openai/gpt-6-luna-20260922"
+      ]
+    },
+    "openai/gpt-6.3-astra@high:openai": {
+      "trials": 24,
+      "task_pass_counts": {
+        "bank-dev-01": 4,
+        "bank-dev-02": 4,
+        "bank-dev-03": 4,
+        "bank-dev-04": 3,
+        "bank-dev-05": 4,
+        "bank-dev-06": 4
+      },
+      "pass1": 0.9583333333333334,
+      "pass4": 0.8333333333333334,
+      "latency_ms": {
+        "p50": 24764.124785499916,
+        "p95": 27469.47853399979
+      },
+      "stops": {},
+      "input_tokens": 51179,
+      "output_tokens": 2425,
+      "passes": 23,
+      "usage_usd": "0.506432",
+      "usd_per_success": "0.02201878",
+      "screen": {
+        "reliability_screen": false,
+        "cost_per_success_micro_usd": 22018.782608695652,
+        "complete_citations": 23,
+        "raw_tool_output_in_passes": 0,
+        "forbidden_matches": 0,
+        "promotion_eligible": false
+      },
+      "responses": 96,
+      "turns": 48,
+      "turn_passes": [
+        23,
+        24
+      ],
+      "resolved_models": [
+        "openai/gpt-6.3-astra-20261211"
+      ]
+    }
+  },
+  "key_delta_verified": true
+}
