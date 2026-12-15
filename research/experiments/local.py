@@ -15,6 +15,7 @@ import grpc
 
 from bridge import _channel, _clients
 from grounding import observe
+from models import SETTINGS
 
 
 def _loopback(endpoint):
@@ -47,10 +48,10 @@ def agent(root: Path, endpoint: str, model: str, corpus: Path, prompt: str):
             "HARNESS_INSTRUCTIONS": prompt,
             "HARNESS_KNOWLEDGE_FILE": str(corpus.resolve()),
             "HARNESS_RETRIEVAL_MODE": "bm25",
-            "HARNESS_MAX_ITERATIONS": "3",
-            "HARNESS_MAX_TOOL_CALLS": "2",
-            "HARNESS_MAX_OUTPUT_TOKENS": "128",
-            "HARNESS_TIMEOUT": "90s",
+            "HARNESS_MAX_ITERATIONS": str(SETTINGS["max_iterations"]),
+            "HARNESS_MAX_TOOL_CALLS": str(SETTINGS["max_tool_calls"]),
+            "HARNESS_MAX_OUTPUT_TOKENS": str(SETTINGS["max_output_tokens"]),
+            "HARNESS_TIMEOUT": str(SETTINGS["timeout_seconds"]) + "s",
         }
         with _channel(binary, env) as channel:
             client = stub(channel)
@@ -60,7 +61,7 @@ def agent(root: Path, endpoint: str, model: str, corpus: Path, prompt: str):
                 start = time.perf_counter()
                 answer, reason, usage = "", "", None
                 try:
-                    response = client.Step(request(message=query), timeout=90)
+                    response = client.Step(request(message=query), timeout=SETTINGS["timeout_seconds"])
                     if response.HasField("usage") and not response.usage.incomplete:
                         usage = response.usage
                     if response.HasField("answer"):
@@ -87,7 +88,7 @@ def reflect(endpoint: str, model: str, request: str) -> str:
     limit = 1 << 20
     if len(data) > limit:
         raise ValueError("Reflection request exceeds 1 MiB")
-    client = http.client.HTTPConnection(host, port, timeout=90)
+    client = http.client.HTTPConnection(host, port, timeout=SETTINGS["timeout_seconds"])
     try:
         client.request("POST", "/v1/responses", data, {"Content-Type": "application/json"})
         with client.getresponse() as response:

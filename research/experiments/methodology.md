@@ -1,6 +1,6 @@
 # Independent Spanish support cases
 
-Use the English seed in instruction.txt and the union of train and dev IDs as a shared distractor index during the pilot. For each later gate use only the document IDs listed for its split in corpora.json. Load Plata documents from research/retrieval/plata.json and Nu documents from nu.json. The split manifests share neither document IDs nor source URLs. The Nu corpus includes two additional documents to distinguish related topics.
+Use the English seed in prompts/instruction.txt and the union of train and dev IDs as a shared distractor index during the pilot. For each later gate use only the document IDs listed for its split in datasets/corpora.json. Load Plata documents from research/retrieval/plata.json and Nu documents from datasets/nu.json. The split manifests share neither document IDs nor source URLs. The Nu corpus includes two additional documents to distinguish related topics.
 
 - Train on 12 new Plata cases about applications, transfers, business accounts and credit features.
 - Select candidates on six separate app and security cases.

@@ -10,7 +10,7 @@ from panel import calibration
 
 def prepare():
     rows, key = [], {}
-    fixtures = json.loads(Path(__file__).with_name("audit.json").read_bytes())
+    fixtures = json.loads((Path(__file__).parent / "datasets/audit.json").read_bytes())
     for case in fixtures:
         for variant in case["variants"]:
             example = {"messages": [{"role": "user", "text": case["goal"]},

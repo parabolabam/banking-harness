@@ -61,12 +61,18 @@ The launcher binds an ephemeral IPv4 loopback port and returns the full Response
 
 Both Q4_K_M models use the same server build, four CPU threads, one slot, a 4096-token context, the embedded Jinja template and disabled prompt caching. Generation defaults to temperature 0.35, top-k 40, top-p 0.9 and random per-request seeds (`-1`). Explicit request parameters override those defaults, including greedy reflection. Capture `models.metadata(size)` with the results. These settings reproduce the experiment configuration. Individual answers and token counts can vary. Identical answers across trials are possible. The smoke check measures connectivity only.
 
-## Registered CPU pilot
+## Current development comparison
+
+The [configuration](configs/plata.toml) controls sampling, request bounds and the search limit. Before launching local models, the Go replay checks the original six questions against the 15-document pilot corpus. Limit 2 retrieved every required ID for five questions. The lost-card passage ranked third. Limit 3 covers all six. This development-set choice says nothing about unseen cases or the queries a model actually issues.
+
+Schema 2 records the resolved prompt, sampling, model hashes and matched schedule. The combined report uses nearest-rank latency and excludes outages from capability. Operational scores count outages as failures. Per-model paired statistics preserve the original median and count all stops as failures. Local compute prices remain unknown. Use a new directory for this version.
+
+## Local commands
 
 From a clean checkout with Go modules cached and the hash-locked Python environment installed, choose fresh private output paths outside the repository.
 
 ```sh
-python research/experiments/compare.py --out /tmp/plata-baseline
+python research/experiments/run.py plata --out /tmp/plata-baseline
 python research/experiments/tune.py --out /tmp/plata-pilot --budget 16 --seed 42
 ```
 
@@ -78,6 +84,6 @@ Score 75% required-pattern coverage and 25% citation completeness, with a veto o
 
 ## Prospective evidence checks
 
-The original registration and evidence above refer to commit 7b2561d. For new runs, require one completed search and each relevant ID in a separate pair of square brackets. Reject unrelated or missing citations, missing evidence and recognizable raw tool output. Invalid evidence earns zero. This change addresses three false positives in the [original pilot](pilot.md). The seed wording also changes to specify the citation format, so a new run cannot isolate a prompt effect against the historical baseline.
+The original registration and evidence above refer to commit 7b2561d. For new runs, require one completed search and each relevant ID in a separate pair of square brackets. Reject unrelated or missing citations, missing evidence and recognizable raw tool output. Invalid evidence earns zero. This change addresses three false positives in the [original pilot](results/pilot.md). The seed wording also changes to specify the citation format, so a new run cannot isolate a prompt effect against the historical baseline.
 
 The local serial worker observes the harness replay on loopback, retaining only ranked document IDs per completed search in the trial result. It never infers search activity from answer text. An interrupted call without a replay may be absent. Keep the private trial directory protected. These checks cannot establish semantic correctness. The original grades remain available through original_score for historical audits.

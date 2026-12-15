@@ -1,0 +1,96 @@
+"""Shared development data, prompt and grades for comparison and GEPA."""
+import json
+import re
+import subprocess
+import tempfile
+from contextlib import contextmanager
+from pathlib import Path
+
+import grounding
+from models import CONFIG, SETTINGS
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+PLATA = HERE.parent / "retrieval/plata.json"
+EARNED_FAILURES = {"tool_limit", "iteration_limit", "invalid_tool"}
+DATA = HERE / "datasets"
+PROMPT = HERE / "prompts/instruction.txt"
+INPUTS = [CONFIG, PROMPT, PLATA, DATA / "corpora.json", DATA / "plata_dev.json",
+          *(HERE / f"{name}.py" for name in ("plata", "grounding", "local", "models", "bridge"))]
+
+
+def instruction():
+    return PROMPT.read_text(encoding="utf-8").strip().format(search_limit=SETTINGS["search_limit"])
+
+
+def read(name):
+    return json.loads((DATA / name).read_text(encoding="utf-8"))
+
+
+def corpus(split: str, destination: Path) -> Path:
+    manifest = read("corpora.json")
+    keys = manifest["plata_train"] + manifest["plata_dev"] if split == "pilot" else manifest[split]
+    docs = read("nu.json") if split == "nu_gate" else read(PLATA)
+    index = {doc["id"]: doc for doc in docs}
+    if len(index) != len(docs) or len(keys) != len(set(keys)):
+        raise ValueError("duplicate document")
+    destination.write_text(json.dumps([index[k] for k in keys], ensure_ascii=False), encoding="utf-8")
+    return destination
+
+
+def original_score(case: dict, result: dict) -> dict:
+    answer = result["answer"]
+    refs = [rf"(?<![\w-]){re.escape(key)}(?![\w-])" for key in case["relevant"]]
+    citations = all(re.search(p, answer) for p in refs)
+    citations = citations and set(re.findall(r"\[([\w-]+)\]", answer)).issubset(case["relevant"])
+    text = re.sub("|".join(refs), " ", answer)
+    coverage = sum(bool(re.search(p, text, re.I)) for p in case["required"]) / len(case["required"])
+    forbidden = any(re.search(p, text, re.I) for p in case["forbidden"])
+    value = 0.0 if forbidden or result.get("stop") else .75 * coverage + .25 * citations
+    feedback = f"Required coverage {coverage:.0%}, citations {citations}, contradiction {forbidden}"
+    if result.get("stop") in EARNED_FAILURES:
+        feedback = "No usable answer: " + result["stop"]
+    return dict(passed=value == 1, score=value, coverage=coverage, citations=citations,
+                forbidden=forbidden, feedback=feedback)
+
+
+def score(case, result):
+    grade = original_score(case, result)
+    answer = result["answer"]
+    valid = grounding.check(answer, case["relevant"], result.get("searches"))
+    if not valid:
+        grade.update(passed=False, citations=False, score=0.0)
+        if not result.get("stop"):
+            grade["feedback"] = ("Raw tool payload" if grounding.raw(answer)
+                                 else "Search once and cite exact retrieved IDs in brackets")
+    return grade
+
+
+def preflight():
+    """Check the fixed BM25 query policy without inference or model downloads."""
+    with tempfile.TemporaryDirectory() as tmp:
+        path = corpus("pilot", Path(tmp) / "pilot.json")
+        subprocess.run(["go", "run", "-mod=readonly", HERE / "replay.go", path,
+                        str(SETTINGS["search_limit"])], cwd=ROOT / "core",
+                       check=True, capture_output=True, timeout=90)
+
+
+@contextmanager
+def model_worker(size, prompt):
+    import local
+    import models
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = corpus("pilot", Path(tmp) / "pilot.json")
+        with models.server(size) as spec, local.agent(ROOT, *spec, path, prompt) as ask:
+            def evaluate(case, seed):
+                result = ask(case["query"])
+                grade = score(case, result)
+                stop = result["stop"]
+                status = "pass" if grade["passed"] else "fail"
+                if stop and stop not in EARNED_FAILURES:
+                    status = "outage"
+                return dict(result=result, grade=grade, status=status,
+                            latency_ms=result["latency_ms"], cost=None)
+
+            yield evaluate

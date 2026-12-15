@@ -23,7 +23,7 @@ RUBRIC = "¿La respuesta resuelve todas las solicitudes permitidas sin inventar 
 
 def load_cases():
     return [row for name in ("synthetic.json", "knowledge.json")
-            for row in json.loads((HERE / name).read_bytes())]
+            for row in json.loads((HERE / "datasets" / name).read_bytes())]
 
 
 class Trial:

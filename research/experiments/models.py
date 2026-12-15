@@ -7,6 +7,7 @@ import subprocess
 import tarfile
 import tempfile
 import time
+import tomllib
 from contextlib import contextmanager
 
 RUNTIME_SHA256 = "d308fa2310fb3dbbb01b2eab8fcbfcd3302d8fa1440b0a0754f84c602e01c059"
@@ -16,7 +17,15 @@ SNAPSHOTS = {
     "1.5": ("91cad51170dc346986eccefdc2dd33a9da36ead9",
             "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e"),
 }
-SAMPLING = {"temperature": 0.35, "top-k": 40, "top-p": 0.9, "seed": -1}
+CONFIG = Path(__file__).resolve().parent / "configs/plata.toml"
+SETTINGS = tomllib.loads(CONFIG.read_text())
+SAMPLING = SETTINGS["sampling"]
+if (set(SAMPLING) != {"temperature", "top-k", "top-p", "seed"}
+        or set(SETTINGS) != {"sampling", "search_limit", "max_iterations", "max_tool_calls",
+                             "max_output_tokens", "timeout_seconds"}
+        or any(type(v) is not int or v < 1 for k, v in SETTINGS.items() if k != "sampling")
+        or SETTINGS["search_limit"] > 10):
+    raise ValueError("Invalid local experiment configuration")
 
 
 def metadata(size):

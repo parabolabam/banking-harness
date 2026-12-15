@@ -4,8 +4,8 @@ import re
 import unittest
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parents[1]
-RETRIEVAL = HERE.parent / "retrieval"
+HERE = Path(__file__).resolve().parents[1] / "datasets"
+RETRIEVAL = HERE.parents[1] / "retrieval"
 
 
 def read(path):

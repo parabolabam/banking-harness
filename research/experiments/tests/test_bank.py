@@ -5,7 +5,7 @@ import unittest
 from bank import Bank, exercise, grade
 
 
-CASES = json.loads((Path(__file__).resolve().parents[1] / "synthetic.json").read_text())
+CASES = json.loads((Path(__file__).resolve().parents[1] / "datasets/synthetic.json").read_text())
 
 
 class BankTests(unittest.TestCase):

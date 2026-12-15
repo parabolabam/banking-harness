@@ -39,14 +39,15 @@ def leaked(answer):
 
 def audit(path):
     import compare
-    import tune
-    rows = [json.loads(line) for line in (path / "trace.jsonl").read_text().splitlines()]
-    cases = {c["id"]: c for c in tune.read("plata_dev.json")}
+    import plata
+    source = "trials.jsonl" if (path / "manifest.json").exists() else "trace.jsonl"
+    rows = [json.loads(line) for line in (path / source).read_text().splitlines()]
+    cases = {c["id"]: c for c in plata.read("plata_dev.json")}
     formats = {"searches" in row["result"] for row in rows}
     if len(formats) != 1:
         raise ValueError("Empty or mixed evidence formats")
     grounded = formats.pop()
-    scorer = tune.score if grounded else tune.original_score
+    scorer = plata.score if grounded else plata.original_score
     for row in rows:
         if row["grade"] != scorer(cases[row["case"]], row["result"]):
             raise ValueError("Cannot reproduce grade")

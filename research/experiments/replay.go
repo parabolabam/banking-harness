@@ -5,9 +5,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/parabolabam/banking-harness/core/retrieval"
 	"os"
 	"slices"
+	"strconv"
+
+	"github.com/parabolabam/banking-harness/core/retrieval"
 )
 
 func load(path string, value any) {
@@ -19,9 +21,18 @@ func load(path string, value any) {
 		panic(err)
 	}
 }
+
 func main() {
-	if len(os.Args) != 2 {
-		panic("supply pilot corpus path")
+	if len(os.Args) != 2 && len(os.Args) != 3 {
+		panic("supply pilot corpus path and optional required search limit")
+	}
+	limit := 2 // Historical diagnostic without a coverage requirement.
+	if len(os.Args) == 3 {
+		n, err := strconv.Atoi(os.Args[2])
+		if err != nil || n < 1 || n > 10 {
+			panic("expected search limit 1..10")
+		}
+		limit = n
 	}
 	var docs []retrieval.Document
 	load(os.Args[1], &docs)
@@ -29,14 +40,15 @@ func main() {
 		ID, Query string
 		Relevant  []string
 	}
-	load("../research/experiments/plata_dev.json", &cases)
+	load("../research/experiments/datasets/plata_dev.json", &cases)
 	ctx := context.Background()
 	idx, err := retrieval.New(ctx, docs, nil)
 	if err != nil {
 		panic(err)
 	}
+	covered := 0
 	for _, c := range cases {
-		hits, err := idx.Search(ctx, c.Query, retrieval.BM25, 2, 10)
+		hits, err := idx.Search(ctx, c.Query, retrieval.BM25, limit, 10)
 		if err != nil {
 			panic(err)
 		}
@@ -48,6 +60,13 @@ func main() {
 		for _, id := range c.Relevant {
 			ok = ok && slices.Contains(ids, id)
 		}
+		if ok {
+			covered++
+		}
 		fmt.Println(c.ID, ok, ids)
+	}
+	if len(os.Args) == 3 && (covered != 6 || len(cases) != 6) {
+		fmt.Fprintln(os.Stderr, "incomplete Plata development coverage")
+		os.Exit(1)
 	}
 }

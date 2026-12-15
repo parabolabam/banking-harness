@@ -2,7 +2,7 @@
 
 **Stop before either holdout.** No candidate met the reliability screen. Keep the original instructions as a control. The two sizes of one model family cannot substitute for a strong reference.
 
-[Registered protocol](models.md) · [Exact run commit](https://github.com/parabolabam/banking-harness/commit/7b2561d02fb4882b5bd1c42a2c88ce516403d756) · [Sanitized evidence](pilot.json)
+[Registered protocol](../models.md) · [Exact run commit](https://github.com/parabolabam/banking-harness/commit/7b2561d02fb4882b5bd1c42a2c88ce516403d756) · [Sanitized evidence](pilot.json)
 
 | Qwen2.5 Q4_K_M | Lexical passes | Pass⁴ | Input / output tokens | p50 / p95 seconds |
 |---|---:|---:|---:|---:|
@@ -28,4 +28,4 @@ python research/experiments/screen.py /tmp/plata-baseline
 (cd core && go run ../research/experiments/replay.go /tmp/plata-baseline/pilot.json)
 ```
 
-The public record includes response hashes and grades. Regrading requires the local answers. The pilot never loaded holdout cases for inference. For the next comparison require 6/6 development Pass⁴, no regression against a strong matched reference, no unresolved incidents, calibrated review, and known cost per resolution including failures and retrieval. Prefer the least expensive qualifying configuration. These are prospective rules set after observing baseline failures. Run unseen Plata products once, then Nu only on success, and keep all gate feedback outside GEPA. The [offline acceptance adapter](../acceptance/README.md) is separate. No official result exists.
+The public record includes response hashes and grades. Regrading requires the local answers. The pilot never loaded holdout cases for inference. For the next comparison require 6/6 development Pass⁴, no regression against a strong matched reference, no unresolved incidents, calibrated review, and known cost per resolution including failures and retrieval. Prefer the least expensive qualifying configuration. These are prospective rules set after observing baseline failures. Run unseen Plata products once, then Nu only on success, and keep all gate feedback outside GEPA. The [offline acceptance adapter](../../acceptance/README.md) is separate. No official result exists.

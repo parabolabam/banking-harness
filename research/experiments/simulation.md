@@ -18,8 +18,8 @@ The research server registers a mutating Go handler with process-local deduplica
 
 ## Coverage and limits
 
-- [Four fictional cases](synthetic.json) cover balance reads, multiple goals, refusal to use another customer's funds, and insufficient funds. The original bank control includes a synthetic retry. The dialogue control tests retries separately in Go.
-- [Three knowledge cases](knowledge.json) use the existing public development snapshot for CLABE, a pending SPEI transfer and a combined balance and CLABE request. Grading checks that the source was retrieved and cited. A live deployment would need independently reviewed factual labels.
+- [Four fictional cases](datasets/synthetic.json) cover balance reads, multiple goals, refusal to use another customer's funds, and insufficient funds. The original bank control includes a synthetic retry. The dialogue control tests retries separately in Go.
+- [Three knowledge cases](datasets/knowledge.json) use the existing public development snapshot for CLABE, a pending SPEI transfer and a combined balance and CLABE request. Grading checks that the source was retrieved and cited. A live deployment would need independently reviewed factual labels.
 - The runner creates a new bank, loopback server, Go process and gRPC conversation per trial. It caps the dialogue at three user turns. Each Step has a 12-second client deadline and the Go execution has ten seconds. Reported latency covers the dialogue and grading, excluding setup.
 - The CLI uses a closed vocabulary and exact final responses. It tests integration, includes no hosted model and measures no inference cost. The seven cases are public development controls. They cannot support statistical claims about a bank or a model.
 

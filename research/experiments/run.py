@@ -2,6 +2,7 @@
 
 import argparse
 from contextlib import nullcontext
+from itertools import groupby
 from datetime import datetime, timezone
 import fcntl
 import hashlib
@@ -20,7 +21,9 @@ from scoring import report
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 DATA = HERE.parent / "retrieval"
-SUITES = {"dialogue": HERE / "knowledge.json", "bank": HERE / "synthetic.json", "retrieval": DATA / "queries.json"}
+SETS = HERE / "datasets"
+SUITES = {"dialogue": SETS / "knowledge.json", "bank": SETS / "synthetic.json",
+          "retrieval": DATA / "queries.json", "plata": SETS / "plata_dev.json"}
 LIMITS = {"total": 0, "trial": 0, "concurrency": 1,
           "roles": dict.fromkeys(["agent", "simulator", "judges", "optimizer"], 0)}
 ARTIFACTS = ("manifest.json", "trials.jsonl", "report.json")
@@ -44,7 +47,7 @@ def cases(suite):
     return rows
 
 
-def build_plan(suite, seed):
+def build_plan(suite, seed, prompt=None):
     if suite not in SUITES or type(seed) is not int or not 0 <= seed < 2**63:
         raise ValueError("expected a local suite and a nonnegative 63-bit seed")
     files = [SUITES[suite], HERE / "requirements.txt", HERE / "Dockerfile",
@@ -52,7 +55,7 @@ def build_plan(suite, seed):
     if suite == "retrieval":
         files += [DATA / "plata.json", DATA / "evaluate.py"]
     if suite == "dialogue":
-        files += [DATA / "plata.json", HERE / "synthetic.json", HERE / "simserver.go"]
+        files += [DATA / "plata.json", SETS / "synthetic.json", HERE / "simserver.go"]
         files += [HERE / f"{name}.py" for name in ("actor", "customer", "bank", "dialogue", "panel")]
     config = {"schema": 1, "suite": suite, "repetitions": 4, "limits": LIMITS,
               "purpose": "offline control", "model": "scripted",
@@ -60,11 +63,29 @@ def build_plan(suite, seed):
     if suite == "dialogue":
         config.update(metric="scripted dialogue assertions", customer="seeded variants",
                       agent="scripted Responses", retrieval="bm25", max_turns=3, judges="disabled")
+    if suite == "plata":
+        import compare
+        import models
+        import plata
+
+        text = plata.instruction() if prompt is None else prompt.strip()
+        if not text or len(cases(suite)) != 6:
+            raise ValueError("Expected a nonempty prompt and six development tasks")
+        files += plata.INPUTS + [HERE / "compare.py", HERE / "replay.go"]
+        config = dict(schema=2, suite=suite, repetitions=4, limits=LIMITS,
+                      purpose="local development", metric="grounded Plata v2",
+                      models=[models.metadata(size) for size in compare.SIZES],
+                      retrieval="bm25", settings=models.SETTINGS, prompt=text,
+                      prompt_sha256=digest(text.encode()), bootstrap_draws=compare.DRAWS)
     snapshot = freeze(ROOT, files, config, seed)
     # Same randomization across matched candidates, even when the code SHA changes.
     ids = [case["id"] for case in cases(suite)]
     schedule = [{"scenario": name, "repetition": n, "seed": trial_seed(f"{suite}/{seed}", name, n)}
                 for n in range(1, 5) for name in ids]
+    if suite == "plata":
+        schedule = [{**trial, "size": size, "case": trial["scenario"],
+                     "scenario": size + "/" + trial["scenario"]}
+                    for size in compare.SIZES for trial in schedule]
     return dict(snapshot, seed=seed, config=config, schedule=schedule)
 
 
@@ -84,11 +105,17 @@ def summarize(plan, rows, budget):
         raise ValueError("trial order or seed mismatch")
     summary = report(rows, [r["scenario"] for r in scheduled if r["repetition"] == 1])
     summary["data_valid"] = summary["promotion_eligible"] and not budget["pending"]
-    summary["promotion_eligible"] = False  # No control measures model performance.
+    if plan["config"]["suite"] == "plata" and summary["complete"]:
+        import compare
+        summary.update(compare.summarize(rows))
+    summary["promotion_eligible"] = False  # Development runs cannot qualify a candidate.
     summary["budget"] = budget
     summary["metric"] = plan["config"]["metric"]
     summary["fingerprint"] = plan["fingerprint"]
     stable = [{k: v for k, v in row.items() if k != "latency_ms"} for row in rows]
+    for row in stable:
+        if "size" in row:
+            row["result"] = {k: v for k, v in row["result"].items() if k != "latency_ms"}
     summary["outcome_sha256"] = digest(encode(stable))
     return summary
 
@@ -136,18 +163,26 @@ def _execute(plan, out, limit):
     todo = list(zip(ids, schedule))[len(completed):][:limit]
     by_id = {case["id"]: case for case in cases(suite)}
     if todo:
+        if suite == "plata":
+            import plata
+            plata.preflight()
         (out / "SHA256SUMS").unlink(missing_ok=True)
-        if suite == "bank":
-            runner = nullcontext(exercise)
-        else:
-            start = simulate if suite == "dialogue" else offline
-            runner = start(ROOT, list(by_id.values()))
-        with runner as run:
-            for key, spec in todo:
-                token = db.reserve(key, "agent" if suite != "bank" else "simulator", 0)
-                result = run(by_id[spec["scenario"]], spec["seed"])
-                db.finish(token, result["cost"], {**result, **spec})
-    if build_plan(suite, seed) != plan:
+        for size, group in groupby(todo, key=lambda pair: pair[1].get("size")):
+            if suite == "plata":
+                runner = plata.model_worker(size, plan["config"]["prompt"])
+            elif suite == "bank":
+                runner = nullcontext(exercise)
+            else:
+                start = simulate if suite == "dialogue" else offline
+                runner = start(ROOT, list(by_id.values()))
+            with runner as run:
+                for key, spec in group:
+                    token = db.reserve(key, "simulator" if suite == "bank" else "agent", 0)
+                    case = by_id[spec.get("case", spec["scenario"])]
+                    result = run(case, spec["seed"])
+                    # Local compute is unpriced. The ledger tracks external spend only.
+                    db.finish(token, 0 if suite == "plata" else result["cost"], {**result, **spec})
+    if build_plan(suite, seed, plan["config"].get("prompt")) != plan:
         raise ValueError("inputs changed during execution, discard run")
     completed = db.results()
     rows = [completed[key] for key in ids[:len(completed)]]
@@ -180,13 +215,16 @@ def main():
     parser.add_argument("--seed", type=int, default=1729)
     parser.add_argument("--limit", type=int, help="pause after this many new trials")
     parser.add_argument("--plan", action="store_true", help="preflight without running")
+    parser.add_argument("--prompt", type=Path, help="Plata only. Store resolved text in the manifest")
     args = parser.parse_args()
+    if args.prompt and args.suite != "plata":
+        parser.error("--prompt requires plata")
     if args.suite == "verify":
         if not args.out or args.limit or args.plan:
             parser.error("verify requires --out only")
         result = verify(args.out)
     else:
-        plan = build_plan(args.suite, args.seed)
+        plan = build_plan(args.suite, args.seed, args.prompt.read_text() if args.prompt else None)
         if args.plan:
             print(json.dumps(plan, indent=2))
             return

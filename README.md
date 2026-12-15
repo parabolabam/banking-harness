@@ -20,7 +20,7 @@ The test starts local gRPC and HTTP servers. A scripted model asks for a read-on
 | Configure models, tools, retrieval and tracing | [Runtime guide](docs/runtime.md) |
 | Change the agent loop or gRPC contract | [Go agent](core/agent/) · [Protobuf](protocols/harness/v1/agent.proto) |
 | Run offline experiments | [Setup and commands](research/experiments/README.md) · [Tests](research/experiments/tests/) |
-| Inspect the Plata pilot | [Prompt](research/experiments/instruction.txt) · [Model settings](research/experiments/models.py) · [Recorded configurations](research/experiments/pilot.json) · [Results](research/experiments/pilot.md) |
+| Inspect the Plata pilot | [Prompt](research/experiments/prompts/instruction.txt) · [Config](research/experiments/configs/plata.toml) · [Snapshots](research/experiments/models.py) · [Recorded configurations](research/experiments/results/pilot.json) · [Results](research/experiments/results/pilot.md) |
 | Understand evaluation boundaries | [Research protocol](research/experiments/protocol.md) · [Frozen acceptance](research/acceptance/README.md) |
 | Review design and planned changes | [Architecture](docs/architecture.md) · [Decisions](docs/decisions/) · [OpenSpec](openspec/changes/) · [Roadmap](https://github.com/parabolabam/banking-harness/milestones) |
 

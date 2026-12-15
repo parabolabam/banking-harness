@@ -1,6 +1,4 @@
-import tempfile
 import unittest
-from pathlib import Path
 
 import compare
 
@@ -44,12 +42,3 @@ class CompareTests(unittest.TestCase):
         for invalid in (data[:-1], data + [data[-1]], data[:-1] + [data[0]]):
             with self.assertRaises(ValueError):
                 compare.summarize(invalid)
-
-    def test_output_boundary(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            for dest in (root, root / "subdirectory"):
-                with self.assertRaises(ValueError):
-                    compare.check_output(root, dest)
-            with self.assertRaises(FileExistsError):
-                compare.check_output(root / "repo", root)

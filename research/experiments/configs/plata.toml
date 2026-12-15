@@ -1,0 +1,12 @@
+# Local development only. The two pinned snapshots share these settings.
+search_limit = 3
+max_iterations = 3
+max_tool_calls = 2
+max_output_tokens = 128
+timeout_seconds = 90
+
+[sampling]
+temperature = 0.35
+top-k = 40
+top-p = 0.9
+seed = -1
