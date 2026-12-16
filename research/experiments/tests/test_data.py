@@ -22,9 +22,9 @@ class SnapshotTest(unittest.TestCase):
     def test_splits_and_patterns(self):
         ids, families, urls = set(), set(), set()
         queries = {r["query"].casefold() for r in read(RETRIEVAL / "queries.json")}
-        for split, count in (("plata_train", 12), ("plata_dev", 6), ("plata_holdout", 6), ("nu_gate", 6)):
+        for split, count in (("plata_train", 12), ("plata_dev", 6), ("plata_holdout", 6)):
             rows = read(HERE / (split + ".json"))
-            docs = read(HERE / "nu.json" if split == "nu_gate" else RETRIEVAL / "plata.json")
+            docs = read(RETRIEVAL / "plata.json")
             index = {d["id"]: d for d in docs}
             self.assertEqual(len(docs), len(index))
             self.assertEqual(len(rows), count)
@@ -51,7 +51,6 @@ class SnapshotTest(unittest.TestCase):
             ("plata_train", 8, "PUE en pesos mexicanos para PFAE.", " Permite dólares."),
             ("plata_dev", 2, "Teléfono y app a cualquier hora.", " Solo en horario laboral."),
             ("plata_holdout", 1, "Consulta la ficha de billetes en MXN.", " También entrega dólares."),
-            ("nu_gate", 1, "Saldo cero y el lápiz.", " También con cualquier saldo."),
         ):
             case = read(HERE / (split + ".json"))[idx]
             self.assertTrue(matches(case, positive))

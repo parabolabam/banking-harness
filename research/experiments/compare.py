@@ -24,7 +24,7 @@ def _paired(deltas):
 
 def summarize(rows, config=None):
     sizes = SIZES
-    if config and config["suite"] in ("paid", "openrouter", "banking", "evidence", "plata_holdout", "nu_gate"):
+    if config and config["suite"] in ("paid", "openrouter", "banking", "evidence", "plata_holdout", "nu_gate", "blind_gate"):
         from paid import variants
         sizes = tuple(variants(config))
     tasks = sorted({row["case"] for row in rows})
@@ -92,7 +92,7 @@ def summarize(rows, config=None):
         "promotion_eligible": False, "models": summaries,
         "scope": ("Plata development only. Stops count as failures. Local compute cost is unknown."
                   if sizes == SIZES else "Synthetic banking development only." if config["suite"] in ("banking", "evidence")
-                  else "Frozen validation only." if config["suite"] in ("plata_holdout", "nu_gate")
+                  else "Frozen validation only." if config["suite"] in ("nu_gate", "blind_gate")
                   else "Plata development only. Standard inference charges in USD."),
         "paired": paired(sizes[1]) if sizes == SIZES else {s: paired(s) for s in sizes[1:]},
     }

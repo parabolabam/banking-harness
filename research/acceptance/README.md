@@ -106,3 +106,25 @@ ledger is private under `DATA_DIR/simulations/.actor-<fingerprint>`.
 The exclusive `.frozen-<fingerprint>.started` marker survives errors. All
 workers must use the same protected simulation directory. This guard does
 not coordinate different installations.
+
+## Offline simulator and grader checks
+
+The synthetic tests use `support_meter.plan(simulator, grader, simulator_limit, grader_limit, trial)`.
+The first two arguments select routes from the local price lock.
+The next two arguments set separate role limits in microUSD.
+The last argument sets a shared trial limit in microUSD.
+
+For an offline check, add the plan as `support_meter` to an actor plan.
+Set `remaining_microusd` to the amount available after all prior charges and reservations.
+The preflight checks the sum of the three limits against that amount and the USD 25 cap.
+It requires the simulator model ID and the `bm25` retrieval option.
+It cannot confirm the provider balance or the actual retrieval cost.
+
+The meter expects serial trial numbers from one and a receipt for each role per trial.
+It retains the full reservation after a transport failure.
+The private ledger contains charge metadata and excludes message content.
+Each Go worker uses a separate process session and a private configuration file.
+
+The runner rejects `--execute` for this plan until an independent check confirms the upstream transport.
+The existing actor route still requires separate external limits for all other roles.
+No test confirms compatibility with the official simulator or grader.

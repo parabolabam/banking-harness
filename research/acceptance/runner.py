@@ -77,6 +77,7 @@ def agent_service(binary: Path, endpoint, model, prompt, pb_grpc, read_only_tool
             directory = active.enter_context(tempfile.TemporaryDirectory())
             path = Path(directory) / "trial.json"
             policy = config["instructions"]
+            path.touch(mode=0o600, exist_ok=False)
             path.write_text(json.dumps(dict(config, read_only_tools=sorted(allowed),
                                              instructions=prompt + "\n\n" + policy)))
             env = {k: os.environ[k] for k in ("PATH", "SSL_CERT_FILE", "SSL_CERT_DIR",
@@ -90,7 +91,7 @@ def agent_service(binary: Path, endpoint, model, prompt, pb_grpc, read_only_tool
                 raise ValueError("Binary mismatch at trial startup")
             executable.chmod(0o500)
             proc = active.enter_context(subprocess.Popen(
-                [str(executable)], env=env, cwd=directory, stdin=subprocess.DEVNULL,
+                [str(executable)], env=env, cwd=directory, start_new_session=True, stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL, stderr=subprocess.PIPE))
             active.callback(_stop, proc)
             address = _address(proc)
@@ -152,7 +153,8 @@ def claim_run(output):
 
 
 def preflight(config, binary, upstream):
-    if set(config) not in (FIELDS, FIELDS | {"actor_meter"}) or type(config["seed"]) is not int:
+    metered = FIELDS | {"actor_meter"}
+    if set(config) not in (FIELDS, metered, metered | {"support_meter", "remaining_microusd"}) or type(config["seed"]) is not int:
         raise ValueError("Unexpected frozen configuration")
     _names(config["read_only_tools"])
     strings = FIELDS - {"seed", "read_only_tools"}
@@ -173,6 +175,15 @@ def preflight(config, binary, upstream):
         if (card["id"] != config["model"]
                 or json.dumps(meter, sort_keys=True) != json.dumps(expected, sort_keys=True)):
             raise ValueError("Frozen actor plan mismatch")
+    if "support_meter" in config:
+        import support_meter
+        support = support_meter.validate(config["support_meter"])
+        available = config["remaining_microusd"]
+        combined = config["actor_meter"]["limits"]["total"] + support["limits"]["total"]
+        if (type(available) is not int or not combined <= available <= support_meter.CAP
+                or config["user_model"] != support["simulator"]["models"][0]["id"]
+                or config["retrieval_config"] != "bm25"):
+            raise ValueError("Support route or budget mismatch")
     if config["binary_sha256"] != digest(binary):
         raise ValueError("Binary mismatch")
     def git(*args):
@@ -234,6 +245,8 @@ def main():
     if not args.execute:
         print("Offline preflight SHA-256", fingerprint)
         return
+    if "support_meter" in cfg:
+        parser.error("Support meter requires a verified upstream transport before execution")
     key = "OPENROUTER_API_KEY" if "actor_meter" in cfg else "HARNESS_API_KEY"
     if args.approved_sha256 != fingerprint or not os.getenv(key):
         parser.error("Execution requires approved fingerprint and " + key)
@@ -271,9 +284,7 @@ def main():
         results = run_domain(config)
     report = assess(expected, results.simulations, is_successful)
     if gateway:
-        if len(gateway.db.results()) != report["trials"]:
-            raise RuntimeError("Actor trial count mismatch")
-        report["actor_microusd"] = gateway.db.summary()["spent"]
+        report["actor_microusd"] = gateway.report(report["trials"])
     print(json.dumps(report, sort_keys=True))
     if not report["meets_target"]:
         raise SystemExit("Pass^4 below target")

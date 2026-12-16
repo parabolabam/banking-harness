@@ -30,9 +30,16 @@ def read(name):
 
 
 def corpus(split: str, destination: Path) -> Path:
+    if split in ("nu_gate", "blind_gate"):
+        import sealed
+        docs = sealed.rows(split, "docs")
+        if split == "blind_gate":
+            destination.write_text(json.dumps(docs, ensure_ascii=False), encoding="utf-8")
+            return destination
+    else:
+        docs = read(PLATA)
     manifest = read("corpora.json")
     keys = manifest["plata_train"] + manifest["plata_dev"] if split == "pilot" else manifest[split]
-    docs = read("nu.json") if split == "nu_gate" else read(PLATA)
     index = {doc["id"]: doc for doc in docs}
     if len(index) != len(docs) or len(keys) != len(set(keys)):
         raise ValueError("duplicate document")

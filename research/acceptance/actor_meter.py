@@ -32,14 +32,65 @@ def plan(route, total, trial):
                 sources={f.name: sha256(f.read_bytes()).hexdigest() for f in files})
 
 
+def audit(db, trials, plans, limits, marker):
+    """Replay each serial reservation and receipt in one SQLite snapshot."""
+    if type(trials) is not int or trials < 1:
+        raise ValueError("Invalid trial count")
+    totals = {role: 0 for role in plans}
+    index = 1
+    charges = []
+    with db._transaction() as conn:
+        for row in conn.execute("SELECT * FROM calls ORDER BY rowid"):
+            role = row["role"]
+            if (row["trial"] != str(index) or index > trials or role not in plans
+                    or row["reason"] is not None or row["actual"] is None):
+                raise ValueError("Invalid charge order or settlement")
+            if row["result"] is None:
+                cfg = plans[role]
+                bound = paid.reservation(cfg["models"][0], cfg["max_output_tokens"])
+                if (row["amount"] != bound or not 0 < row["actual"] <= bound
+                        or sum(totals.values()) + bound > limits["total"]
+                        or totals[role] + bound > limits["roles"][role]
+                        or sum(cost for _, cost in charges) + bound > limits["trial"]):
+                    raise ValueError("Invalid reservation")
+                charges.append((role, row["actual"]))
+                totals[role] += row["actual"]
+                continue
+            result = json.loads(row["result"], object_pairs_hook=openrouter.unique_object)
+            calls = result["calls"]
+            if (role != marker or row["amount"] or row["actual"]
+                    or {r for r, _ in charges} != set(plans)
+                    or len(calls) != len(charges)
+                    or (marker == "agent" and result["cost"] != sum(c for _, c in charges))):
+                raise ValueError("Incomplete trial receipts")
+            for (name, cost), call in zip(charges, calls, strict=True):
+                cfg = plans[name]
+                if (call.get("role", "agent") != name or type(call["cost_microusd"]) is not int
+                        or call["cost_microusd"] != cost
+                        or openrouter.billed(cfg["models"][0], call, cfg["max_output_tokens"]) != cost):
+                    raise ValueError("Receipt and charge differ")
+            index += 1
+            charges = []
+    if index != trials + 1 or charges:
+        raise ValueError("Incomplete ledger")
+    return totals
+
+
 class Gateway(openrouter.Meter):
     def __init__(self, db, cfg, prompt, names):
         super().__init__(db, cfg)
+        self.cfg = cfg
         self.model, = cfg["models"]
         self.prompt, self.names = prompt, sorted(names)
         self.owner = None
         self.index = 0
         self.error = None
+
+    def report(self, trials):
+        with self.lock:
+            if self.active or self.error or self.index != trials:
+                raise ValueError("Incomplete actor trials")
+            return audit(self.db, trials, {"agent": self.cfg}, self.cfg["limits"], "agent")["agent"]
 
     def close_trial(self):
         with self.lock:

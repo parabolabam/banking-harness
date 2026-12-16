@@ -160,3 +160,16 @@ time.sleep(60)
                            ("trial", 4), ("task_id", "extra"), ("termination_reason", "user_error")]:
             with self.assertRaises(ValueError):
                 assess([SimpleNamespace(**{**vars(runs[0]), key: value}), *runs[1:]])
+
+    @patch("grpc.channel_ready_future")
+    @patch("grpc.insecure_channel")
+    @patch.dict(os.environ, {"HARNESS_API_KEY": "fake", "OPENROUTER_API_KEY": "fake"})
+    def test_relay_process_isolation(self, channel, ready):
+        with runner.agent_service(self.binary, "http://127.0.0.1:42/v1/responses", "demo",
+                                  "fixed", Mock(), ["lookup"]) as start:
+            with patch("runner.subprocess.Popen", wraps=runner.subprocess.Popen) as popen:
+                start(dict(instructions="policy", tools=[dict(name="lookup")], history=[]))
+                kwargs = popen.call_args.kwargs
+                self.assertFalse({"HARNESS_API_KEY", "OPENROUTER_API_KEY"} & kwargs["env"].keys())
+                self.assertTrue(kwargs.get("start_new_session"))
+                self.assertEqual(Path(kwargs["env"]["TRIAL_CONFIG"]).stat().st_mode & 0o777, 0o600)

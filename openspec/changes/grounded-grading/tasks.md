@@ -103,3 +103,17 @@ All 112 mocked and 112 paid attempts completed. Verified charges and replayed al
 - [x] 12.6 Diagnose public retrieval misses using general changes and preserve the baseline.
 
 Both 238-test Python runs passed. Go tests, vet, simulator tests, local positive and negative health probes, nine offline acceptance tests and strict validation passed. Docker unavailable for make verify. Independent replay checked all 16 completed trials and 104 calls, including ten authorized writes. One unresolved cancellation disqualifies the candidate. Two pending requests remain reserved in the interrupted checkpoint. See research/experiments/results/luna-reliability.json. No official tasks, merge or archive.
+
+## 13. Recovery and validation (#26, #28, milestone 10)
+
+- [x] 13.1 Add ten synthetic control pairs and verify both votes for each answer.
+- [x] 13.2 Replay the expanded search and check each citation and actor charge.
+- [x] 13.3 Add hash checks and one local claim per sealed cohort.
+- [ ] 13.4 Recover the independent cohort or register a new version after an independent review.
+- [ ] 13.5 Reconcile all charges and verify the financial results before the knowledge trials.
+- [ ] 13.6 Require four passes per case and unanimous votes on every internal suite.
+- [x] 13.7 Test the simulator and grader meters with synthetic fixtures.
+- [ ] 13.8 Verify the upstream transport, process isolation and cumulative limits before acceptance.
+- [ ] 13.9 Freeze the configuration and independently verify the full official denominator and Pass⁴.
+
+The recovery branch contains offline controls only. The live gates remain closed.

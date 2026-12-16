@@ -29,7 +29,7 @@ def _loopback(endpoint):
 
 
 @contextmanager
-def agent(root: Path, endpoint: str, model: str, corpus: Path, prompt: str, *, meter=None):
+def agent(root: Path, endpoint: str, model: str, corpus: Path, prompt: str, *, meter=None, search_limit=None):
     """Each call to ask starts a fresh gRPC conversation. No inherited model credentials."""
     host, port = _loopback(endpoint) if meter is None else (None, None)
     root = root.resolve()
@@ -83,7 +83,7 @@ def agent(root: Path, endpoint: str, model: str, corpus: Path, prompt: str, *, m
                         reason = "unexpected_outcome"
                 except grpc.RpcError as err:
                     reason = "rpc_" + err.code().name.lower()
-                if not reason and any(k != SETTINGS["search_limit"] for k in limits):
+                if not reason and any(k != (search_limit or SETTINGS["search_limit"]) for k in limits):
                     reason = "invalid_tool"
                 return {"answer": answer, "stop": reason, "searches": list(history),
                         "search_limits": list(limits),

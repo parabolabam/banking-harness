@@ -20,7 +20,7 @@ class Review(unittest.TestCase):
         self.docs = {"doc": dict(id="doc", text="Puedes bloquear tu tarjeta desde la app.")}
         self.row = dict(size="actor-secret", case="secret", repetition=1, status="pass",
                         result=dict(answer="Puedes bloquearla [doc]", searches=[["doc"]],
-                                    search_limits=[3], stop=""))
+                                    search_limits=[5], stop=""))
         self.queries = []
         self.enterContext(patch.dict("os.environ", {"OPENROUTER_API_KEY": "mock"}))
         self.answers = []
@@ -109,18 +109,34 @@ class Review(unittest.TestCase):
 
     def test_actor_ledger_ties_sealed_rows_to_charges(self):
         from ledger import Ledger
-        limits = dict(total=100, trial=100, roles={"agent": 100}, concurrency=1)
-        db = Ledger(self.out / "ledger.sqlite", "source", limits)
-        row = dict(scenario="route/doc", repetition=1, calls=[dict(cost_microusd=10)], cost=10)
-        db.settle(db.reserve("route/doc/1", "agent", 20), 10)
-        db.finish(db.reserve("route/doc/1", "agent", 0), 0, row)
-        source = dict(fingerprint="source", config=dict(limits=limits))
-        review.check_actor(self.out, source, [row])
-        with self.assertRaises(ValueError):
-            review.check_actor(self.out, source, [dict(row, status="pass")])
-        db.reserve("other", "agent", 1)
-        with self.assertRaises(ValueError):
-            review.check_actor(self.out, source, [row])
+        cfg = openrouter.settings()
+        card = cfg["models"][0]
+        cfg["models"] = [card]
+        reserve = review.paid.reservation(card, cfg["max_output_tokens"])
+        source = dict(fingerprint="source", config=cfg)
+        call = dict(provider=card["provider"], tag=card["tag"], resolved_model=card["id"],
+                    input_tokens=100, output_tokens=12, cost_usd="0.00001", cost_microusd=10)
+        row = dict(scenario="route/doc", size=card["variant"], repetition=1, calls=[call], cost=10,
+                   result=dict(input_tokens=100, output_tokens=12))
+        for delta, count in [(0, 1), (0, 0), (1, 1), (-1, 1), (0, 2)]:
+            with self.subTest(delta=delta, count=count):
+                folder = self.out / f"{delta}-{count}"
+                folder.mkdir()
+                db = Ledger(folder / "ledger.sqlite", "source", cfg["limits"])
+                actual = dict(row, calls=[call] * count, cost=count * 10)
+                for _ in range(count):
+                    db.settle(db.reserve("route/doc/1", "agent", reserve + delta), 10)
+                db.finish(db.reserve("route/doc/1", "agent", 0), 0, actual)
+                if delta or count != 1:
+                    with self.assertRaises(ValueError):
+                        review.check_actor(folder, source, [actual])
+                    continue
+                review.check_actor(folder, source, [row])
+                with self.assertRaises(ValueError):
+                    review.check_actor(folder, source, [dict(row, status="pass")])
+                db.reserve("other", "agent", 1)
+                with self.assertRaises(ValueError):
+                    review.check_actor(folder, source, [row])
 
     def test_missing_credentials_no_reservation(self):
         with patch.dict("os.environ", {"OPENROUTER_API_KEY": ""}):
@@ -204,3 +220,45 @@ class Review(unittest.TestCase):
         with sqlite3.connect(self.out / review.DATABASE) as db:
             self.assertEqual(db.execute("SELECT actual FROM calls").fetchall(), [(None,)])
         self.assertFalse((self.out / review.RESULT).exists())
+
+    def calibrate(self, limit=40):
+        info = review.plan(self.out, 1000000, calibrate=True)
+        return review.execute(self.out, 1000000, info["fingerprint"], limit, calibrate=True)
+
+    def test_calibration_is_blind_and_separate(self):
+        controls = review.controls()
+        self.assertEqual(len(controls), 20)
+        self.assertEqual(len({r["question"] for r, _ in controls}), 10)
+        for question in {r["question"] for r, _ in controls}:
+            self.assertCountEqual([label for r, label in controls if r["question"] == question],
+                                  [True, False])
+        self.answers = [label for _, label in controls for _ in range(2)]
+        self.assertFalse(self.calibrate(39)["qualified"])
+        with self.assertRaises(ValueError):
+            review.verify_calibration(self.out)
+        result = self.calibrate()
+        self.assertTrue(result["qualified"])
+        self.assertEqual(result["spent_microusd"], 400)
+        self.assertTrue(review.verify_calibration(self.out))
+        with self.assertRaises(ValueError):
+            review.verify(self.out)
+        self.assertEqual(self.queries, [r for r, _ in controls for _ in range(2)])
+        for query in self.queries:
+            self.assertEqual(set(query), {"question", "answer", "support"})
+            for doc in query["support"]:
+                self.assertEqual(set(doc), {"id", "text"})
+
+    def test_calibration_rejects_agreement_on_wrong_label(self):
+        label = review.controls()[0][1]
+        self.answers = [not label, not label]
+        result = self.calibrate()
+        self.assertEqual(result["failed"], 1)
+        self.assertFalse(result["qualified"])
+        self.assertEqual(result["completed_calls"], 2)
+        self.assertEqual(self.calibrate(), result)
+
+    def test_calibration_rejects_malformed_vote(self):
+        self.answers = [None, review.controls()[0][1]]
+        self.assertEqual(self.calibrate()["unresolved"], 1)
+        with self.assertRaises(ValueError):
+            review.verify_calibration(self.out)

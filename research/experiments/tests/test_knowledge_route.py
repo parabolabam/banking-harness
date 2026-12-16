@@ -31,7 +31,10 @@ class KnowledgeRoute(unittest.TestCase):
         cfg = plan["config"]
         self.assertEqual(cfg["limits"]["total"], 100000)
         self.assertEqual(cfg["limits"]["roles"], {"agent": 100000})
-        self.assertEqual(cfg["prompt"], full["config"]["prompt"])
+        self.assertEqual(cfg["settings"]["search_limit"], 5)
+        self.assertEqual(cfg["retrieval"], "bm25-expanded")
+        self.assertEqual(cfg["limits"]["concurrency"], 1)
+        self.assertNotEqual(cfg["prompt"], full["config"]["prompt"])
         self.assertEqual(len(plan["schedule"]), 48)
         self.assertEqual(plan["schedule"], [r for r in full["schedule"] if r["size"] == ROUTE])
         self.assertEqual(run.rebuild(plan), plan)
@@ -70,8 +73,9 @@ class KnowledgeRoute(unittest.TestCase):
             (previous / "report.json").write_bytes(run.encode(run.summarize(prior, rows, budget)))
             (previous / "SHA256SUMS").write_bytes(run.checksums(previous))
         seal()
+        self.enterContext(patch("run.check_evidence"))
         review = Mock(return_value=False)
-        self.enterContext(patch.dict("sys.modules", knowledge_review=Mock(verify=review)))
+        self.enterContext(patch.dict("sys.modules", knowledge_review=Mock(verify=review, verify_calibration=Mock(return_value=True))))
         with self.assertRaises(ValueError):
             self.plan("plata_holdout", previous=previous)
         review.return_value = True

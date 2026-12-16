@@ -8,3 +8,20 @@ The restored branch ends at af7f3a0. The recovery branch preserves eleven unfini
 2. Restore blinded calibration, simulator accounting, expanded retrieval, citation rendering, actor ledger checks and the separate blind gate. Requalify financial and knowledge suites with four independent trials, zero unresolved judgments and zero unauthorized operations. Plata is now a regression set. Keep Nu and independent validation sealed.
 3. Freeze the validated configuration before evaluating the full banking_knowledge domain. Require independently verified Pass⁴ of at least 95%. Never use official acceptance tasks or trajectories for development. See research/experiments/upstream.md.
 
+
+## Offline recovery checkpoint
+
+The knowledge route uses one serial actor call per trial. The actor selects IDs from five search results.
+The renderer copies each passage with its own citation. The verifier repeats the search and checks each charge.
+The synthetic calibration requires both judges to classify all 20 answers correctly.
+
+Keep the private finance and calibration directories beside the development output directory.
+Use the names `finance` and `calibration`. The knowledge review CLI uses `--calibrate` for the controls.
+A future approved development plan needs both `--plan` and `--out` to bind the evidence.
+The Plata regression suite follows development. Nu follows Plata. The independent cohort follows Nu.
+
+An independent reviewer must register the blind version, case count and file hashes in `sealed.py` before the freeze.
+Keep `cases.json` and `docs.json` outside Git in `BANKING_BLIND_DIR`.
+The registry at `~/.banking-harness/claims` permits one complete attempt per case file on this account.
+The registry cannot prevent a reset or a second attempt on another host.
+The support meter lacks a verified upstream transport. Keep official execution closed.

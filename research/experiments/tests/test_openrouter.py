@@ -12,6 +12,7 @@ from ledger import BudgetPause
 
 class RouterTests(unittest.TestCase):
     def setUp(self):
+        self.enterContext(patch("run.check_evidence"))
         self.out = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.enterContext(patch("run.freeze", return_value={"fingerprint": "plan"}))
         self.enterContext(patch.dict(os.environ, OPENROUTER_API_KEY="fake-router", OPENAI_API_KEY="fake-direct"))
