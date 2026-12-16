@@ -1,6 +1,7 @@
 """One private account for all real transports. All amounts use microUSD."""
 from contextlib import closing, contextmanager
 from contextvars import ContextVar
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -26,6 +27,8 @@ def initialize(settled, held, credit, proof):
         db.execute("CREATE TABLE initial(settled INTEGER, held INTEGER, credit INTEGER, proof TEXT)")
         db.execute("INSERT INTO initial VALUES(?,?,?,?)", (settled, held, credit, proof))
         db.execute("CREATE TABLE generations(token TEXT PRIMARY KEY, identifier TEXT UNIQUE NOT NULL)")
+        db.execute("""CREATE TABLE results(fingerprint TEXT, trial TEXT, token TEXT UNIQUE,
+                    digest TEXT NOT NULL, PRIMARY KEY(fingerprint,trial))""")
         db.execute("CREATE TABLE attestations(fingerprint TEXT PRIMARY KEY, digest TEXT NOT NULL)")
         db.execute("CREATE TABLE plans(fingerprint TEXT PRIMARY KEY, path TEXT UNIQUE, spec TEXT)")
         db.execute("""CREATE TABLE charges(token TEXT PRIMARY KEY, fingerprint TEXT,
@@ -72,10 +75,24 @@ def preflight(local, required=1):
                 if saved != [(fingerprint, path, spec)]:
                     raise ledger.BudgetPause("Plan identity changed")
                 _history(db, conn, fingerprint, resume=True)
+                local._shared_account = ACCOUNT
                 return
             if conn.execute("SELECT 1 FROM calls LIMIT 1").fetchone():
                 raise ledger.BudgetPause("Registration requires a fresh ledger")
             db.execute("INSERT INTO plans VALUES(?,?,?)", (fingerprint, path, spec))
+            local._shared_account = ACCOUNT
+
+
+def record_result(local, trial, token, result):
+    """Pin the exact result before the local completion transaction commits."""
+    if ACCOUNT != local._shared_account:
+        raise ledger.BudgetPause("Account changed during the run")
+    fingerprint, path, spec = _identity(local)
+    with _account() as db:
+        if db.execute("SELECT * FROM plans WHERE fingerprint=?", (fingerprint,)).fetchone() != (fingerprint, path, spec):
+            raise ledger.BudgetPause("Unknown result ledger")
+        db.execute("INSERT INTO results VALUES(?,?,?,?)",
+                   (fingerprint, trial, token, hashlib.sha256(result.encode()).hexdigest()))
 
 
 def _history(db, conn, fingerprint, *, resume=False):

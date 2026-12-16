@@ -90,7 +90,14 @@ def check_actor(out, source, rows):
     check(next(entries, None) is None)
 
 
-def inputs(out):
+def check_workers(out, cfg, concurrency):
+    previous = (out.resolve().parent / "calibration" if cfg["suite"] == "openrouter"
+                else Path(cfg["selection"]["previous"]))
+    saved = load((previous / RESULT).read_bytes())
+    check(type(saved["concurrency"]) is int and saved["concurrency"] == concurrency)
+
+
+def inputs(out, concurrency):
     """Bind each question to its own corpus after checking the upstream gate."""
     check(not out.resolve().is_relative_to(run.ROOT))
     source = load((out / "manifest.json").read_bytes())["plan"]
@@ -100,6 +107,7 @@ def inputs(out):
     if suite == "blind_gate":
         count = run.sealed.registration(suite)["count"]
     check(count and len(cfg["models"]) == 1 and run.rebuild(source) == source)
+    check_workers(out, cfg, concurrency)
     if suite == "openrouter":
         run.check_evidence(cfg, out)
     if suite in ("nu_gate", "blind_gate"):
@@ -145,7 +153,7 @@ def prepare(out, cap, concurrency=1, *, calibrate=False):
         source = ["knowledge-calibration-v2", provenance.environment(run.ROOT), [label for _, label in samples]]
         requests = [request for request, _ in samples]
     else:
-        source, requests = inputs(out)
+        source, requests = inputs(out, concurrency)
     cfg.update(models=judges, max_output_tokens=OUTPUT)
     cfg["limits"].update(total=cap, roles={"agent": cap}, concurrency=concurrency)
     hashes = [run.digest(run.encode(r)) for r in requests]

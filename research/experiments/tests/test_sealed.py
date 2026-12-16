@@ -85,3 +85,21 @@ class SealedTests(unittest.TestCase):
         with patch("run.rebuild", return_value=plan), patch("run.prerequisites", side_effect=ValueError("finance")):
             with self.assertRaisesRegex(ValueError, "finance"):
                 run.execute(plan, Path("/fixture"), approval="fixture")
+
+    def test_insufficient_one_shot_budget_never_opens_predecessor(self):
+        with patch("sealed.rows", side_effect=AssertionError("early access")):
+            with self.assertRaisesRegex(ValueError, "all four"):
+                run.build_plan("nu_gate", 11, route="openai/gpt-6-luna@low:openai",
+                               cap=100000, previous="/unavailable-predecessor")
+
+    def test_judge_concurrency_follows_calibration_and_each_review(self):
+        import knowledge_review as review
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        for config, directory in [
+                (dict(suite="openrouter"), root / "calibration"),
+                (dict(suite="nu_gate", selection=dict(previous=str(root / "regression"))), root / "regression")]:
+            directory.mkdir()
+            (directory / review.RESULT).write_text('{"concurrency": 2}')
+            review.check_workers(root / "dev", config, 2)
+            with self.assertRaises(ValueError):
+                review.check_workers(root / "dev", config, 3)

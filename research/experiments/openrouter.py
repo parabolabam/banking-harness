@@ -40,10 +40,12 @@ def fetch(path, body=None):
         if response.status != 200 or len(data) > limit:
             raise ValueError("Invalid OpenRouter response")
         if body is not None:
-            identifier = response.headers.get("X-Generation-Id")
-            if not identifier:
-                identifier = json.loads(data, object_pairs_hook=unique_object).get("id")
-            cumulative.capture(identifier)
+            headers = response.headers.get_all("X-Generation-Id", [])
+            body_id = json.loads(data, object_pairs_hook=unique_object).get("id")
+            if len(headers) > 1 or (headers and isinstance(body_id, str)
+                                    and body_id.startswith("gen-") and body_id != headers[0]):
+                raise ValueError("Ambiguous provider identifier")
+            cumulative.capture(headers[0] if headers else body_id)
         return data
 
 

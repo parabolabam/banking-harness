@@ -32,6 +32,8 @@ def _snapshot(path, fingerprint, account):
         except BudgetPause:
             raise ValueError("The account and ledger disagree") from None
         pending = defaultdict(list)
+        pinned = {trial: (token, digest) for trial, token, digest in account.execute(
+            "SELECT trial,token,digest FROM results WHERE fingerprint=?", (fingerprint,))}
         complete = set()
         calls = []
         digest = hashlib.sha256(spec.encode())
@@ -46,6 +48,8 @@ def _snapshot(path, fingerprint, account):
                     raise ValueError("Unconfirmed charge")
                 pending[trial].append((central.pop(token), actual))
                 continue
+            if pinned.pop(trial, None) != (token, hashlib.sha256(result.encode()).hexdigest()):
+                raise ValueError("The original trial result changed")
             data = json.loads(result, object_pairs_hook=openrouter.unique_object)
             charges = pending.pop(trial, [])
             if amount or not charges or data.get("cost") != sum(cost for _, cost in charges):
@@ -56,7 +60,7 @@ def _snapshot(path, fingerprint, account):
                 digest.update(json.dumps(identifier).encode())
                 calls.append((identifier, call))
             complete.add(trial)
-        if central or pending or not calls:
+        if central or pending or pinned or not calls:
             raise ValueError("Incomplete ledger")
         report = dict(calls=len(calls), spent_microusd=sum(c["cost_microusd"] for _, c in calls),
                       sha256=digest.hexdigest())
@@ -83,7 +87,9 @@ def refresh(path, fingerprint):
         after, _ = _snapshot(path, fingerprint, account)
         if before != after:
             raise ValueError("Ledger changed during receipt check")
-        account.execute("INSERT OR REPLACE INTO attestations VALUES(?,?)", (fingerprint, after["sha256"]))
+        account.execute("INSERT OR IGNORE INTO attestations VALUES(?,?)", (fingerprint, after["sha256"]))
+        if account.execute("SELECT digest FROM attestations WHERE fingerprint=?", (fingerprint,)).fetchone() != (after["sha256"],):
+            raise ValueError("The first receipt check has a different digest")
         return after
 
 

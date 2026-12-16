@@ -89,6 +89,10 @@ def selection(suite, seed, route, cap, previous):
         return options, None
     if not previous:
         raise ValueError("Validation requires the preceding reviewed run")
+    if suite in ("nu_gate", "blind_gate"):
+        count = sealed.registration(suite)["count"]
+        if cap < count * 4 * paid.reservation(card, settings["max_output_tokens"]):
+            raise ValueError("The cap must cover all four trials per sealed case")
     import knowledge_review
     import plata
 

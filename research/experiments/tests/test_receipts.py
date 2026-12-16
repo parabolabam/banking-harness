@@ -91,3 +91,36 @@ class Receipts(unittest.TestCase):
                 patch("receipts.verify", side_effect=ValueError("no provider check")):
             with self.assertRaisesRegex(ValueError, "no provider check"):
                 native_run.require_calibration(self.root / "finance")
+
+    def test_first_check_cannot_certify_an_edited_answer(self):
+        self.trial("one", "gen-test-100")
+        with sqlite3.connect(self.path) as db:
+            db.execute("UPDATE calls SET result=json_set(result,'$.answer','edited') WHERE amount=0")
+        with self.assertRaises(ValueError):
+            receipts.refresh(self.path, self.key)
+        self.lookup.assert_not_called()
+
+    def test_refresh_cannot_replace_a_previous_digest(self):
+        self.trial("one", "gen-test-101")
+        receipts.refresh(self.path, self.key)
+        with sqlite3.connect(cumulative.ACCOUNT) as db:
+            db.execute("UPDATE attestations SET digest=?", ("0"*64,))
+        with self.assertRaises(ValueError):
+            receipts.refresh(self.path, self.key)
+
+    def test_ambiguous_generation_headers(self):
+        import openrouter
+        from email.message import Message
+        with patch.dict("os.environ", OPENROUTER_API_KEY="fixture"), patch("cumulative.authorize"), \
+                patch("cumulative.capture") as capture, patch("openrouter.build_opener") as opener:
+            response = opener.return_value.open.return_value.__enter__.return_value
+            response.status = 200
+            response.read.return_value = b'{"id":"gen-test-2"}'
+            response.headers = Message()
+            response.headers.add_header("X-Generation-Id", "gen-test-1")
+            with self.assertRaises(ValueError):
+                openrouter.post(b"{}")
+            response.headers.add_header("X-Generation-Id", "gen-test-2")
+            with self.assertRaises(ValueError):
+                openrouter.post(b"{}")
+            capture.assert_not_called()

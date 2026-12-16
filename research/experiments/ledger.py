@@ -34,6 +34,7 @@ class Ledger:
         self._cap = _amount(limits["concurrency"])
         if not self._cap:
             raise ValueError("positive concurrency required")
+        self._shared_account = None
         self._path = path
         self._run = json.dumps([_name(fingerprint), limits], sort_keys=True)
         with self._transaction(init=True) as db:
@@ -91,6 +92,10 @@ class Ledger:
                 (_amount(actual), result, reason, reason, _name(token), actual, reason))
             if updated.rowcount != 1:
                 raise ValueError("unknown or settled token, or charge exceeds reservation")
+            if self._shared_account is not None and result is not None:
+                import cumulative
+                trial, = db.execute("SELECT trial FROM calls WHERE token=?", (token,)).fetchone()
+                cumulative.record_result(self, trial, token, result)
 
     def dispatch(self, token, exchange, body):
         import cumulative

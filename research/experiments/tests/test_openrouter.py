@@ -263,7 +263,7 @@ class TransportTests(unittest.TestCase):
             resp.status, resp.read.return_value = 200, b"{}"
             openrouter.fetch("/models")
             self.assertFalse(send.call_args.args[0].has_header("Authorization"))
-            resp.headers = {"X-Generation-Id": "gen-fixture"}
+            resp.headers.get_all.return_value = ["gen-fixture"]
             with patch("cumulative.capture") as capture:
                 openrouter.post(b"{}")
                 capture.assert_called_once_with("gen-fixture")

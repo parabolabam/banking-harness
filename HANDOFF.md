@@ -70,3 +70,8 @@ The verifier checks all eleven ledgers under one Git revision and runtime.
 The provider metadata confirms usage. It cannot prove the content of an answer or prevent a local database forgery.
 The verifier reports only the cost of the selected runs. The account also covers prior charges and other attempts.
 A successful report gives no authority to start the official evaluation.
+
+The account also records a hash of each result before the local trial ends.
+A later receipt check cannot replace the first approved digest.
+Use the same judge concurrency for calibration and all knowledge suites.
+The sealed actor cap must cover the maximum cost of all four trials per case.
