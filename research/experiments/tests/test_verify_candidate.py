@@ -62,6 +62,48 @@ class Candidate(unittest.TestCase):
             self.db.settle(self.db.reserve(key, "agent", 1), 1)
         self.db.finish(self.db.reserve(key, "agent", 0), 0, row)
 
+    def test_stop_after_nonpass_including_resume(self):
+        from unittest.mock import patch
+        import controller
+        import openrouter
+
+        plan = native_run.plan(candidate_cap=400000)  # only one reservation fits
+        def exchange(meter, body):
+            request = json.loads(body)
+            result = (n.scripted(request) if request["tools"] else controller.answer(
+                json.dumps(dict(passed=False, reason="fixture", violations=["missing"]))))
+            card = meter.model
+            return json.dumps(result), dict(provider=card["provider"], tag=card["tag"],
+                resolved_model=card["canonical_slug"], input_tokens=100, output_tokens=10,
+                cost_usd="0.00001", cost_microusd=10)
+
+        folder = self.path / "fresh"
+        with patch.object(openrouter, "check_prices") as check, patch.object(
+                openrouter.Meter, "exchange", exchange):
+            for _ in range(2):
+                report = native_run.execute(plan, folder, plan["fingerprint"], 2)
+                self.assertEqual((report["completed"], report["planned"]), (1, 56))
+            check.assert_called_once()
+        self.assertFalse(verify_candidate.verify(folder)["qualified"])
+
+    def test_worker_signals_stop_before_result_is_persisted(self):
+        import threading
+        from unittest.mock import patch
+        flag = threading.Event()
+
+        def finish(db, token, amount, result):
+            self.assertTrue(flag.is_set())
+            raise native_run.BudgetPause("simulated persistence pause")
+
+        from contextlib import nullcontext
+        with patch("native_run.openrouter.check_prices"), patch("native_run.n.worker",
+                return_value=nullcontext(None)), patch("native_run.Meter.run",
+                return_value=self.row(self.plan["schedule"][0], (True, False))), patch.object(
+                Ledger, "finish", finish), patch("native_run.Event", return_value=flag):
+            # Stop signal must precede a potentially slow database write.
+            with self.assertRaises(native_run.BudgetPause):
+                native_run.execute(self.plan, self.path, self.plan["fingerprint"], 1)
+
     def test_full_and_partial(self):
         for item in self.plan["schedule"][:-1]:
             self.save(self.row(item))

@@ -4,6 +4,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import subprocess
+from threading import Event
 
 import controller
 import finance
@@ -142,6 +143,7 @@ def plan(variant=None, remaining=False, legacy=False, full=False, candidate_cap=
     if candidate_cap is not None:
         config["limits"].update(total=candidate_cap, roles={"agent":candidate_cap}, concurrency=4)
         config["max_output_tokens"] = 2048
+        config["stop_on_nonpass"] = True
     elif not full:
         cases = cases[4:] if remaining else cases[:4]
     schedule = [dict(variant=v, case=c["id"], rep=i, key=f'{v}/{c["id"]}/{i}')
@@ -215,6 +217,9 @@ def execute(frozen, folder, approval, limit):
     report(frozen, db)
     (folder / "plan.json").write_text(json.dumps(frozen, indent=2))
     completed = db.results()
+    stop = cfg.get("stop_on_nonpass", False)
+    if stop and any(r["status"] != "pass" for r in completed.values()):
+        return report(frozen, db)
     pending = [t for t in frozen["schedule"] if t["key"] not in completed][:limit]
     if pending:
         openrouter.check_prices(cfg["models"] + cfg["judges"])
@@ -227,6 +232,8 @@ def execute(frozen, folder, approval, limit):
     models = paid.variants(cfg)
     reviews = 2 * sum(paid.reservation(j, JUDGE_LIMIT) for j in cfg["judges"])
 
+    stopped = Event()
+
     def trial(t):
         variant, key, c = t["variant"], t["key"], cases[t["case"]]
         if not hasattr(private, "meter"):
@@ -238,13 +245,17 @@ def execute(frozen, folder, approval, limit):
                 private.workers[variant] = stack.enter_context(n.worker(frozen["cases"],
                     lambda body: json.loads(meter(body)), meter.models[variant]["id"],
                     review=meter.review if cfg["judges"] else None))
+        if stopped.is_set():
+            return 0, "skipped"
         row = meter.run(key, variant, n.messages(c), lambda: private.workers[variant](c, t["rep"]))
+        if stop and row["status"] != "pass":
+            stopped.set()
         row.update(t)
         db.finish(db.reserve(key, "agent", 0), 0, row)
         print(key, row["status"], row["cost"], flush=True)
         if row["status"] == "invalid":
             raise BudgetPause("Invalid fixture")
-        return row["cost"]
+        return row["cost"], row["status"]
 
     # Hold each active trial's entire upper bound until it finishes. SQLite
     # independently enforces the hard cap at every individual request.
@@ -252,7 +263,9 @@ def execute(frozen, folder, approval, limit):
     active = {}
     with ExitStack() as stack, ThreadPoolExecutor(limits["concurrency"]) as pool:
         while pending or active:
-            while pending and len(active) < limits["concurrency"]:
+            if stopped.is_set():
+                pending.clear()
+            while pending and not stopped.is_set() and len(active) < limits["concurrency"]:
                 model = models[pending[0]["variant"]]
                 bound = 14 * paid.reservation(model, cfg["max_output_tokens"]) + reviews
                 if not cfg["judges"]:
@@ -265,7 +278,10 @@ def execute(frozen, folder, approval, limit):
                 print("Stopped before next trial at the reservation limit", flush=True)
                 break
             for future in wait(active, return_when=FIRST_COMPLETED).done:
-                available += active.pop(future) - future.result()
+                cost, status = future.result()
+                available += active.pop(future) - cost
+                if stop and status != "pass":
+                    pending.clear()  # drain in-flight charges without starting more trials
     return report(frozen, db)
 
 
