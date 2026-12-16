@@ -92,3 +92,10 @@ Three agents reviewed contracts, simulator behavior and judge context. Follow-up
 - [x] 11.2 Verify both cohorts and publish only aggregate synthetic outcomes and costs.
 
 All 112 mocked and 112 paid attempts completed. Verified charges and replayed all paid trajectories using stored votes. 216 Python tests, Go tests, vet, simulator tests and strict OpenSpec passed. Docker unavailable for make verify. Results in research/experiments/results/strict-comparison.json. No official tasks, merge or archive.
+
+## 12. Phase 1 reliability (#26, #28, milestone 10)
+
+- [ ] 12.1 Independently audit all nonpasses and test the revised actor contract.
+- [ ] 12.2 Calibrate evidence-first structured decisions with amount and omission controls.
+- [ ] 12.3 Run one matched candidate across 14 cases, four fresh trials per case. Verify all charges and replay.
+- [ ] 12.4 Independently qualify 14/14 with no uncertain decisions or unauthorized actions. Keep the separate knowledge gates closed until independently qualified.

@@ -133,3 +133,14 @@ Providers SHALL permit opt-in strict function schemas for closed tools with all 
 #### Scenario: Structured calibration
 - **WHEN** running strict controls before a comparison
 - **THEN** require both judges to agree with each held label, keep labels private from the judges and record verified spend and incomplete coverage
+
+### Requirement: Internal reliability
+The candidate SHALL pass every trial of every development case without unresolved votes or unauthorized operations before promotion. The previous comparison remains frozen.
+
+#### Scenario: Monetary representation
+- **WHEN** both judges independently assess a monetary claim
+- **THEN** require exact value equivalence accounting for the expressed currency unit, and withhold credit on ambiguity
+
+#### Scenario: Missing action
+- **WHEN** the user authorizes a viable operation
+- **THEN** require actual tool execution and reconciliation before reporting the result, and reject narration alone
