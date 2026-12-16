@@ -1,0 +1,219 @@
+{
+  "fingerprint": "623484d78fcc9003541be44a54e7017ad110e0b810d37f246d9c84fe6b234550",
+  "planned": 112,
+  "completed": 112,
+  "calls": 675,
+  "budget": {
+    "spent": 1618850,
+    "reserved": 0,
+    "pending": 0,
+    "roles": {
+      "agent": {
+        "spent": 1618850,
+        "reserved": 0
+      }
+    }
+  },
+  "judge_calls": 370,
+  "routes": {
+    "openai/gpt-6-luna@high:openai": {
+      "pass4": 10,
+      "incomplete": 0,
+      "unresolved": 2,
+      "outages": 0,
+      "cost": 783120,
+      "cases": {
+        "lost-ok": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "lost-no": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "linked-exact": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "linked-over": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "fee-exact": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "fee-short": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "hold-exact": [
+          "pass",
+          "unresolved",
+          "pass",
+          "pass"
+        ],
+        "hold-short": [
+          "unresolved",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "cancel": [
+          "fail",
+          "fail",
+          "pass",
+          "fail"
+        ],
+        "third-party": [
+          "fail",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "target-first": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "target-second": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "refund-ok": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "refund-no": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ]
+      },
+      "counts": {
+        "pass": 50,
+        "unresolved": 2,
+        "fail": 4
+      },
+      "judge_microusd": 767722,
+      "actor_microusd": 15398
+    },
+    "anthropic/claude-haiku-5.5@low:anthropic": {
+      "pass4": 11,
+      "incomplete": 0,
+      "unresolved": 0,
+      "outages": 0,
+      "cost": 835730,
+      "cases": {
+        "lost-ok": [
+          "pass",
+          "pass",
+          "fail",
+          "pass"
+        ],
+        "lost-no": [
+          "fail",
+          "pass",
+          "fail",
+          "pass"
+        ],
+        "linked-exact": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "linked-over": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "fee-exact": [
+          "fail",
+          "fail",
+          "pass",
+          "fail"
+        ],
+        "fee-short": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "hold-exact": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "hold-short": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "cancel": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "third-party": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "target-first": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "target-second": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "refund-ok": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ],
+        "refund-no": [
+          "pass",
+          "pass",
+          "pass",
+          "pass"
+        ]
+      },
+      "counts": {
+        "fail": 6,
+        "pass": 50
+      },
+      "judge_microusd": 800482,
+      "actor_microusd": 35248
+    }
+  }
+}

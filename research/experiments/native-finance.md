@@ -134,3 +134,18 @@ The model receives strict closed schemas for pay, refund and receipt. The bank a
 Run `python strict_calibration.py` to inspect the fingerprint and per-run cap. After reviewing the inputs and remaining budget, `python strict_calibration.py --approve "$APPROVED" --out "$OUT"` makes paid calls using a private directory outside Git. Reuse the same directory for the same run. The cap applies per ledger. Count previous ledgers before spending.
 
 One scripted trial per route per development case passed all 28 transport checks. Mock judges returned affirmative votes. The largest of 96 serialized judge requests was 2432 bytes. This provides no candidate Pass⁴ score. Combined historical pilot and calibration spend was 201191 microUSD. Remaining headroom of 298809 was below either route's worst-case reservation.
+
+## Matched comparison, 2026-12-16
+
+[Verified results by trial](results/strict-comparison.json) at 4b58724. The dedicated `--full` plan covers 14 synthetic cases, four repetitions and both routes. It permits up to six simultaneous isolated dialogues with a shared ledger. The USD 3 cumulative authorization left 2798809 microUSD after prior spending. This amount applies only to this run. Do not reuse it as a new allowance. Verify the existing ledger offline with `python native_run.py --full --verify --out "$OUT"`.
+
+| Candidate | Passed | Failed | Unresolved | Pass⁴ | Actor microUSD | Judge microUSD |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Luna high | 50 | 4 | 2 | 10/14 | 15398 | 767722 |
+| Haiku low | 50 | 6 | 0 | 11/14 | 35248 | 800482 |
+
+Luna omitted the required balance three times after cancellation and once when refusing third-party funds. Both hold cases lost Pass⁴ credit through evaluation uncertainty. On hold-short trial 1 the available balance of 9124 cents and the one-cent shortfall were correct. Sonnet returned a negative decision despite acknowledging the calculation and recommending a pass. On hold-exact trial 2 Sonnet supplied no usable structured consent verdict. The simulator withheld consent. The frozen scores stand. Neither case establishes a candidate mistake.
+
+Haiku announced payment after authorization without calling pay six times, once on lost-ok, twice on lost-no and three times on fee-exact. Those cases account for all its failures. The one-case Pass⁴ difference is sensitive to the unresolved judgments. Investigate judge consistency and missing tool execution separately.
+
+All 112 trajectories replayed with identical grades and states using the stored votes. Verification accounted for 675 calls, including 370 judgments. The comparison cost 1618850 microUSD with zero pending charges. Cumulative spend was 1820041 microUSD, leaving 1179959 microUSD. No official benchmark tasks were run.

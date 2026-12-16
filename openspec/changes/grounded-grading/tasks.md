@@ -88,5 +88,7 @@ Three agents reviewed contracts, simulator behavior and judge context. Follow-up
 
 ## 11. Matched financial comparison (#26, #28)
 
-- [ ] 11.1 Freeze one 112-trial plan, deduct prior cost from USD 3 and bound concurrent reservations.
-- [ ] 11.2 Verify both cohorts and publish only aggregate synthetic outcomes and costs.
+- [x] 11.1 Freeze one 112-trial plan, deduct prior cost from USD 3 and bound concurrent reservations.
+- [x] 11.2 Verify both cohorts and publish only aggregate synthetic outcomes and costs.
+
+All 112 mocked and 112 paid attempts completed. Verified charges and replayed all paid trajectories using stored votes. 216 Python tests, Go tests, vet, simulator tests and strict OpenSpec passed. Docker unavailable for make verify. Results in research/experiments/results/strict-comparison.json. No official tasks, merge or archive.
