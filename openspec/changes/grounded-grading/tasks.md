@@ -95,7 +95,11 @@ All 112 mocked and 112 paid attempts completed. Verified charges and replayed al
 
 ## 12. Phase 1 reliability (#26, #28, milestone 10)
 
-- [ ] 12.1 Independently audit all nonpasses and test the revised actor contract.
-- [ ] 12.2 Calibrate evidence-first structured decisions with amount and omission controls.
+- [x] 12.1 Independently audit all nonpasses and test the revised actor contract.
+- [x] 12.2 Calibrate evidence-first structured decisions with amount and omission controls.
 - [ ] 12.3 Run one matched candidate across 14 cases, four fresh trials per case. Verify all charges and replay.
 - [ ] 12.4 Independently qualify 14/14 with no uncertain decisions or unauthorized actions. Keep the separate knowledge gates closed until independently qualified.
+- [x] 12.5 Independently verify scheduled trial identities, tool effects and promotion logic.
+- [x] 12.6 Diagnose public retrieval misses using general changes and preserve the baseline.
+
+Both 238-test Python runs passed. Go tests, vet, simulator tests, local positive and negative health probes, nine offline acceptance tests and strict validation passed. Docker unavailable for make verify. Independent replay checked all 16 completed trials and 104 calls, including ten authorized writes. One unresolved cancellation disqualifies the candidate. Two pending requests remain reserved in the interrupted checkpoint. See research/experiments/results/luna-reliability.json. No official tasks, merge or archive.

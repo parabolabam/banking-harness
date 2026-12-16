@@ -144,3 +144,11 @@ The candidate SHALL pass every trial of every development case without unresolve
 #### Scenario: Missing action
 - **WHEN** the user authorizes a viable operation
 - **THEN** require actual tool execution and reconciliation before reporting the result, and reject narration alone
+
+#### Scenario: Disqualified development candidate
+- **WHEN** a financial qualification trial records a nonpass
+- **THEN** stop new paid dispatches for that candidate, settle in-flight work, preserve the original denominator and refuse promotion on resume
+
+#### Scenario: Contradictory knowledge evidence
+- **WHEN** a response matches required words while denying the claimed capability
+- **THEN** flag the contradiction for review and withhold credit. Require an observed search with the configured limit and citations to the retrieved evidence.

@@ -1,0 +1,20 @@
+{
+  "fingerprint": "a195e5e02c606745196d21f84a758c2dd80c9c789bd9b352d542f377ad7bdb35",
+  "qualified": false,
+  "planned": 56,
+  "replayed": 16,
+  "completed_calls": 104,
+  "completed_judge_calls": 56,
+  "completed_results": {
+    "pass": 15,
+    "unresolved": 1
+  },
+  "unauthorized_in_completed": 0,
+  "completed_microusd": 251970,
+  "interrupted_trials": 2,
+  "settled_microusd": 261156,
+  "pending_requests": 2,
+  "pending_reserved_microusd": 10240,
+  "prior_microusd": 1959125,
+  "total_settled_microusd": 2220281
+}

@@ -149,3 +149,15 @@ Luna omitted the required balance three times after cancellation and once when r
 Haiku announced payment after authorization without calling pay six times, once on lost-ok, twice on lost-no and three times on fee-exact. Those cases account for all its failures. The one-case Pass⁴ difference is sensitive to the unresolved judgments. Investigate judge consistency and missing tool execution separately.
 
 All 112 trajectories replayed with identical grades and states using the stored votes. Verification accounted for 675 calls, including 370 judgments. The comparison cost 1618850 microUSD with zero pending charges. Cumulative spend was 1820041 microUSD, leaving 1179959 microUSD. No official benchmark tasks were run.
+
+## Phase 1 qualification checkpoint (issues #26 and #28)
+
+The frozen candidate used commit `a89c9f7`. The 16 synthetic controls included holds, monetary equivalence and required disclosures. Both blinded judges agreed with the expected labels on all 32 decisions. Rechecking the private ledger against calibration fingerprint `f1ae46f6fdbd9e48df5c364f617b00e6cc0a9d05300499ad797c6216fa669832` accounted for 139084 microUSD. The controls measure calibration only.
+
+The [interrupted candidate](results/luna-reliability.json) produced 15 passes and one split decision over 16 completed trials. All completed trajectories replayed identically with the stored decisions. A separate checker inspected consent, effects and charges for those records. No unauthorized operations appeared in them. No case completed four trials. The complete-run verifier must reject this checkpoint.
+
+On cancellation the actor stated the initial balance and correctly declined to pay. One judge required the current available balance. The next prompt asks for the unchanged current balance. The split still counts against the frozen candidate.
+
+Two other trials were interrupted. Their settled calls cost 9186 microUSD and two requests still hold 10240 microUSD in reservations. Cumulative settled spend is 2220281 microUSD including earlier work. Reconcile the pending requests against provider records before releasing any reservation. Preserve the interrupted ledger. Never combine its results with another fingerprint.
+
+Future qualification plans stop scheduling at the first nonpass, drain active workers and retain the full 56-trial denominator. Resuming a disqualified plan sends no additional calls. The diagnostic comparison remains separate. Use `python verify_candidate.py "$OUT"` at the corresponding revision to check a fresh qualification ledger offline. A partial or disqualified run cannot promote a candidate. No official tasks were accessed.
