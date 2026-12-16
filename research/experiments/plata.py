@@ -88,10 +88,10 @@ def score(case, result):
     return grade
 
 
-def preflight(dataset=DATA / "plata_dev.json"):
+def preflight(dataset=DATA / "plata_dev.json", *, split="pilot"):
     """Check the fixed BM25 query policy without inference or model downloads."""
     with tempfile.TemporaryDirectory() as tmp:
-        path = corpus("pilot", Path(tmp) / "pilot.json")
+        path = corpus(split, Path(tmp) / "corpus.json")
         check_retrieval(path, dataset)
 
 
@@ -103,12 +103,12 @@ def check_retrieval(path, dataset):
 
 
 @contextmanager
-def model_worker(size, prompt, meter=None):
+def model_worker(size, prompt, meter=None, *, split="pilot"):
     import local
     import models
 
     with tempfile.TemporaryDirectory() as tmp:
-        path = corpus("pilot", Path(tmp) / "pilot.json")
+        path = corpus(split, Path(tmp) / "corpus.json")
         server = nullcontext((None, size)) if meter else models.server(size)
         options = {"meter": meter} if meter else {}
         with server as spec, local.agent(ROOT, *spec, path, prompt, **options) as ask:

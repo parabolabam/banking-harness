@@ -141,7 +141,12 @@ def billed(model, call, maximum):
     for field, bound in (("input_tokens", model.get("input_bound", paid.INPUT_BOUND)), ("output_tokens", maximum)):
         if type(call[field]) is not int or not 0 <= call[field] <= bound:
             raise ValueError("Invalid usage")
-    cost = int(rate(call["cost_usd"]).to_integral_value(rounding=ROUND_CEILING))
+    actual = rate(call["cost_usd"])
+    ceiling = (Decimal(model["write"]) * call["input_tokens"]
+               + Decimal(model["output"]) * call["output_tokens"])
+    if actual > ceiling:
+        raise ValueError("Charge exceeds locked rates for reported usage")
+    cost = int(actual.to_integral_value(rounding=ROUND_CEILING))
     if not call["input_tokens"] or not 0 < cost <= paid.reservation(model, maximum):
         raise ValueError("Unconfirmed or excessive charge")
     return cost

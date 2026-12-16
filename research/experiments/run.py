@@ -23,13 +23,15 @@ ROOT = HERE.parents[1]
 DATA = HERE.parent / "retrieval"
 SETS = HERE / "datasets"
 BANKING = {"banking", "evidence"}
-ROUTER_SUITES = {"openrouter", "savings", *BANKING}
+VALIDATION = {"plata_holdout": "openrouter", "nu_gate": "plata_holdout"}
+ROUTER_SUITES = {"openrouter", "savings", *BANKING, *VALIDATION}
 GATEWAYS = {**dict.fromkeys(ROUTER_SUITES, "OPENROUTER_API_KEY"), "paid": "OPENAI_API_KEY"}
 MODEL_SUITES = {"plata", *GATEWAYS} - {"savings"}
 SUITES = {"savings": SETS / "operations.json", "operations": SETS / "operations.json",
           "evidence": SETS / "banking_pairs.json", "banking": SETS / "banking.json", "dialogue": SETS / "knowledge.json", "bank": SETS / "synthetic.json",
           "retrieval": DATA / "queries.json", "plata": SETS / "plata_dev.json",
           "paid": SETS / "plata_dev.json", "openrouter": SETS / "plata_dev_v3.json"}
+SUITES.update({stage: SETS / f"{stage}.json" for stage in VALIDATION})
 LIMITS = {"total": 0, "trial": 0, "concurrency": 1,
           "roles": dict.fromkeys(["agent", "simulator", "judges", "optimizer"], 0)}
 ARTIFACTS = ("manifest.json", "trials.jsonl", "report.json")
@@ -56,7 +58,60 @@ def cases(suite):
     return rows
 
 
-def build_plan(suite, seed, prompt=None, *, pilot=False, recover=None, controlled=False):
+def rebuild(plan):
+    cfg = plan["config"]
+    return build_plan(cfg["suite"], plan["seed"], cfg.get("prompt") if cfg["suite"] == "plata" else None,
+                      pilot=cfg.get("pilot", False), recover=cfg.get("recovery", {}).get("path"),
+                      controlled=cfg.get("agent") == "savings-controller-v1", **cfg.get("selection", {}))
+
+
+def selection(suite, seed, route, cap, previous):
+    """Require the same frozen route and a reviewed perfect run before reading the next split."""
+    import openrouter
+    import paid
+
+    if suite not in ("openrouter", *BANKING, *VALIDATION):
+        raise ValueError("Route selection requires an OpenRouter knowledge suite")
+    settings = openrouter.settings()
+    card = paid.variants(settings).get(route)
+    if (not card or type(cap) is not int or
+            not paid.reservation(card, settings["max_output_tokens"]) <= cap <= settings["limits"]["total"]):
+        raise ValueError("Specify a registered --route and a sufficient --cap-microusd within the configured limit")
+    options = dict(route=route, cap=cap)
+    if suite not in VALIDATION:
+        if previous is not None:
+            raise ValueError("--previous requires a validation gate")
+        return options, None
+    if not previous:
+        raise ValueError("Validation requires the preceding reviewed run")
+    import knowledge_review
+    import plata
+
+    folder = Path(previous).resolve(strict=True)
+    prior = json.loads((folder / "manifest.json").read_bytes())["plan"]
+    cfg = prior["config"]
+    if (cfg["suite"] != VALIDATION[suite] or prior["seed"] != seed or
+            cfg.get("selection", {}).get("route") != route or prior != rebuild(prior)):
+        raise ValueError("Preceding stage, seed or frozen candidate changed")
+    report = verify(folder)
+    if (not report["complete"] or not report["data_valid"] or
+            report["counts"]["pass"] != len(prior["schedule"])):
+        raise ValueError("Validation requires complete 4/4 success on every preceding task")
+    index = {case["id"]: case for case in cases(cfg["suite"])}
+    for line in (folder / "trials.jsonl").read_bytes().splitlines():
+        row = json.loads(line)
+        grade = plata.score(index[row["case"]], row["result"])
+        if not grade["passed"] or grade != row["grade"]:
+            raise ValueError("Cannot reproduce the previous grades")
+    if knowledge_review.verify(folder) is not True:
+        raise ValueError("Missing semantic agreement")
+    options["previous"] = str(folder)
+    return options, dict(plan=prior["fingerprint"], outcome=report["outcome_sha256"],
+                         review=digest((folder / "knowledge-review.json").read_bytes()))
+
+
+def build_plan(suite, seed, prompt=None, *, pilot=False, recover=None, controlled=False,
+               route=None, cap=None, previous=None):
     if controlled and (suite != "savings" or pilot or recover):
         raise ValueError("Controller requires a fresh full savings run")
     if recover and (suite != "savings" or not pilot):
@@ -65,6 +120,11 @@ def build_plan(suite, seed, prompt=None, *, pilot=False, recover=None, controlle
         raise ValueError("Pilot requires evidence or savings")
     if suite not in SUITES or type(seed) is not int or not 0 <= seed < 2**63:
         raise ValueError("expected a development suite and a nonnegative 63-bit seed")
+    selected = None
+    if suite in VALIDATION or any(x is not None for x in (route, cap, previous)):
+        if pilot or prompt is not None:
+            raise ValueError("Single-route runs require the full registered protocol")
+        selected, prerequisite = selection(suite, seed, route, cap, previous)
     files = [SUITES[suite], HERE / "requirements.txt", HERE / "Dockerfile",
              ROOT / "core/go.mod", ROOT / "core/go.sum", ROOT / "protocols/harness/v1/agent.proto"]
     if suite == "retrieval":
@@ -128,6 +188,14 @@ def build_plan(suite, seed, prompt=None, *, pilot=False, recover=None, controlle
                 import openrouter
                 files += [openrouter.CONFIG, openrouter.LOCK, HERE / "openrouter.py"]
                 config.update(openrouter.settings(), task_count=task_count)
+                if selected:
+                    config.update(selection=selected, models=[paid.variants(config)[route]])
+                    config["limits"].update(total=cap, roles={"agent": cap})
+                    if prerequisite:
+                        config.update(prerequisite=prerequisite)
+                        files.append(HERE / "knowledge_review.py")
+                        if suite == "nu_gate":
+                            files.append(SETS / "nu.json")
                 if suite in BANKING:
                     import banking
                     files += [HERE / "banking.py", banking.DOCS, banking.PROMPT]
@@ -139,6 +207,8 @@ def build_plan(suite, seed, prompt=None, *, pilot=False, recover=None, controlle
             config.update(purpose="paid development", metric="grounded Plata paid v3" if suite == "openrouter" else "grounded Plata paid v2",
                           settings={k: v for k, v in models.SETTINGS.items()
                                     if k not in ("sampling", "max_output_tokens")})
+            if suite in VALIDATION:
+                config.update(purpose="paid validation", metric=f"Grounded knowledge validation: {suite}")
             if suite in BANKING:
                 config["metric"] = "Synthetic banking knowledge v1"
             if suite == "evidence":
@@ -221,12 +291,26 @@ def summarize(plan, rows, budget):
     return summary
 
 
+def claim_gate(plan, out):
+    """Bind one validation attempt to the reviewed run, allowing only checkpoint resumes."""
+    cfg = plan["config"]
+    marker = Path(cfg["selection"]["previous"]) / (cfg["suite"] + "-attempt.json")
+    record = encode(dict(fingerprint=plan["fingerprint"], directory=str(out.resolve())))
+    with marker.open("a+b") as stream:
+        fcntl.flock(stream, fcntl.LOCK_EX)
+        stream.seek(0)
+        saved = stream.read()
+        if saved and saved != record:
+            raise ValueError("Validation already registered, resume the original checkpoint")
+        if not saved:
+            stream.write(record)
+            stream.flush()
+            os.fsync(stream.fileno())
+
+
 def execute(plan, out, limit=None, *, approval=None):
     if plan["config"]["suite"] in GATEWAYS:
-        if not approval or approval != plan["fingerprint"] or plan != build_plan(
-                plan["config"]["suite"], plan["seed"], pilot=plan["config"].get("pilot", False),
-                recover=plan["config"].get("recovery", {}).get("path"),
-                controlled=plan["config"].get("agent") == "savings-controller-v1"):
+        if not approval or approval != plan["fingerprint"] or plan != rebuild(plan):
             raise ValueError("Approve the exact paid plan fingerprint with --approve")
         key = GATEWAYS[plan["config"]["suite"]]
         if not os.getenv(key, "").strip():
@@ -240,7 +324,7 @@ def execute(plan, out, limit=None, *, approval=None):
 
 
 def _execute(plan, out, limit):
-    suite, seed = plan["config"]["suite"], plan["seed"]
+    suite = plan["config"]["suite"]
     if limit is not None and limit < 1:
         raise ValueError("limit must be positive")
     manifest, database = out / "manifest.json", out / "ledger.sqlite"
@@ -288,17 +372,22 @@ def _execute(plan, out, limit):
             elif suite == "banking":
                 import banking as worker_module
                 worker_module.preflight()
+            elif suite in VALIDATION:
+                plata.preflight(SUITES[suite], split=suite)
             else:
                 plata.preflight(SUITES[suite])
         if suite in ROUTER_SUITES:
             import openrouter
             openrouter.check_prices(plan["config"]["models"])
+        if suite in VALIDATION:
+            claim_gate(plan, out)
         (out / "SHA256SUMS").unlink(missing_ok=True)
         for size, group in groupby(todo, key=lambda pair: pair[1].get("size")):
             if suite in MODEL_SUITES:
                 model = meter.models[size]["id"] if meter else size
                 worker = worker_module.model_worker if suite in BANKING else plata.model_worker
-                runner = worker(model, plan["config"]["prompt"], meter)
+                runner = worker(model, plan["config"]["prompt"], meter,
+                                **({"split": suite} if suite in VALIDATION else {}))
             elif suite == "savings":
                 import savings
                 runner = savings.worker(ROOT, list(by_id.values()), meter.models[size]["id"], meter)
@@ -326,10 +415,7 @@ def _execute(plan, out, limit):
                         token = db.reserve(key, role, 0)
                         result = run(case, spec["seed"])
                         db.finish(token, 0 if suite == "plata" else result["cost"], {**result, **spec})
-    override = plan["config"].get("prompt") if suite == "plata" else None
-    if build_plan(suite, seed, override, pilot=plan["config"].get("pilot", False),
-                recover=plan["config"].get("recovery", {}).get("path"),
-                controlled=plan["config"].get("agent") == "savings-controller-v1") != plan:
+    if rebuild(plan) != plan:
         raise ValueError("inputs changed during execution, discard run")
     completed = db.results()
     rows = [completed[key] for key in ids[:len(completed)]]
@@ -366,6 +452,9 @@ def main():
     parser.add_argument("--pilot", action="store_true", help="Run one matched evidence or savings pair per variant")
     parser.add_argument("--controlled", action="store_true", help="Use the savings policy and model intent parser")
     parser.add_argument("--recover", type=Path, help="Retired savings pilot directory")
+    parser.add_argument("--route", help="One registered OpenRouter knowledge variant, including effort and tag")
+    parser.add_argument("--cap-microusd", "--cap", dest="cap", type=int, help="Single-route total cap in microUSD")
+    parser.add_argument("--previous", type=Path, help="Sealed and reviewed preceding run for validation")
     parser.add_argument("--approve", help="Exact fingerprint of the paid development plan")
     args = parser.parse_args()
     if args.pilot and args.suite not in ("evidence", "savings"):
@@ -379,7 +468,12 @@ def main():
             parser.error("verify requires --out only")
         result = verify(args.out)
     else:
-        plan = build_plan(args.suite, args.seed, args.prompt.read_text() if args.prompt else None, pilot=args.pilot, recover=args.recover, controlled=args.controlled)
+        try:
+            plan = build_plan(args.suite, args.seed, args.prompt.read_text() if args.prompt else None,
+                              pilot=args.pilot, recover=args.recover, controlled=args.controlled,
+                              route=args.route, cap=args.cap, previous=args.previous)
+        except (ValueError, OSError) as exc:
+            parser.error(str(exc))
         if args.plan:
             print(json.dumps(plan, indent=2))
             return

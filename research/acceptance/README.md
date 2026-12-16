@@ -14,7 +14,7 @@ work=$(mktemp -d)
 (cd core && go build -mod=readonly -o "$work/banking-trial" ../research/acceptance/trial.go)
 python -m grpc_tools.protoc -Iprotocols --python_out="$work" --grpc_python_out="$work" protocols/harness/v1/agent.proto
 export PYTHONPATH="$work"
-(cd research/acceptance && TRIAL_BINARY="$work/banking-trial" python -m unittest test_adapter test_runner test_process)
+(cd research/acceptance && TRIAL_BINARY="$work/banking-trial" python -m unittest test_adapter test_runner test_process test_actor_meter)
 ```
 
 ## Freeze and preflight
@@ -25,7 +25,7 @@ Keep the upstream checkout, private artifacts and credentials outside this repos
 Use an isolated environment with the pinned release's text and knowledge dependencies
 and compatible generated gRPC clients. Record exact versions and generated file hashes.
 
-Prepare a private JSON object with exactly the keys below. Example values are
+For a direct route prepare a private JSON object with the keys below. Example values are
 placeholders. Review each tool's actual effects independently before declaring it.
 
 ```json
@@ -53,7 +53,9 @@ python research/acceptance/runner.py --config "$PLAN" --upstream "$UPSTREAM" --b
 
 1. Independently approve the fingerprint and the full [experiment record](../experiments/protocol.md).
    The digest covers the config, binary digest, runner, adapter and selected upstream
-   options. It cannot attest to provider behavior, dependency state or effective tool semantics.
+   options. The fingerprint includes interpreter version, package versions and RECORD
+   hashes, and the generated client files. Installed package files are not rehashed.
+   Review provider behavior and effective tool semantics independently.
 2. Check that every supplied tool is genuinely read-only and that the actual names
    equal the frozen list. Never derive this list automatically or label writes as reads.
    If mutating tools are required, this version cannot evaluate the full domain.
@@ -64,7 +66,8 @@ python research/acceptance/runner.py --config "$PLAN" --upstream "$UPSTREAM" --b
    a private temporary config and replaces its loopback Go process on the next trial.
 4. Arrange explicit funding, external spending limits, an overall timeout and protected
    logs. Inject HARNESS_API_KEY plus separate upstream simulator, grader and retrieval
-   credentials where required. The launcher does not enforce a dollar budget.
+   credentials where required. The direct route requires an externally enforced budget.
+   For OpenRouter use the metered route below.
 5. Only an authorized operator may add both `--execute` and `--approved-sha256 HEX`
    to the preflight command. Use one process and one worker. Never run parallel copies.
    The upstream seed controls scheduling and cannot guarantee model determinism.
@@ -83,3 +86,23 @@ to each repetition, prints task counts and the observed fraction passing all fou
 and exits unsuccessfully below 95%. Verify the effective domain and model identities
 separately. The adapter reports usage deltas per reply. Missing prices remain unknown.
 Do not infer free inference from upstream aggregates or incomplete usage.
+
+
+## OpenRouter actor
+
+For the OpenRouter endpoint `https://openrouter.ai/api/v1/responses`, add
+`actor_meter` to the private config using the output of
+`actor_meter.plan(route, total, trial)`. Both limits are integer microUSD and
+the route must match a deployment in the research lock. Set the model field
+to the selected card's ID. Supply OPENROUTER_API_KEY to the launcher. The
+per-trial Go worker receives a private loopback URL without a provider key.
+The relay checks the price lock, enforces the actor caps, verifies the provider
+and charge, and records accounting metadata without prompts or answers.
+
+The ledger covers the actor alone. Separately enforce limits for the upstream
+user, judge and retrieval before any live run. Keep all roles within the shared
+approved budget. Pending requests retain their full reservations. The actor
+ledger is private under `DATA_DIR/simulations/.actor-<fingerprint>`.
+The exclusive `.frozen-<fingerprint>.started` marker survives errors. All
+workers must use the same protected simulation directory. This guard does
+not coordinate different installations.

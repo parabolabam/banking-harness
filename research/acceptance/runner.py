@@ -81,6 +81,8 @@ def agent_service(binary: Path, endpoint, model, prompt, pb_grpc, read_only_tool
                                              instructions=prompt + "\n\n" + policy)))
             env = {k: os.environ[k] for k in ("PATH", "SSL_CERT_FILE", "SSL_CERT_DIR",
                                               "HARNESS_API_KEY") if k in os.environ}
+            if endpoint.startswith("http://127.0.0.1:"):
+                env.pop("HARNESS_API_KEY", None)
             env.update(TRIAL_CONFIG=str(path), HARNESS_ENDPOINT=endpoint, HARNESS_MODEL=model)
             executable = Path(directory) / "trial-service"
             shutil.copyfile(binary, executable)
@@ -150,7 +152,7 @@ def claim_run(output):
 
 
 def preflight(config, binary, upstream):
-    if set(config) != FIELDS or type(config["seed"]) is not int:
+    if set(config) not in (FIELDS, FIELDS | {"actor_meter"}) or type(config["seed"]) is not int:
         raise ValueError("Unexpected frozen configuration")
     _names(config["read_only_tools"])
     strings = FIELDS - {"seed", "read_only_tools"}
@@ -160,6 +162,17 @@ def preflight(config, binary, upstream):
     if (endpoint.scheme != "https" or not endpoint.hostname or endpoint.username is not None
             or endpoint.query or endpoint.fragment or not endpoint.path.endswith("/v1/responses")):
         raise ValueError("Expected HTTPS /v1/responses without credentials, query or fragment")
+    if endpoint.hostname.rstrip(".") == "openrouter.ai" or "actor_meter" in config:
+        import actor_meter
+        if config["endpoint"] != actor_meter.openrouter.BASE + "/responses" or "actor_meter" not in config:
+            raise ValueError("Expected metered OpenRouter endpoint")
+        meter = config["actor_meter"]
+        card, = meter["models"]
+        limits = meter["limits"]
+        expected = actor_meter.plan(card["variant"], limits["total"], limits["trial"])
+        if (card["id"] != config["model"]
+                or json.dumps(meter, sort_keys=True) != json.dumps(expected, sort_keys=True)):
+            raise ValueError("Frozen actor plan mismatch")
     if config["binary_sha256"] != digest(binary):
         raise ValueError("Binary mismatch")
     def git(*args):
@@ -221,8 +234,9 @@ def main():
     if not args.execute:
         print("Offline preflight SHA-256", fingerprint)
         return
-    if args.approved_sha256 != fingerprint or not os.getenv("HARNESS_API_KEY"):
-        parser.error("Execution requires approved fingerprint and HARNESS_API_KEY")
+    key = "OPENROUTER_API_KEY" if "actor_meter" in cfg else "HARNESS_API_KEY"
+    if args.approved_sha256 != fingerprint or not os.getenv(key):
+        parser.error("Execution requires approved fingerprint and " + key)
 
     from harness.v1 import agent_pb2 as pb, agent_pb2_grpc as pb_grpc
     from adapter import register
@@ -237,9 +251,18 @@ def main():
     from tau2.metrics.agent_metrics import is_successful
     from tau2.utils.utils import DATA_DIR
 
-    with agent_service(args.binary, cfg["endpoint"], cfg["model"], cfg["prompt"],
-                       pb_grpc, cfg["read_only_tools"], cfg["binary_sha256"]) as start:
-        register(start, pb)
+    gateway = None
+    with ExitStack() as stack:
+        endpoint = cfg["endpoint"]
+        if "actor_meter" in cfg:
+            import actor_meter
+            folder = DATA_DIR / "simulations" / (".actor-" + fingerprint)
+            gateway = stack.enter_context(actor_meter.relay(
+                cfg["actor_meter"], folder, fingerprint, cfg["prompt"], cfg["read_only_tools"]))
+            endpoint = gateway.url
+        start = stack.enter_context(agent_service(args.binary, endpoint, cfg["model"], cfg["prompt"],
+                                    pb_grpc, cfg["read_only_tools"], cfg["binary_sha256"]))
+        register(gateway.wrap(start) if gateway else start, pb)
         config = TextRunConfig(**options, save_to="frozen-" + fingerprint)
         if any(getattr(config, k) != v for k, v in options.items()):
             raise RuntimeError("Upstream changed frozen options")
@@ -247,6 +270,10 @@ def main():
         expected = [t.id for t in get_tasks(task_set_name=config.domain, task_split_name=None)]
         results = run_domain(config)
     report = assess(expected, results.simulations, is_successful)
+    if gateway:
+        if len(gateway.db.results()) != report["trials"]:
+            raise RuntimeError("Actor trial count mismatch")
+        report["actor_microusd"] = gateway.db.summary()["spent"]
     print(json.dumps(report, sort_keys=True))
     if not report["meets_target"]:
         raise SystemExit("Pass^4 below target")
