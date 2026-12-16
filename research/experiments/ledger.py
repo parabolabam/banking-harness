@@ -92,6 +92,10 @@ class Ledger:
             if updated.rowcount != 1:
                 raise ValueError("unknown or settled token, or charge exceeds reservation")
 
+    def dispatch(self, token, exchange, body):
+        import cumulative
+        return cumulative.dispatch(self, token, exchange, body)
+
     def settle(self, token: str, actual: int):
         self._charge(token, actual)
 

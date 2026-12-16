@@ -117,3 +117,14 @@ Both 238-test Python runs passed. Go tests, vet, simulator tests, local positive
 - [ ] 13.9 Freeze the configuration and independently verify the full official denominator and Pass⁴.
 
 The recovery branch contains offline controls only. The live gates remain closed.
+
+## 14. Financial evidence and account checks (#26, #28, milestone 10)
+
+- [x] 14.1 Verify the financial controls in a read-only transaction before the candidate starts.
+- [x] 14.2 Check the judge inputs, serial reservations and exact trial charges with synthetic fixtures.
+- [x] 14.3 Test a shared account across concurrent plans and retain the holds after an interruption.
+- [x] 14.4 Block the legacy acceptance commands until all roles have verified meters.
+- [ ] 14.5 Verify the provider statement and the available credit before account initialization.
+- [ ] 14.6 Verify the acceptance transport and each role against a separate account record.
+
+The local tests use synthetic accounts. The public repository contains no real account statement.

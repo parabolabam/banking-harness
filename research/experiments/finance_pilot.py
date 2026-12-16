@@ -64,7 +64,7 @@ def execute(frozen, folder, approval, limit):
     schedule = [(c, variant) for c in frozen["cases"] for variant in meter.models]
     remaining = [(c, v) for c, v in schedule if v + "/" + c["id"] not in completed]
     if remaining:
-        openrouter.check_prices(config["models"])
+        openrouter.check_prices(config["models"], account=db)
     for case, variant in remaining[:limit]:
         key = variant + "/" + case["id"]
         model = meter.models[variant]["id"]

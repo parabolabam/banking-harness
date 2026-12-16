@@ -25,3 +25,21 @@ Keep `cases.json` and `docs.json` outside Git in `BANKING_BLIND_DIR`.
 The registry at `~/.banking-harness/claims` permits one complete attempt per case file on this account.
 The registry cannot prevent a reset or a second attempt on another host.
 The support meter lacks a verified upstream transport. Keep official execution closed.
+
+## Account and finance checks
+
+The account file is `~/.banking-harness/account.sqlite`. The HTTP transports require a private account.
+The initial record requires the prior charges, held amounts, available credit and the SHA-256 digest of the reconciliation statement.
+The code checks the digest format only. An independent reviewer must verify the statement and the provider receipts.
+Never initialize the account from the recovery snapshot.
+
+Each approved run registers a fresh ledger before the first call.
+The shared account checks the plan, the ledger path and each prior charge before a request.
+A transport failure retains the full reservation. A local settlement precedes the shared settlement.
+An interruption between those operations requires an independent account review.
+The account covers one local installation. It cannot track charges from another device or detect a rollback of both databases.
+
+The financial candidate requires a separate `finance-calibration` directory beside `finance`.
+The verifier checks 16 controls and 32 votes with the default cap of 250000 microUSD.
+The candidate uses one worker. Each judge receipt includes the hash of its input.
+The verifier reconstructs each input from the financial events. These checks do not authenticate the provider receipts.

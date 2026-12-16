@@ -161,7 +161,9 @@ def preflight(config, binary, upstream):
     if any(not isinstance(config[k], str) or not config[k].strip() for k in strings):
         raise ValueError("Missing frozen input")
     endpoint = urlsplit(config["endpoint"])
-    if (endpoint.scheme != "https" or not endpoint.hostname or endpoint.username is not None
+    if (any(c.isspace() or ord(c) < 32 or ord(c) == 127 or c == "\\" for c in config["endpoint"])
+            or endpoint.port == 0 or endpoint.netloc.endswith(":")
+            or endpoint.scheme != "https" or not endpoint.hostname or endpoint.username is not None
             or endpoint.query or endpoint.fragment or not endpoint.path.endswith("/v1/responses")):
         raise ValueError("Expected HTTPS /v1/responses without credentials, query or fragment")
     if endpoint.hostname.rstrip(".") == "openrouter.ai" or "actor_meter" in config:
@@ -206,8 +208,10 @@ def preflight(config, binary, upstream):
 def assess(task_ids, simulations, is_successful):
     """Check the complete Cartesian product before computing observed Pass^4."""
     terminations = Counter()
+    if any(not isinstance(k, str) or not k or k != k.strip() for k in task_ids):
+        raise ValueError("Invalid expected task identifier")
     scores = {key: {} for key in task_ids}
-    if not scores or len(scores) != len(task_ids) or any(not k for k in scores):
+    if not scores or len(scores) != len(task_ids):
         raise ValueError("Invalid expected task set")
     for run in simulations:
         if (run.task_id not in scores or type(run.trial) is not int
@@ -220,7 +224,10 @@ def assess(task_ids, simulations, is_successful):
         if type(reward) not in (int, float) or not math.isfinite(reward) or not 0 <= reward <= 1:
             raise ValueError("Missing or invalid grade")
         terminations[run.termination_reason] += 1
-        scores[run.task_id][run.trial] = bool(is_successful(reward))
+        outcome = is_successful(reward)
+        if type(outcome) is not bool:
+            raise ValueError("Invalid grade decision")
+        scores[run.task_id][run.trial] = outcome
     if any(len(trials) != 4 for trials in scores.values()):
         raise ValueError("Incomplete trial coverage")
     passed = sum(all(trials.values()) for trials in scores.values())
@@ -233,6 +240,23 @@ def assess(task_ids, simulations, is_successful):
                 meets_target=100 * passed >= 95 * total)
 
 
+def _unique_object(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("Duplicate field in frozen configuration")
+    return obj
+
+
+def _reject_constant(_):
+    raise ValueError("Nonfinite number in frozen configuration")
+
+
+def _execution_gate(parser):
+    # No recovered artifact binds a qualified candidate to all four trial slots.
+    # Require independent evidence and verified transport before any launch path.
+    parser.error("Execution requires independent internal qualification and verified metering for all roles")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("binary", "config", "upstream"):
@@ -240,14 +264,16 @@ def main():
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--approved-sha256")
     args = parser.parse_args()
-    cfg = json.loads(args.config.read_text())
+    if args.execute:
+        _execution_gate(parser)
+    cfg = json.loads(args.config.read_text(), object_pairs_hook=_unique_object, parse_constant=_reject_constant)
     options, fingerprint = preflight(cfg, args.binary, args.upstream)
     if not args.execute:
         print("Offline preflight SHA-256", fingerprint)
         return
-    if "support_meter" in cfg:
-        parser.error("Support meter requires a verified upstream transport before execution")
-    key = "OPENROUTER_API_KEY" if "actor_meter" in cfg else "HARNESS_API_KEY"
+    if "support_meter" not in cfg:
+        parser.error("Legacy plans support offline preflight only")
+    key = "OPENROUTER_API_KEY"
     if args.approved_sha256 != fingerprint or not os.getenv(key):
         parser.error("Execution requires approved fingerprint and " + key)
 

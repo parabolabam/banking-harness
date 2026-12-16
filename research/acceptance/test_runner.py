@@ -1,4 +1,5 @@
 """No upstream checkout, benchmark import or model calls required."""
+import io
 import json
 import os
 import sys
@@ -173,3 +174,50 @@ time.sleep(60)
                 self.assertFalse({"HARNESS_API_KEY", "OPENROUTER_API_KEY"} & kwargs["env"].keys())
                 self.assertTrue(kwargs.get("start_new_session"))
                 self.assertEqual(Path(kwargs["env"]["TRIAL_CONFIG"]).stat().st_mode & 0o777, 0o600)
+
+    def test_no_execution_before_internal_qualification(self):
+        # No user input or credentials can substitute for the absent evidence gate.
+        for extra in ({}, {"actor_meter": {}}, {"actor_meter": {}, "support_meter": {}}):
+            with self.subTest(keys=list(extra)), patch.object(sys, "argv", [
+                    "runner.py", "--config", "fixture", "--binary", "fixture", "--upstream", "fixture",
+                    "--execute", "--approved-sha256", "a" * 64]), patch.dict(os.environ, {
+                        "HARNESS_API_KEY": "fixture", "OPENROUTER_API_KEY": "fixture"
+                    }), patch.object(Path, "read_text", return_value=json.dumps(dict(self.cfg, **extra))) as read, \
+                    patch("runner.preflight", return_value=({}, "a" * 64)) as check, \
+                    patch.dict(sys.modules, {"tau2": None}), patch.object(sys, "path", sys.path.copy()), \
+                    patch("sys.stderr", new_callable=io.StringIO) as err:
+                with self.assertRaises(SystemExit):
+                    runner.main()
+                self.assertIn("internal qualification", err.getvalue())
+                read.assert_not_called()
+                check.assert_not_called()
+
+    def test_config_ambiguity(self):
+        path = self.root / "fixture.json"
+        for fragment in ['"seed": 9, "seed": 11', '"actor_meter": {"price": 1, "price": 2}', '"seed": NaN']:
+            path.write_text('{' + fragment + '}')
+            with patch.object(sys, "argv", ["runner.py", "--config", str(path), "--binary", "fixture",
+                                           "--upstream", "fixture"]), patch("runner.preflight") as check:
+                with self.assertRaises(ValueError):
+                    runner.main()
+                check.assert_not_called()
+
+    @patch("runner.subprocess.check_output", side_effect=[runner.PIN, ""] * 8)
+    def test_no_ambiguous_endpoint(self, git):
+        for host in ("fixture.invalid:abc", "fixture.invalid:99999", "fixture.invalid:0",
+                     "fixture.invalid\\local", "fixture.invalid\n", "fixture.invalid "):
+            with self.subTest(host=host), self.assertRaises(ValueError):
+                runner.preflight(dict(self.cfg, endpoint=f"https://{host}/v1/responses"),
+                                 self.binary, self.root)
+        git.assert_not_called()
+
+    def test_no_ambiguous_grades_or_identifiers(self):
+        def runs(key):
+            return [SimpleNamespace(task_id=key, trial=t, termination_reason="user_stop",
+                                    reward_info=SimpleNamespace(reward=1)) for t in range(4)]
+        for key in (True, 9, " ", "example "):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                runner.assess([key], runs(key), lambda reward: True)
+        for value in ("false", None, 1):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                runner.assess(["example"], runs("example"), lambda reward: value)

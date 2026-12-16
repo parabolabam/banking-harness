@@ -72,7 +72,8 @@ class Meter(openrouter.Meter):
                     raise
                 except Exception:
                     raise BudgetPause("Check judge settlement before continuing") from None
-                call = dict(judge.calls[0], judge=model["variant"], stage=kind)
+                call = dict(judge.calls[0], judge=model["variant"], stage=kind,
+                            input_sha256=sha256(query.encode()).hexdigest())
                 self.calls.append(call)
             try:
                 vote = parse_vote(controller.parse(raw))
@@ -98,8 +99,7 @@ class Meter(openrouter.Meter):
         if len(body) > paid.INPUT_BOUND // 2:
             raise BudgetPause("Input bound")
         token = self.db.reserve(self.key, "agent", paid.reservation(self.model, self.maximum))
-        data, call = self.exchange(body)
-        self.db.settle(token, call["cost_microusd"])
+        data, call = self.db.dispatch(token, self.exchange, body)
         self.calls.append(call)
         return data
 
@@ -141,7 +141,7 @@ def plan(variant=None, remaining=False, legacy=False, full=False, candidate_cap=
         config["limits"].update(total=cap, roles={"agent":cap}, concurrency=6)
     cases = finance.cases()
     if candidate_cap is not None:
-        config["limits"].update(total=candidate_cap, roles={"agent":candidate_cap}, concurrency=4)
+        config["limits"].update(total=candidate_cap, roles={"agent":candidate_cap}, concurrency=1)
         config["max_output_tokens"] = 2048
         config["stop_on_nonpass"] = True
     elif not full:
@@ -150,7 +150,7 @@ def plan(variant=None, remaining=False, legacy=False, full=False, candidate_cap=
                 for i in range(1,5) for c in cases for v in names]
     here = Path(__file__).resolve().parent
     files = [here / name for name in ("native_run.py", "native_finance.py", "controller.py", "finance.py",
-             "simserver.go", "dialogue.py", "bridge.py", "openrouter.py", "paid.py", "ledger.py")]
+             "simserver.go", "dialogue.py", "bridge.py", "openrouter.py", "paid.py", "ledger.py", "cumulative.py")]
     files += sorted((n.ROOT / "core").rglob("*.go"))
     files += [n.ROOT / "core/go.mod", n.ROOT / "core/go.sum", n.ROOT / "protocols/harness/v1/agent.proto"]
     sources = {str(f.relative_to(n.ROOT)): sha256(f.read_bytes()).hexdigest() for f in files}
@@ -206,12 +206,21 @@ def report(frozen, db):
                 judge_calls=judge_calls, routes=n.summary(list(rows.values()), frozen["schedule"]))
 
 
+def require_calibration(folder):
+    import strict_calibration
+    return strict_calibration.verify(folder.resolve().parent / "finance-calibration", 250000)
+
+
 def execute(frozen, folder, approval, limit):
     payload = {k:v for k,v in frozen.items() if k != "fingerprint"}
     actual = sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
     if approval != frozen["fingerprint"] or actual != approval or limit < 1:
         raise ValueError("Review the plan")
     cfg = frozen["config"]
+    if cfg.get("stop_on_nonpass"):
+        if frozen != plan(candidate_cap=cfg["limits"]["total"]):
+            raise ValueError("Candidate plan changed")
+        require_calibration(folder)
     folder.mkdir(mode=0o700, exist_ok=True, parents=True)
     db = Ledger(folder / "ledger.sqlite", approval, cfg["limits"])
     report(frozen, db)
@@ -222,7 +231,7 @@ def execute(frozen, folder, approval, limit):
         return report(frozen, db)
     pending = [t for t in frozen["schedule"] if t["key"] not in completed][:limit]
     if pending:
-        openrouter.check_prices(cfg["models"] + cfg["judges"])
+        openrouter.check_prices(cfg["models"] + cfg["judges"], account=db)
     cases = {c["id"]:c for c in frozen["cases"]}
     from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
     from contextlib import ExitStack

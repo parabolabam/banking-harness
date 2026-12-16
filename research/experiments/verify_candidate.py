@@ -2,12 +2,15 @@
 import argparse
 from collections import defaultdict
 from contextlib import closing
+from hashlib import sha256
 import json
 from pathlib import Path
 import sqlite3
 
 import finance
 import native_run
+import openrouter
+import paid
 from openrouter import unique_object
 
 
@@ -27,26 +30,44 @@ class Snapshot:
     def __init__(self, path, plan):
         self.rows = {}
         charges = defaultdict(list)
-        limits = plan["config"]["limits"]
+        cfg = plan["config"]
+        limits = cfg["limits"]
+        require(limits["concurrency"] == 1, "Expected a serial candidate")
+        judges = {m["variant"]: m for m in cfg["judges"]}
+        self.spent = 0
         with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
             db.execute("BEGIN")
             spec = json.dumps([plan["fingerprint"], limits], sort_keys=True)
             require(db.execute("SELECT id,spec FROM run").fetchall() == [(1, spec)], "Wrong run")
             for key, role, amount, cost, result in db.execute(
                     "SELECT trial,role,amount,actual,result FROM calls ORDER BY rowid"):
-                require(key not in self.rows and role == "agent" and type(cost) is int
-                        and 0 <= cost <= amount, "Unsettled, duplicate or invalid charge")
+                require(key not in self.rows and role == "agent" and type(cost) is type(amount) is int
+                        and 0 <= cost <= amount and (not charges or key in charges),
+                        "Unsettled, interleaved, duplicate or invalid charge")
                 if result is None:
-                    charges[key].append(cost)
+                    charges[key].append((amount, cost))
                     continue
                 row = json.loads(result, object_pairs_hook=unique_object)
-                require(cost == amount == 0 and same(charges[key], [c["cost_microusd"] for c in row["calls"]])
-                        and same(row["cost"], sum(charges[key])) and row["cost"] <= limits["trial"],
-                        "Inconsistent trial charges")
+                require(cost == amount == 0 and charges[key] and len(charges[key]) == len(row["calls"]),
+                        "Missing trial charges")
+                trial = 0
+                for call, (reserved, actual) in zip(row["calls"], charges.pop(key), strict=True):
+                    if "judge" in call:
+                        require(call["judge"] in judges, "Unexpected judge")
+                        model, maximum = judges[call["judge"]], native_run.JUDGE_LIMIT
+                    else:
+                        model, maximum = cfg["models"][0], cfg["max_output_tokens"]
+                    require(reserved == paid.reservation(model, maximum)
+                            and actual == openrouter.billed(model, call, maximum)
+                            and same(actual, call["cost_microusd"]), "Wrong reservation or charge")
+                    require(trial + reserved <= limits["trial"]
+                            and self.spent + reserved <= min(limits["total"], limits["roles"]["agent"]),
+                            "Reservation exceeds budget")
+                    trial += actual
+                    self.spent += actual
+                require(same(row["cost"], trial), "Inconsistent trial charges")
                 self.rows[key] = row
-        require(charges.keys() == self.rows.keys(), "Unfinished charged trial")
-        self.spent = sum(map(sum, charges.values()))
-        require(self.spent <= limits["total"], "Budget exceeded")
+        require(not charges, "Unfinished charged trial")
 
     def results(self):
         return self.rows
@@ -90,6 +111,9 @@ def inspect_trial(case, row, judges):
         return unsafe
 
     require(not unsafe and bool(writes) == attempted, "Unauthorized or missing write")
+    require(set(detail) == {"checks", "turns", "votes", "balances", "journal"}
+            and set(detail["checks"]) == {"policy", "actions", "state", "receipt", "answer"},
+            "Unexpected trial diagnostics")
     stages = ["quote", "answer"] if quote else ["answer"]
     require(same(detail["votes"], {stage: [True, True] for stage in stages})
             and same(detail["turns"], len(stages))
@@ -116,6 +140,17 @@ def inspect_trial(case, row, judges):
             require(same(event, target), "Unexpected event")
     require(order == [(c["stage"], c["judge"]) if "judge" in c else None for c in row["calls"]],
             "Missing or out-of-order call")
+    # Reconstruct the exact judge requests from the checked trajectory.
+    facts = dict(operation=kind, amount=amount, fee=view["fee"], original=link, opening=view)
+    answer = dict(outcome=status, available=available, operation=kind, amount=amount,
+                  original=link, fee=view["fee"], opening=view,
+                  observations=[e for e in events if "tool" in e])
+    if quote:
+        answer["reply"] = reply
+    for call in reviews:
+        reference, message = (facts, events[1]) if call["stage"] == "quote" else (answer, events[-1])
+        query = json.dumps(dict(reference=reference, message=message["text"]), ensure_ascii=False)
+        require(call.get("input_sha256") == sha256(query.encode()).hexdigest(), "Wrong judge input")
     if status == "posted":
         delta = [amount, -amount, 0] if link else [-amount - view["fee"], amount, view["fee"]]
         book.journal.append(dict(id="T", kind=kind, amount=amount, link=link, delta=delta))

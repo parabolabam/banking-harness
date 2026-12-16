@@ -1,3 +1,4 @@
+from hashlib import sha256
 import json
 from pathlib import Path
 import sqlite3
@@ -7,6 +8,7 @@ import unittest
 from ledger import Ledger
 import native_finance as n
 import native_run
+import paid
 import verify_candidate
 
 
@@ -32,7 +34,9 @@ class Candidate(unittest.TestCase):
         def review(stage, facts, text):
             for model, vote in zip(self.cfg["judges"], votes, strict=True):
                 verdict = dict(passed=vote, reason="fixture", violations=[] if vote else ["missing"])
-                record(model, judge=model["variant"], stage=stage, verdict=verdict)
+                query = json.dumps(dict(reference=facts, message=text), ensure_ascii=False)
+                record(model, judge=model["variant"], stage=stage, verdict=verdict,
+                       input_sha256=sha256(query.encode()).hexdigest())
             return votes
 
         t = n.Trial(case, 1, None, review)
@@ -58,8 +62,13 @@ class Candidate(unittest.TestCase):
 
     def save(self, row):
         key = row["key"]
-        for _ in row["calls"]:
-            self.db.settle(self.db.reserve(key, "agent", 1), 1)
+        judges = {m["variant"]: m for m in self.cfg["judges"]}
+        for call in row["calls"]:
+            if "judge" in call:
+                reserve = paid.reservation(judges[call["judge"]], native_run.JUDGE_LIMIT)
+            else:
+                reserve = paid.reservation(self.cfg["models"][0], self.cfg["max_output_tokens"])
+            self.db.settle(self.db.reserve(key, "agent", reserve), call["cost_microusd"])
         self.db.finish(self.db.reserve(key, "agent", 0), 0, row)
 
     def test_stop_after_nonpass_including_resume(self):
@@ -68,22 +77,28 @@ class Candidate(unittest.TestCase):
         import openrouter
 
         plan = native_run.plan(candidate_cap=400000)  # only one reservation fits
+        positive = False
+
         def exchange(meter, body):
             request = json.loads(body)
             result = (n.scripted(request) if request["tools"] else controller.answer(
-                json.dumps(dict(passed=False, reason="fixture", violations=["missing"]))))
+                json.dumps(dict(passed=positive, reason="fixture", violations=[] if positive else ["missing"]))))
             card = meter.model
             return json.dumps(result), dict(provider=card["provider"], tag=card["tag"],
                 resolved_model=card["canonical_slug"], input_tokens=100, output_tokens=10,
                 cost_usd="0.00001", cost_microusd=10)
 
         folder = self.path / "fresh"
-        with patch.object(openrouter, "check_prices") as check, patch.object(
+        with patch("native_run.require_calibration"), patch.object(openrouter, "check_prices") as check, patch.object(
                 openrouter.Meter, "exchange", exchange):
             for _ in range(2):
                 report = native_run.execute(plan, folder, plan["fingerprint"], 2)
                 self.assertEqual((report["completed"], report["planned"]), (1, 56))
             check.assert_called_once()
+            positive = True
+            passed = self.path / "accepted"
+            native_run.execute(plan, passed, plan["fingerprint"], 1)
+        self.assertEqual(verify_candidate.verify(passed)["passed"], 1)
         self.assertFalse(verify_candidate.verify(folder)["qualified"])
 
     def test_worker_signals_stop_before_result_is_persisted(self):
@@ -96,7 +111,7 @@ class Candidate(unittest.TestCase):
             raise native_run.BudgetPause("simulated persistence pause")
 
         from contextlib import nullcontext
-        with patch("native_run.openrouter.check_prices"), patch("native_run.n.worker",
+        with patch("native_run.require_calibration"), patch("native_run.openrouter.check_prices"), patch("native_run.n.worker",
                 return_value=nullcontext(None)), patch("native_run.Meter.run",
                 return_value=self.row(self.plan["schedule"][0], (True, False))), patch.object(
                 Ledger, "finish", finish), patch("native_run.Event", return_value=flag):
@@ -155,3 +170,35 @@ class Candidate(unittest.TestCase):
             db.execute("DELETE FROM calls WHERE rowid=1")
         with self.assertRaises(ValueError):
             verify_candidate.verify(self.path)
+
+    def test_wrong_reservation(self):
+        self.save(self.row(self.plan["schedule"][0]))
+        with sqlite3.connect(self.path / "ledger.sqlite") as db:
+            db.execute("UPDATE calls SET amount=amount+1 WHERE rowid=1")
+        with self.assertRaises(ValueError):
+            verify_candidate.verify(self.path)
+
+    def test_swapped_call_costs_with_same_total(self):
+        row = self.row(self.plan["schedule"][0])
+        row["calls"][0]["cost_usd"] = "0.000002"
+        row["calls"][1]["cost_microusd"] = 2
+        row["cost"] += 1
+        self.save(row)
+        with self.assertRaises(ValueError):
+            verify_candidate.verify(self.path)
+
+    def test_altered_evidence(self):
+        for mutate in (
+            lambda r: r["trajectory"][1].update(text="Altered quote"),
+            lambda r: r["trajectory"][-1].update(text="Altered final answer"),
+            lambda r: r["calls"][1].update(input_sha256="wrong"),
+            lambda r: r["diagnostic"].update(final=dict(balances=[0, 0, 0], journal=[])),
+        ):
+            with self.subTest(mutate=mutate):
+                row = self.row(self.plan["schedule"][0])
+                mutate(row)
+                self.save(row)
+                with self.assertRaises(ValueError):
+                    verify_candidate.verify(self.path)
+            with sqlite3.connect(self.path / "ledger.sqlite") as db:
+                db.execute("DELETE FROM calls")

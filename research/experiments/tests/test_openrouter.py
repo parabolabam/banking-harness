@@ -12,6 +12,7 @@ from ledger import BudgetPause
 
 class RouterTests(unittest.TestCase):
     def setUp(self):
+        self.enterContext(patch("cumulative.preflight"))
         self.enterContext(patch("run.check_evidence"))
         self.out = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.enterContext(patch("run.freeze", return_value={"fingerprint": "plan"}))
@@ -250,6 +251,9 @@ class RouterTests(unittest.TestCase):
 
 
 class TransportTests(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch("cumulative.authorize"))
+
     def test_key_isolation(self):
         import openrouter
         with patch.dict(os.environ, OPENROUTER_API_KEY="router-only", OPENAI_API_KEY="private"), \

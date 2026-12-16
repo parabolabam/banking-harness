@@ -147,7 +147,7 @@ def prepare(out, cap, concurrency=1, *, calibrate=False):
     cfg["limits"].update(total=cap, roles={"agent": cap}, concurrency=concurrency)
     hashes = [run.digest(run.encode(r)) for r in requests]
     code = {name: run.digest((run.HERE / name).read_bytes()) for name in
-            ("knowledge_review.py", "knowledge_controls.py", "native_run.py", "controller.py", "openrouter.py", "paid.py", "ledger.py")}
+            ("knowledge_review.py", "knowledge_controls.py", "native_run.py", "controller.py", "openrouter.py", "paid.py", "ledger.py", "cumulative.py")}
     fingerprint = run.digest(run.encode([source, hashes, cfg, FORMAT, PROMPT, code]))
     return dict(fingerprint=fingerprint, trials=len(requests), cap=cap, concurrency=concurrency, calibration=calibrate, judges=list(JUDGES)), cfg, requests
 
@@ -239,7 +239,7 @@ def execute(out, cap, approval, limit, concurrency=1, *, calibrate=False):
                 if first == start:
                     if not os.getenv("OPENROUTER_API_KEY", "").strip():
                         raise ValueError("OPENROUTER_API_KEY required")
-                    openrouter.check_prices(cfg["models"])
+                    openrouter.check_prices(cfg["models"], account=db)
                 # Finish a partial pair before starting any other review.
                 end = first
                 available = cap - result["spent_microusd"]

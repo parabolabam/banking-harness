@@ -17,3 +17,16 @@ class Reliability(unittest.TestCase):
         self.assertEqual(list(r.JUDGE_TEXT["format"]["schema"]["properties"]), ["reason","violations","passed"])
         self.assertTrue(any(ref.get("available")==9124 and expected for _,ref,_,expected in c.examples()))
         self.assertTrue(any(ref.get("outcome")=="cancelled" and not expected for _,ref,_,expected in c.examples()))
+
+    def test_no_candidate_before_verified_calibration(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        plan = r.plan(candidate_cap=1000000)
+        self.assertEqual(plan["config"]["limits"]["concurrency"], 1)
+        with TemporaryDirectory() as tmp, patch("openrouter.check_prices") as prices:
+            folder = Path(tmp) / "finance"
+            with self.assertRaisesRegex(ValueError, "calibration ledger"):
+                r.execute(plan, folder, plan["fingerprint"], 1)
+            prices.assert_not_called()
+            self.assertFalse(folder.exists())

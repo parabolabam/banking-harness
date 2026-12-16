@@ -116,7 +116,7 @@ def assess(data, cfg, pairs, digest, folder, limit):
     votes = defaultdict(list)
     pending = [c for c in cfg["models"] if c["variant"] not in db.results()]
     if pending and limit:
-        openrouter.check_prices(pending)
+        openrouter.check_prices(pending, account=db)
     for i, (key,card) in enumerate(meter.models.items()):
         shuffled = pairs.copy()
         random.Random(74+i).shuffle(shuffled)

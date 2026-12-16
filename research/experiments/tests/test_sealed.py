@@ -52,7 +52,7 @@ class SealedTests(unittest.TestCase):
                 run.check_evidence({"evidence_identity": {"finance": "original"}}, Path("/fixture"))
 
     def test_failed_calibration_blocks_development(self):
-        with patch("sealed.finance"), patch("knowledge_review.verify_calibration", return_value=False):
+        with patch("native_run.require_calibration"), patch("sealed.finance"), patch("knowledge_review.verify_calibration", return_value=False):
             with self.assertRaises(ValueError):
                 run.prerequisites(Path("/fixture/dev"))
 

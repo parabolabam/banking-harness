@@ -334,10 +334,12 @@ def claim_gate(plan, out):
 def prerequisites(folder):
     import knowledge_review
     root = folder.resolve().parent
+    import native_run
+    controls = native_run.require_calibration(root / "finance")
     fingerprint = sealed.finance(root / "finance")
     if knowledge_review.verify_calibration(root / "calibration") is not True:
         raise ValueError("Knowledge calibration required")
-    return dict(finance=fingerprint, directory=str(folder.resolve()),
+    return dict(finance=fingerprint, controls=controls, directory=str(folder.resolve()),
                 ledger=digest((root / "finance" / "ledger.sqlite").read_bytes()),
                 calibration=digest((root / "calibration" / "knowledge-review.json").read_bytes()))
 
@@ -407,6 +409,13 @@ def _execute(plan, out, limit):
     todo = list(zip(ids, schedule))[len(completed):][:limit]
     by_id = {case["id"]: case for case in cases(suite)}
     if todo:
+        if suite in ROUTER_SUITES:
+            import openrouter
+            required = plan["config"]["limits"]["total"] if suite in ("nu_gate", "blind_gate") else 1
+            openrouter.check_prices(plan["config"]["models"], account=db, required=required)
+        elif suite in GATEWAYS:
+            import cumulative
+            cumulative.preflight(db)
         if suite in VALIDATION:
             claim_gate(plan, out)
         if suite in MODEL_SUITES:
@@ -425,9 +434,6 @@ def _execute(plan, out, limit):
                         sources.verify(path, by_id, [])
             else:
                 plata.preflight(SUITES[suite])
-        if suite in ROUTER_SUITES:
-            import openrouter
-            openrouter.check_prices(plan["config"]["models"])
         (out / "SHA256SUMS").unlink(missing_ok=True)
         for size, group in groupby(todo, key=lambda pair: pair[1].get("size")):
             if suite in MODEL_SUITES:

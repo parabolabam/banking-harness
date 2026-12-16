@@ -10,6 +10,7 @@ from contextlib import closing
 from decimal import Decimal, ROUND_CEILING
 from pathlib import Path
 
+import cumulative
 from ledger import BudgetPause
 
 CONFIG = Path(__file__).with_name("configs") / "paid.toml"
@@ -101,6 +102,7 @@ def verify_costs(config, rows, budget):
 
 
 def post(body):
+    cumulative.authorize()
     with closing(http.client.HTTPSConnection("api.openai.com", timeout=60)) as client:
         client.request("POST", "/v1/responses", body, {
             "Authorization": "Bearer " + os.environ["OPENAI_API_KEY"],
@@ -171,8 +173,7 @@ class Meter:
         if len(body) > model.get("input_bound", INPUT_BOUND) // 2:
             raise BudgetPause("Request exceeds the text input bound")
         token = self.db.reserve(self.key, "agent", reservation(model, self.maximum))
-        data, call = self.exchange(body)
-        self.db.settle(token, call["cost_microusd"])
+        data, call = self.db.dispatch(token, self.exchange, body)
         self.calls.append(call)
         return data
 

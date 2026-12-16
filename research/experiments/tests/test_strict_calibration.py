@@ -45,3 +45,64 @@ class Context(unittest.TestCase):
                 n.messages(case)
             with self.assertRaises(ValueError):
                 finance.run(case, finance.reference)
+
+
+class Replay(unittest.TestCase):
+    def test_read_only_replay(self):
+        from contextlib import closing, redirect_stdout
+        import io
+        import json
+        from pathlib import Path
+        import sqlite3
+        import tempfile
+        from unittest.mock import patch
+
+        import controller
+        import strict_calibration as cal
+
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        cap = 250000
+        fingerprint = cal.calibrate(folder, None, cap)["fingerprint"]
+        labels = iter(label for _, _, _, label in cal.examples() for _ in range(2))
+
+        def exchange(meter, body):
+            label = next(labels)
+            card = meter.model
+            verdict = dict(reason="fixture", passed=label, violations=[] if label else ["error"])
+            return json.dumps(controller.answer(json.dumps(verdict))), dict(
+                provider=card["provider"], tag=card["tag"], resolved_model=card["canonical_slug"],
+                input_tokens=100, output_tokens=20, cost_usd="0.00001", cost_microusd=10)
+
+        with patch.object(cal.run.openrouter, "check_prices"), redirect_stdout(io.StringIO()), patch.object(
+                cal.run.openrouter.Meter, "exchange", autospec=True, side_effect=exchange):
+            self.assertTrue(cal.calibrate(folder, fingerprint, cap)["passed"])
+        path = folder / "ledger.sqlite"
+        original = path.read_bytes()
+        with patch.object(cal, "Ledger", side_effect=AssertionError("mutable connection")):
+            report = cal.verify(folder, cap)
+        self.assertTrue(report["qualified"])
+        self.assertEqual(report["fingerprint"], fingerprint)
+        self.assertEqual((report["completed"], report["calls"], report["spent_microusd"]), (16, 32, 320))
+        self.assertEqual(path.read_bytes(), original)
+        with self.assertRaises(ValueError):
+            cal.verify(folder, cap + 1)
+        for sql in ("DELETE FROM calls WHERE trial='15'",
+                    "UPDATE calls SET trial='99' WHERE trial='0'",
+                    "UPDATE calls SET actual=NULL WHERE rowid=1",
+                    "UPDATE calls SET amount=amount+1 WHERE rowid=1",
+                    "UPDATE calls SET actual=11 WHERE rowid=1",
+                    "UPDATE calls SET result=json_set(result,'$.votes[0]',1) WHERE rowid=3",
+                    "UPDATE calls SET result=json_set(result,'$.calls[0].input_sha256','bad') WHERE rowid=3",
+                    "UPDATE calls SET result=json_set(result,'$.calls[0].judge','bad') WHERE rowid=3",
+                    "UPDATE calls SET result=json_set(result,'$.calls[0].stage','quote') WHERE rowid=3",
+                    "UPDATE calls SET result=json_set(result,'$.calls[0].verdict.reason','') WHERE rowid=3",
+                    "UPDATE calls SET result=json_set(result,'$.calls[0].verdict.passed',json('false'),"
+                    "'$.calls[0].verdict.violations',json_array('wrong')) WHERE rowid=3",
+                    "UPDATE calls SET result=json_set(result,'$.calls[0].verdict.passed',json('false'),"
+                    "'$.calls[0].verdict.violations',json('[1]')) WHERE rowid=3"):
+            with self.subTest(sql=sql):
+                path.write_bytes(original)
+                with closing(sqlite3.connect(path)) as db, db:
+                    db.execute(sql)
+                with self.assertRaises(ValueError):
+                    cal.verify(folder, cap)

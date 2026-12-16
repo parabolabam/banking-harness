@@ -11,6 +11,7 @@ from ledger import BudgetPause, Ledger
 
 class PaidTests(unittest.TestCase):
     def setUp(self):
+        self.enterContext(patch("cumulative.preflight"))
         self.out = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.enterContext(patch("run.freeze", return_value={"fingerprint": "approved"}))
         self.enterContext(patch.dict(os.environ, OPENAI_API_KEY="fake-secret"))
@@ -125,6 +126,9 @@ class PaidTests(unittest.TestCase):
 
 
 class TransportTests(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch("cumulative.authorize"))
+
     @patch.dict(os.environ, OPENAI_API_KEY="fake-secret")
     def test_fixed_https_destination_no_redirects(self):
         import paid

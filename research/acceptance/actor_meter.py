@@ -26,7 +26,7 @@ def plan(route, total, trial):
     if trial < paid.reservation(card, cfg["max_output_tokens"]):
         raise ValueError("Actor budget cannot fund one request")
     files = [Path(__file__), *(HERE.parent / "experiments" / f for f in
-                               ("ledger.py", "paid.py", "openrouter.py"))]
+                               ("ledger.py", "cumulative.py", "paid.py", "openrouter.py"))]
     return dict(models=[card], max_output_tokens=cfg["max_output_tokens"],
                 limits=dict(total=total, trial=trial, concurrency=1, roles={"agent": total}),
                 sources={f.name: sha256(f.read_bytes()).hexdigest() for f in files})
@@ -141,8 +141,7 @@ class Gateway(openrouter.Meter):
         if len(body) > self.model["input_bound"] // 2:
             raise BudgetPause("Actor context limit")
         token = self.db.reserve(self.key, "agent", paid.reservation(self.model, self.maximum))
-        data, call = self.exchange(body)
-        self.db.settle(token, call["cost_microusd"])
+        data, call = self.db.dispatch(token, self.exchange, body)
         self.calls.append(call)
         return data
 

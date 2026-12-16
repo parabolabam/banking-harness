@@ -1,5 +1,7 @@
 """Calibrate the native judges on synthetic messages using the actual trial callbacks."""
 import argparse
+from contextlib import closing
+import sqlite3
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -59,14 +61,73 @@ def examples():
         yield stage, captured[stage], text, expected
 
 
-def calibrate(folder, approve, cap):
+def prepare(cap):
     plan = run.plan()
     controls = list(examples())
     cfg = plan["config"]
-    if not 0 < cap <= cfg["limits"]["total"]:
+    if type(cap) is not int or not 0 < cap <= cfg["limits"]["total"]:
         raise ValueError("Invalid cap")
     digest = sha256(json.dumps([plan["fingerprint"], controls, cap,
                                 sha256(Path(__file__).read_bytes()).hexdigest()], sort_keys=True).encode()).hexdigest()
+    return cfg, controls, digest
+
+
+def verify(folder, cap):
+    """Replay the exact serial control schedule in a single read-only transaction."""
+    cfg, controls, digest = prepare(cap)
+    path = folder / "ledger.sqlite"
+    if not path.is_file() or path.resolve().is_relative_to(n.ROOT):
+        raise ValueError("Expected a private calibration ledger")
+    limits = dict(cfg["limits"], total=cap)
+    spec = json.dumps([digest, limits], sort_keys=True)
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        db.execute("BEGIN")
+        if db.execute("SELECT id,spec FROM run").fetchall() != [(1, spec)]:
+            raise ValueError("Calibration fingerprint or limits changed")
+        entries = db.execute("SELECT trial,role,amount,actual,result,reason,reconciled_at "
+                             "FROM calls ORDER BY rowid LIMIT ?", (3 * len(controls) + 1,)).fetchall()
+    judges = cfg["judges"]
+    if len(entries) != 3 * len(controls) or len(controls) != 16 or len({j["provider"] for j in judges}) != 2:
+        raise ValueError("Incomplete control coverage")
+    amounts = [run.paid.reservation(j, run.JUDGE_LIMIT) for j in judges]
+    spent = 0
+    for i, (stage, facts, text, expected) in enumerate(controls):
+        key = str(i)
+        charges = entries[3*i:3*i+2]
+        finish = entries[3*i+2]
+        if (finish[:4] != (key, "agent", 0, 0) or not isinstance(finish[4], str)
+                or finish[5:] != (None, None) or spent + sum(amounts) > min(cap, limits["roles"]["agent"])):
+            raise ValueError("Invalid control settlement")
+        row = json.loads(finish[4], object_pairs_hook=run.openrouter.unique_object)
+        if (not isinstance(row, dict) or not isinstance(row.get("calls"), list) or len(row["calls"]) != 2
+                or not isinstance(row.get("votes"), list) or not passed(row["votes"], expected)):
+            raise ValueError("Missing or incorrect control votes")
+        query = json.dumps(dict(reference=facts, message=text), ensure_ascii=False)
+        query_hash = sha256(query.encode()).hexdigest()
+        cost = 0
+        for judge, amount, charge, call in zip(judges, amounts, charges, row["calls"], strict=True):
+            if (not isinstance(call, dict) or call.get("stage") != stage or call.get("judge") != judge["variant"]
+                    or call.get("input_sha256") != query_hash):
+                raise ValueError("Control request mismatch")
+            vote = run.parse_vote(json.dumps(call.get("verdict")))
+            if not vote or vote["passed"] is not expected:
+                raise ValueError("Invalid control verdict")
+            actual = run.openrouter.billed(judge, call, run.JUDGE_LIMIT)
+            if (charge != (key, "agent", amount, actual, None, None, None)
+                    or type(call.get("cost_microusd")) is not int or call["cost_microusd"] != actual
+                    or not 0 < actual <= amount or cost + amount > limits["trial"]):
+                raise ValueError("Invalid control charge")
+            cost += actual
+        if type(row.get("cost")) is not int or cost != row["cost"]:
+            raise ValueError("Invalid control total")
+        spent += cost
+    return dict(qualified=True, fingerprint=digest, completed=len(controls), correct=len(controls),
+                calls=2 * len(controls), spent_microusd=spent,
+                ledger_sha256=sha256(json.dumps(entries).encode()).hexdigest())
+
+
+def calibrate(folder, approve, cap):
+    cfg, controls, digest = prepare(cap)
     if not approve:
         return dict(controls=len(controls), cap=cap, fingerprint=digest)
     if approve != digest or not folder or folder.resolve().is_relative_to(n.ROOT):
@@ -76,7 +137,7 @@ def calibrate(folder, approve, cap):
     if db.summary()["pending"] or db.summary()["spent"] != sum(r["cost"] for r in db.results().values()):
         raise ValueError("Review interrupted charges")
     meter = run.Meter(db, cfg)
-    run.openrouter.check_prices(cfg["judges"])
+    run.openrouter.check_prices(cfg["judges"], account=db)
     reserve = sum(run.paid.reservation(j, run.JUDGE_LIMIT) for j in cfg["judges"])
     scores = []
     for i, (stage, facts, text, expected) in enumerate(controls):
@@ -107,7 +168,11 @@ def calibrate(folder, approve, cap):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path)
-    parser.add_argument("--approve")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--approve")
+    mode.add_argument("--verify", action="store_true")
     parser.add_argument("--cap", type=int, default=250000)
     args = parser.parse_args()
-    print(json.dumps(calibrate(args.out, args.approve, args.cap)))
+    if args.verify and not args.out:
+        parser.error("--verify requires --out")
+    print(json.dumps(verify(args.out, args.cap) if args.verify else calibrate(args.out, args.approve, args.cap)))

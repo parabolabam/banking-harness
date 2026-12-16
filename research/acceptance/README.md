@@ -1,8 +1,9 @@
 # Isolated text acceptance runner
 
-This is an opt-in integration for the [pinned 1.x protocol](../experiments/upstream.md).
-The offline tests exercise synthetic messages, registration doubles and process
-cleanup. No official compatibility or benchmark score is established by these tests.
+This runner supports offline preflight for the [pinned 1.x protocol](../experiments/upstream.md).
+The runner rejects every `--execute` request before it reads the plan or imports the benchmark.
+A fingerprint and a credential cannot replace independent internal qualification.
+The synthetic tests establish no official compatibility or score.
 
 ## Offline checks
 
@@ -64,20 +65,18 @@ python research/acceptance/runner.py --config "$PLAN" --upstream "$UPSTREAM" --b
    one reply. Resolve incompatibilities with independent fixtures before acceptance.
    The launcher prepends the fixed prompt to the domain policy, gives each trial
    a private temporary config and replaces its loopback Go process on the next trial.
-4. Arrange explicit funding, external spending limits, an overall timeout and protected
-   logs. Inject HARNESS_API_KEY plus separate upstream simulator, grader and retrieval
-   credentials where required. The direct route requires an externally enforced budget.
-   For OpenRouter use the metered route below.
-5. Only an authorized operator may add both `--execute` and `--approved-sha256 HEX`
-   to the preflight command. Use one process and one worker. Never run parallel copies.
-   The upstream seed controls scheduling and cannot guarantee model determinism.
+4. Require independent proof of four successful trials per internal case on the same frozen configuration.
+   Reject unresolved judgments and unauthorized actions.
+5. Verify the actor, simulator, grader and retrieval costs against the reconciled cumulative budget.
+   Connect the verified transport and the qualification check before you enable execution.
+   Keep the direct and actor-only plans offline.
 6. Verify full domain coverage, no task split or exclusions and four valid isolated
    trials for every case. Audit stops, errors and missing records before reporting.
    Refuse promotion for incomplete evidence. Never optimize against acceptance data.
 
 ## Audit the outcome
 
-The runner obtains the complete expected ID set independently before calling
+The inactive launch code obtains the complete expected ID set independently before calling
 `run_domain`. The pinned [batch runner](https://github.com/sierra-research/tau2-bench/blob/fc0055dc4e0a316c3f83133267fbd6faaa770992/src/tau2/runner/batch.py#L601-L611)
 uses trials 0 through 3. Duplicate, extra or missing repetitions, unresolved
 terminations and missing or invalid grades block reporting. The runner applies
@@ -94,7 +93,7 @@ For the OpenRouter endpoint `https://openrouter.ai/api/v1/responses`, add
 `actor_meter` to the private config using the output of
 `actor_meter.plan(route, total, trial)`. Both limits are integer microUSD and
 the route must match a deployment in the research lock. Set the model field
-to the selected card's ID. Supply OPENROUTER_API_KEY to the launcher. The
+to the selected card's ID. The
 per-trial Go worker receives a private loopback URL without a provider key.
 The relay checks the price lock, enforces the actor caps, verifies the provider
 and charge, and records accounting metadata without prompts or answers.
@@ -125,6 +124,6 @@ It retains the full reservation after a transport failure.
 The private ledger contains charge metadata and excludes message content.
 Each Go worker uses a separate process session and a private configuration file.
 
-The runner rejects `--execute` for this plan until an independent check confirms the upstream transport.
-The existing actor route still requires separate external limits for all other roles.
+The runner rejects `--execute` for all plans.
+The actor ledger alone cannot establish the total cost.
 No test confirms compatibility with the official simulator or grader.

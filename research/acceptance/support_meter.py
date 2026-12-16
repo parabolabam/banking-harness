@@ -82,8 +82,7 @@ class Meter:
             if len(body) > card["input_bound"] // 2:
                 raise BudgetPause("Support context limit")
             token = self.db.reserve(str(index), role, paid.reservation(card, transport.maximum))
-            data, call = transport.exchange(body)
-            self.db.settle(token, call["cost_microusd"])
+            data, call = self.db.dispatch(token, transport.exchange, body)
             self.calls.append(dict(role=role, **call))
             return data
 

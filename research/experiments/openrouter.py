@@ -11,6 +11,7 @@ from urllib.error import HTTPError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 import paid
+import cumulative
 from ledger import BudgetPause
 
 BASE = "https://openrouter.ai/api/v1"
@@ -29,6 +30,7 @@ def fetch(path, body=None):
     if body is not None:
         if path != "/responses":
             raise ValueError("Invalid inference path")
+        cumulative.authorize()
         headers.update({"Authorization": "Bearer " + os.environ["OPENROUTER_API_KEY"],
                         "Content-Type": "application/json", "X-OpenRouter-Metadata": "enabled"})
     request = Request(BASE + path, data=body, headers=headers)
@@ -99,7 +101,9 @@ def snapshot(cards=None):
         return records
 
 
-def check_prices(models):
+def check_prices(models, *, account=None, required=1):
+    if account is not None:
+        cumulative.preflight(account, required)
     expected = [{k: model[k] for k in ("id", "canonical_slug", "tag", "rates", "provider")} for model in models]
     if snapshot(models) != expected:
         raise BudgetPause("Route or price changed. Refresh the lock and review a new plan.")
