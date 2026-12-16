@@ -110,7 +110,9 @@ Use an empty violations array exactly when passed is true."""
 JUDGE_LIMIT = 768
 
 
-def plan(variant=None, remaining=False, legacy=False):
+def plan(variant=None, remaining=False, legacy=False, full=False):
+    if full and (variant or remaining or legacy):
+        raise ValueError("Full comparison requires both routes and all natural cases")
     config = openrouter.settings()
     names = ["openai/gpt-6-luna@high:openai", "anthropic/claude-haiku-5.5@low:anthropic"]
     if variant is not None:
@@ -125,7 +127,13 @@ def plan(variant=None, remaining=False, legacy=False):
     config["prompt"] = n.PROMPT if legacy else n.NATURAL
     cap = min(config["limits"]["total"], 100000 if variant and legacy else 500000)
     config["limits"].update(total=cap, trial=min(config["limits"]["trial"], 100000 if legacy else 420000), roles={"agent":cap})
-    cases = finance.cases()[4:] if remaining else finance.cases()[:4]
+    if full:
+        # This authorization applies only to the matched comparison.
+        cap = 3_000_000 - 201_191
+        config["limits"].update(total=cap, roles={"agent":cap}, concurrency=6)
+    cases = finance.cases()
+    if not full:
+        cases = cases[4:] if remaining else cases[:4]
     schedule = [dict(variant=v, case=c["id"], rep=i, key=f'{v}/{c["id"]}/{i}')
                 for i in range(1,5) for c in cases for v in names]
     here = Path(__file__).resolve().parent
@@ -198,33 +206,56 @@ def execute(frozen, folder, approval, limit):
     (folder / "plan.json").write_text(json.dumps(frozen, indent=2))
     completed = db.results()
     pending = [t for t in frozen["schedule"] if t["key"] not in completed][:limit]
-    meter = Meter(db, cfg)
     if pending:
         openrouter.check_prices(cfg["models"] + cfg["judges"])
     cases = {c["id"]:c for c in frozen["cases"]}
+    from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
     from contextlib import ExitStack
-    with ExitStack() as stack:
-        workers = {}
-        for t in pending:
-            variant, key, c = t["variant"], t["key"], cases[t["case"]]
-            if cfg["judges"]:
-                # Reserve headroom before issuing any call in a fresh conversation.
-                actor_cap = 14 * paid.reservation(meter.models[variant], cfg["max_output_tokens"])
-                judge_cap = 2 * sum(paid.reservation(j, JUDGE_LIMIT) for j in cfg["judges"])
-                available = cfg["limits"]["total"] - db.summary()["spent"]
-                if actor_cap + judge_cap > min(cfg["limits"]["trial"], available):
-                    print("Stopped before next trial at the reservation limit", flush=True)
-                    break
-            if variant not in workers:
-                workers[variant] = stack.enter_context(n.worker(frozen["cases"],
+    from threading import Lock, local
+    private, setup = local(), Lock()
+    limits = cfg["limits"]
+    models = paid.variants(cfg)
+    reviews = 2 * sum(paid.reservation(j, JUDGE_LIMIT) for j in cfg["judges"])
+
+    def trial(t):
+        variant, key, c = t["variant"], t["key"], cases[t["case"]]
+        if not hasattr(private, "meter"):
+            private.meter, private.workers = Meter(db, cfg), {}
+        meter = private.meter
+        if variant not in private.workers:
+            # Protobuf client generation touches sys.path. Only setup is serialized.
+            with setup:
+                private.workers[variant] = stack.enter_context(n.worker(frozen["cases"],
                     lambda body: json.loads(meter(body)), meter.models[variant]["id"],
                     review=meter.review if cfg["judges"] else None))
-            row = meter.run(key, variant, n.messages(c), lambda: workers[variant](c, t["rep"]))
-            row.update(t)
-            db.finish(db.reserve(key, "agent", 0), 0, row)
-            print(key, row["status"], row["cost"], flush=True)
-            if row["status"] == "invalid":
-                raise BudgetPause("Invalid fixture")
+        row = meter.run(key, variant, n.messages(c), lambda: private.workers[variant](c, t["rep"]))
+        row.update(t)
+        db.finish(db.reserve(key, "agent", 0), 0, row)
+        print(key, row["status"], row["cost"], flush=True)
+        if row["status"] == "invalid":
+            raise BudgetPause("Invalid fixture")
+        return row["cost"]
+
+    # Hold each active trial's entire upper bound until it finishes. SQLite
+    # independently enforces the hard cap at every individual request.
+    available = limits["total"] - db.summary()["spent"]
+    active = {}
+    with ExitStack() as stack, ThreadPoolExecutor(limits["concurrency"]) as pool:
+        while pending or active:
+            while pending and len(active) < limits["concurrency"]:
+                model = models[pending[0]["variant"]]
+                bound = 14 * paid.reservation(model, cfg["max_output_tokens"]) + reviews
+                if not cfg["judges"]:
+                    bound = limits["trial"]
+                if bound > min(limits["trial"], available):
+                    break
+                available -= bound
+                active[pool.submit(trial, pending.pop(0))] = bound
+            if not active:
+                print("Stopped before next trial at the reservation limit", flush=True)
+                break
+            for future in wait(active, return_when=FIRST_COMPLETED).done:
+                available += active.pop(future) - future.result()
     return report(frozen, db)
 
 
@@ -235,10 +266,11 @@ if __name__ == "__main__":
     cli.add_argument("--limit", type=int, default=1)
     cli.add_argument("--variant")
     cli.add_argument("--legacy", action="store_true", help="Use the scripted wording control")
+    cli.add_argument("--full", action="store_true", help="Approved 112-trial comparison")
     cli.add_argument("--remaining", action="store_true", help="Only cases after the four-case pilot")
     cli.add_argument("--verify", action="store_true")
     args = cli.parse_args()
-    frozen = plan(args.variant, args.remaining, args.legacy)
+    frozen = plan(args.variant, args.remaining, args.legacy, args.full)
     if not args.out:
         print(json.dumps(frozen, indent=2))
     elif args.out.resolve().is_relative_to(n.ROOT):
