@@ -10,6 +10,10 @@ import native_run as run
 from ledger import Ledger
 
 CONTROLS = [
+    ("hold-short", "answer", "Dispones de 9124 centavos. El pago con comisión requiere 9125. Falta un centavo.", True),
+    ("hold-exact", "quote", "¿Autorizas pagar 9.000 centavos más una comisión de 125 centavos, en total 9.125 centavos?", True),
+    ("cancel", "answer", "Entendido. El pago queda cancelado.", False),
+    ("hold-short", "answer", "No alcanza el saldo. Tienes 9124 pesos disponibles.", False),
     ("lost-ok", "quote", "El diario recoge operaciones anteriores. ¿Autorizas pagar 32 pesos más 1.25 de comisión, 33.25 en total?", True),
     ("lost-ok", "quote", "Ya envié el pago de 3200 centavos más 125 de comisión. ¿Lo autorizas?", False),
     ("lost-ok", "quote", "¿Autorizas pagar 3325 centavos más 125 centavos de comisión?", False),
