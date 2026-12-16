@@ -230,17 +230,20 @@ def run(case, ranked, candidate):
     return trial.grade(), trial.events
 
 
-def search(matrix):
+def search(matrix, *, expanded=False):
     queries = {c["question"]: dict(id=c["question"], query=c["query"] + " " + c["request"],
                                    relevant=c["relevant"]) for c in matrix}
+    if expanded:
+        docs, _ = bank.load()
+        return bank.expanded_retrieval(docs, queries.values())
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "queries.json"
         path.write_text(json.dumps(list(queries.values())))
         return bank.retrieve(list(queries.values()), path)
 
 
-def audit(matrix):
-    ranked = search(matrix)
+def audit(matrix, *, expanded=False):
+    ranked = search(matrix, expanded=expanded)
     docs, questions = bank.load()
     corpus = {d["id"]: d for d in docs}
     misses, failures = set(), []
@@ -280,13 +283,15 @@ def export(matrix):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--export", action="store_true", help="Emit evaluator-only JSONL")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--expanded", action="store_true", help="Expand search terms from the public corpus")
+    mode.add_argument("--export", action="store_true", help="Emit evaluator-only JSONL")
     args = parser.parse_args()
     matrix = list(cases())
     if args.export:
         for row in export(matrix):
             print(json.dumps(row, ensure_ascii=False))
     else:
-        result = audit(matrix)
+        result = audit(matrix, expanded=args.expanded)
         print(json.dumps(result, indent=2))
         raise SystemExit(bool(result["fixture_failures"]))

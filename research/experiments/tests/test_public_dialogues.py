@@ -12,6 +12,16 @@ class PublicDialogues(unittest.TestCase):
         case = next(c for c in self.cases if c["path"] == path)
         return sim.Session(case, case["relevant"])
 
+    def test_opt_in_expanded_search(self):
+        raw = sim.search(self.cases)
+        expanded = sim.search(self.cases, expanded=True)
+        self.assertEqual(raw.keys(), expanded.keys())
+        self.assertNotEqual(raw, expanded)
+        for case in self.cases:
+            hits = expanded[case["question"]]
+            self.assertLessEqual(len(hits), 10)
+            self.assertTrue(set(case["relevant"]) <= set(hits), case["id"])
+
     def test_matrix(self):
         self.assertEqual(len(set(c["id"] for c in self.cases)), 900)
         self.assertEqual(len(set(c["request"] for c in self.cases)), 100)
