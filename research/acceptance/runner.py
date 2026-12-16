@@ -1,6 +1,8 @@
 """Offline preflight by default. Never import the benchmark during preflight."""
 import argparse
 import hashlib
+import importlib.metadata
+import importlib.util
 import json
 import math
 import shutil
@@ -12,6 +14,7 @@ import sys
 import tempfile
 import threading
 import time
+from collections import Counter
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -118,6 +121,34 @@ def _names(names):
     return frozenset(names)
 
 
+def environment():
+    """Bind installed package manifests and generated sources without loading tau2."""
+    packages = []
+    for dist in importlib.metadata.distributions():
+        record = dist.read_text("RECORD")
+        if not record or not dist.metadata.get("Name") or not dist.version:
+            raise ValueError("Missing dependency manifest or identity")
+        packages.append((dist.metadata["Name"], dist.version, hashlib.sha256(record.encode()).hexdigest()))
+    clients = {}
+    for name in ("harness.v1.agent_pb2", "harness.v1.agent_pb2_grpc"):
+        spec = importlib.util.find_spec(name)
+        if not spec or not spec.origin:
+            raise ValueError("Missing generated client " + name)
+        clients[name] = digest(Path(spec.origin))
+    return dict(python=sys.version, packages=sorted(packages), clients=clients)
+
+
+def claim_run(output):
+    """Reserve one attempt per shared output directory, even if the run crashes."""
+    output.parent.mkdir(parents=True, exist_ok=True)
+    if output.exists():
+        raise RuntimeError("Refusing to rerun a prior acceptance plan")
+    try:
+        output.with_name("." + output.name + ".started").touch(mode=0o600, exist_ok=False)
+    except FileExistsError:
+        raise RuntimeError("Acceptance plan already claimed") from None
+
+
 def preflight(config, binary, upstream):
     if set(config) != FIELDS or type(config["seed"]) is not int:
         raise ValueError("Unexpected frozen configuration")
@@ -143,13 +174,14 @@ def preflight(config, binary, upstream):
                    task_split_name=None, task_set_name=None, task_ids=None, num_tasks=None,
                    retrieval_config=config["retrieval_config"], max_retries=0,
                    auto_resume=False, auto_review=False)
-    record = dict(config=config, options=options, runner=digest(Path(__file__)),
+    record = dict(config=config, options=options, environment=environment(), runner=digest(Path(__file__)),
                   adapter=digest(Path(__file__).with_name("adapter.py")))
     return options, hashlib.sha256(json.dumps(record, sort_keys=True).encode()).hexdigest()
 
 
 def assess(task_ids, simulations, is_successful):
     """Check the complete Cartesian product before computing observed Pass^4."""
+    terminations = Counter()
     scores = {key: {} for key in task_ids}
     if not scores or len(scores) != len(task_ids) or any(not k for k in scores):
         raise ValueError("Invalid expected task set")
@@ -163,12 +195,17 @@ def assess(task_ids, simulations, is_successful):
         reward = getattr(run.reward_info, "reward", None)
         if type(reward) not in (int, float) or not math.isfinite(reward) or not 0 <= reward <= 1:
             raise ValueError("Missing or invalid grade")
-        scores[run.task_id][run.trial] = is_successful(reward)
+        terminations[run.termination_reason] += 1
+        scores[run.task_id][run.trial] = bool(is_successful(reward))
     if any(len(trials) != 4 for trials in scores.values()):
         raise ValueError("Incomplete trial coverage")
     passed = sum(all(trials.values()) for trials in scores.values())
     total = len(scores)
-    return dict(passed=passed, total=total, pass_4=passed / total,
+    trials = 4 * total
+    passed_trials = sum(sum(group.values()) for group in scores.values())
+    return dict(passed=passed, total=total, pass_4=passed / total, failed_tasks=total - passed,
+                trials=trials, passed_trials=passed_trials, failed_trials=trials - passed_trials,
+                terminations=dict(terminations),
                 meets_target=100 * passed >= 95 * total)
 
 
@@ -187,6 +224,9 @@ def main():
     if args.approved_sha256 != fingerprint or not os.getenv("HARNESS_API_KEY"):
         parser.error("Execution requires approved fingerprint and HARNESS_API_KEY")
 
+    from harness.v1 import agent_pb2 as pb, agent_pb2_grpc as pb_grpc
+    from adapter import register
+
     source = args.upstream.resolve() / "src"
     sys.path.insert(0, str(source))
     import tau2
@@ -196,8 +236,6 @@ def main():
     from tau2.runner import run_domain, get_tasks
     from tau2.metrics.agent_metrics import is_successful
     from tau2.utils.utils import DATA_DIR
-    from harness.v1 import agent_pb2 as pb, agent_pb2_grpc as pb_grpc
-    from adapter import register
 
     with agent_service(args.binary, cfg["endpoint"], cfg["model"], cfg["prompt"],
                        pb_grpc, cfg["read_only_tools"], cfg["binary_sha256"]) as start:
@@ -205,8 +243,7 @@ def main():
         config = TextRunConfig(**options, save_to="frozen-" + fingerprint)
         if any(getattr(config, k) != v for k, v in options.items()):
             raise RuntimeError("Upstream changed frozen options")
-        if (DATA_DIR / "simulations" / config.save_to).exists():
-            raise RuntimeError("Refusing to rerun a prior acceptance plan")
+        claim_run(DATA_DIR / "simulations" / config.save_to)
         expected = [t.id for t in get_tasks(task_set_name=config.domain, task_split_name=None)]
         results = run_domain(config)
     report = assess(expected, results.simulations, is_successful)

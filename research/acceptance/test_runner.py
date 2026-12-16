@@ -17,6 +17,12 @@ class RunnerTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
+        self.clients = self.root / "harness" / "v1"
+        self.clients.mkdir(parents=True)
+        for name in ("agent_pb2", "agent_pb2_grpc"):
+            (self.clients / (name + ".py")).write_text("# synthetic client")
+        self.enterContext(patch("importlib.util.find_spec", side_effect=lambda name: SimpleNamespace(
+            origin=str(self.clients / (name.rsplit(".", 1)[-1] + ".py")))))
         self.binary = self.root / "service"
         self.binary.write_text(f"""#!{sys.executable}
 import json, os, time
@@ -92,6 +98,47 @@ time.sleep(60)
             with self.assertRaises(SystemExit):
                 runner.main()
 
+    @patch("runner.subprocess.check_output", side_effect=[runner.PIN, ""] * 4)
+    def test_environment_drift(self, git):
+        package = Mock(version="1.0", name="synthetic")
+        package.metadata = {"Name": "synthetic"}
+        package.read_text.return_value = "fixture record"
+        def fingerprint():
+            return runner.preflight(self.cfg, self.binary, self.root)[1]
+        with patch("importlib.metadata.distributions", return_value=[package]):
+            original = fingerprint()
+            package.read_text.return_value = "changed record"
+            self.assertNotEqual(original, fingerprint())
+            package.read_text.return_value = "fixture record"
+            for client in self.clients.glob("*.py"):
+                client.write_text("# changed client")
+                self.assertNotEqual(original, fingerprint())
+                client.write_text("# synthetic client")
+
+    def test_non_reproducible_package(self):
+        package = Mock(version="1.0", metadata={"Name": "synthetic"})
+        package.read_text.return_value = None
+        with patch("importlib.metadata.distributions", return_value=[package]):
+            with self.assertRaisesRegex(ValueError, "manifest"):
+                runner.environment()
+
+    def test_one_shot(self):
+        path = self.root / "simulations" / "frozen-test"
+        def claim(_):
+            try:
+                runner.claim_run(path)
+                return True
+            except RuntimeError:
+                return False
+        with ThreadPoolExecutor(4) as pool:
+            self.assertEqual(sum(pool.map(claim, range(12))), 1)
+        self.assertFalse(path.exists())
+        self.assertFalse(claim(None))
+        existing = path.with_name("prior")
+        existing.mkdir()
+        with self.assertRaises(RuntimeError):
+            runner.claim_run(existing)
+
     def test_target_with_complete_coverage(self):
         cases = [str(i) for i in range(20)]
         runs = [SimpleNamespace(task_id=k, trial=t, termination_reason="user_stop",
@@ -100,7 +147,10 @@ time.sleep(60)
         def assess(records):
             return runner.assess(cases, records, lambda value: value == 1)
         runs[0].reward_info.reward = 0
-        self.assertEqual(assess(runs), dict(passed=19, total=20, pass_4=.95, meets_target=True))
+        runs[0].termination_reason = "max_steps"
+        self.assertEqual(assess(runs), dict(passed=19, total=20, pass_4=.95, meets_target=True,
+                                            failed_tasks=1, trials=80, passed_trials=79, failed_trials=1,
+                                            terminations={"max_steps": 1, "user_stop": 79}))
         runs[-1].reward_info.reward = 0
         self.assertFalse(assess(runs)["meets_target"])
         for bad in [runs[:-1], runs + [runs[0]], runs[4:], []]:
