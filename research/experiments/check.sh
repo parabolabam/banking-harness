@@ -41,4 +41,4 @@ python -m grpc_tools.protoc -Iprotocols --python_out="$work" --grpc_python_out="
 (cd core && go test -mod=readonly ../research/acceptance/trial.go ../research/acceptance/trial_test.go)
 (cd research/acceptance && PYTHONPATH="$work" python -m unittest test_adapter test_runner)
 (cd core && go build -mod=readonly -o "$work/trial" ../research/acceptance/trial.go)
-(cd research/acceptance && PYTHONPATH="$work" TRIAL_BINARY="$work/trial" python -m unittest test_process)
+(cd research/acceptance && PYTHONPATH="$work" TRIAL_BINARY="$work/trial" python -m unittest test_process test_actor_meter test_completion test_transport)

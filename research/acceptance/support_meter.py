@@ -4,7 +4,8 @@ import json
 from pathlib import Path
 import threading
 
-from actor_meter import audit, BudgetPause, Ledger, openrouter, paid, plan as route_plan
+from actor_meter import (audit, BudgetPause, Ledger, LEDGERS, ledger_fingerprint,
+                         openrouter, paid, plan as route_plan)
 
 ROLES = ("simulator", "grader")
 CAP = 25_000_000
@@ -43,22 +44,35 @@ class Meter:
         self.index = 0
         self.calls = []
         self.closed = False
+        self.active = False
         folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-        path = folder / "support.sqlite"
+        key = ledger_fingerprint(fingerprint, "support")
+        path = folder / LEDGERS["support"]
         path.touch(mode=0o600, exist_ok=False)
-        self.db = Ledger(path, fingerprint, self.cfg["limits"])
-        openrouter.check_prices([self.cfg[r]["models"][0] for r in ROLES])
+        self.db = Ledger(path, key, self.cfg["limits"])
+        openrouter.check_prices([self.cfg[r]["models"][0] for r in ROLES], account=self.db,
+                                required=self.cfg["limits"]["total"])
+
+    def close_trial(self):
+        with self.lock:
+            if self.db.pending():
+                raise BudgetPause("Unresolved support charges")
+            self._finish()
 
     def _finish(self):
+        if not self.active:
+            return
         if {c["role"] for c in self.calls} != set(ROLES):
             raise ValueError("Incomplete support charges")
         key = str(self.index)
-        if self.db.trial_spend(key) != sum(c["cost_microusd"] for c in self.calls):
+        cost = self.db.trial_spend(key)
+        if cost != sum(c["cost_microusd"] for c in self.calls):
             raise ValueError("Support charge mismatch")
-        self.db.finish(self.db.reserve(key, "grader", 0), 0, dict(calls=self.calls))
+        self.db.finish(self.db.reserve(key, "grader", 0), 0, dict(cost=cost, calls=self.calls))
+        self.active = False
         self.calls = []
 
-    def send(self, index, role, messages):
+    def send(self, index, role, messages, *, seed=None):
         with self.lock:
             if self.closed or self.db.pending():
                 raise BudgetPause("Closed or interrupted support meter")
@@ -69,14 +83,22 @@ class Meter:
                            or not isinstance(m["content"], str) for m in messages)):
                 raise ValueError("Invalid support request")
             if index != self.index:
-                if self.index:
-                    self._finish()
+                if role != "simulator":
+                    raise ValueError("A simulator call must precede the grade")
+                self._finish()
                 self.index = index
+                self.active = True
+            elif not self.active or not self.calls or (role == "simulator" and self.calls[-1]["role"] == "grader"):
+                raise ValueError("Invalid support role order")
             transport = openrouter.Meter(self.db, self.cfg[role])
             card, = self.cfg[role]["models"]
             transport.model = card
             request = dict(model=card["id"], input=messages, store=False, service_tier="default",
                            reasoning={"effort": card["effort"]}, max_output_tokens=transport.maximum)
+            if seed is not None:
+                if type(seed) is not int or not 0 <= seed <= 2**31 - 1:
+                    raise ValueError("Invalid support seed")
+                request["seed"] = seed
             transport.prepare(request)
             body = json.dumps(request, ensure_ascii=False, allow_nan=False).encode()
             if len(body) > card["input_bound"] // 2:

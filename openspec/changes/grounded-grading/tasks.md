@@ -136,3 +136,13 @@ The local tests use synthetic accounts. The public repository contains no real a
 - [x] 15.3 Verify all eleven ledgers and the four trials per case with synthetic fixtures.
 - [ ] 15.4 Confirm the live provider metadata format and the independent account statement.
 - [ ] 15.5 Verify the complete internal result with fresh provider evidence before the official freeze.
+
+## 16. Acceptance transport (#26, #28, milestone 10)
+
+- [x] 16.1 Test four isolated Go sessions with a synthetic simulator and grader.
+- [x] 16.2 Check separate ledger identities, charge totals and provider receipts for all three roles.
+- [x] 16.3 Reject changed grades, duplicate trials, unsupported parameters and route drift.
+- [x] 16.4 Include the internal result and the transport source hashes in the optional offline preflight.
+- [ ] 16.5 Verify the real transport interfaces, model options, tool effects and retrieval costs before any official execution.
+
+The fixtures contain no official tasks. The official execution gate remains closed.

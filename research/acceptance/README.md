@@ -15,7 +15,7 @@ work=$(mktemp -d)
 (cd core && go build -mod=readonly -o "$work/banking-trial" ../research/acceptance/trial.go)
 python -m grpc_tools.protoc -Iprotocols --python_out="$work" --grpc_python_out="$work" protocols/harness/v1/agent.proto
 export PYTHONPATH="$work"
-(cd research/acceptance && TRIAL_BINARY="$work/banking-trial" python -m unittest test_adapter test_runner test_process test_actor_meter)
+(cd research/acceptance && TRIAL_BINARY="$work/banking-trial" python -m unittest test_adapter test_runner test_process test_actor_meter test_completion test_transport)
 ```
 
 ## Freeze and preflight
@@ -68,7 +68,7 @@ python research/acceptance/runner.py --config "$PLAN" --upstream "$UPSTREAM" --b
 4. Require independent proof of four successful trials per internal case on the same frozen configuration.
    Reject unresolved judgments and unauthorized actions.
 5. Verify the actor, simulator, grader and retrieval costs against the reconciled cumulative budget.
-   Connect the verified transport and the qualification check before you enable execution.
+   Verify the support transport and the complete protocol before any official run.
    Keep the direct and actor-only plans offline.
 6. Verify full domain coverage, no task split or exclusions and four valid isolated
    trials for every case. Audit stops, errors and missing records before reporting.
@@ -98,10 +98,9 @@ per-trial Go worker receives a private loopback URL without a provider key.
 The relay checks the price lock, enforces the actor caps, verifies the provider
 and charge, and records accounting metadata without prompts or answers.
 
-The ledger covers the actor alone. Separately enforce limits for the upstream
-user, judge and retrieval before any live run. Keep all roles within the shared
-approved budget. Pending requests retain their full reservations. The actor
-ledger is private under `DATA_DIR/simulations/.actor-<fingerprint>`.
+The actor and support ledgers use separate fingerprints for the same run.
+Each ledger registers its limits in the shared account. Keep all roles within the shared
+approved budget. Pending requests retain their full reservations. Both ledgers stay private under `DATA_DIR/simulations/.actor-<fingerprint>`.
 The exclusive `.frozen-<fingerprint>.started` marker survives errors. All
 workers must use the same protected simulation directory. This guard does
 not coordinate different installations.
@@ -127,3 +126,21 @@ Each Go worker uses a separate process session and a private configuration file.
 The runner rejects `--execute` for all plans.
 The actor ledger alone cannot establish the total cost.
 No test confirms compatibility with the official simulator or grader.
+
+## Three roles in a synthetic trial
+
+The transport connects the serial task runner to the simulator and grader through the shared completion function.
+The evaluator retains control of the grade. The transport checks the task, seed, worker, simulation ID, grade and termination reason.
+The report requires four distinct trials per task. A duplicate seed or a changed result stops the check.
+The transport requires a text response and rejects unsupported tools, options and retries.
+
+The optional `--internal` argument names the private folder for the last internal gate.
+The offline preflight replays all internal evidence and checks the actor route and the available budget.
+The fingerprint includes the internal result and the transport source files.
+The internal verifier requires the original environment. A change to the dependency set invalidates the replay.
+
+The simulator must accept the trial seed. The grader must use the frozen model and support the text interface.
+The separate ledgers require a provider receipt check before a final report.
+The synthetic checks cannot establish these live properties or the actual retrieval cost.
+The internal actor selects source IDs. The acceptance adapter sends tool requests.
+An independent review must establish compatibility between those protocols before the official freeze.

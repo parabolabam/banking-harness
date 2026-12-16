@@ -1,4 +1,5 @@
 """A simulated transport exercises the real Go worker and a private billing ledger."""
+from decimal import Decimal
 import json
 import os
 from pathlib import Path
@@ -21,11 +22,18 @@ class MeterTests(unittest.TestCase):
         self.card = self.plan["models"][0]
         self.tool = Obj(openai_schema=dict(type="function", function=dict(
             name="lookup", description="Read", parameters=dict(type="object"))))
-        self.price = self.enterContext(patch.object(m.openrouter, "check_prices"))
+        self.run_id = "1" * 64
+        self.account = m.openrouter.cumulative
+        self.enterContext(patch.object(self.account, "ACCOUNT", self.root / "account.sqlite"))
+        self.account.initialize(0, 0, 900000, "a" * 64)
+        self.enterContext(patch.object(m.openrouter, "snapshot", side_effect=lambda cards: [
+            {k: c[k] for k in ("id", "canonical_slug", "tag", "rates", "provider")} for c in cards]))
         self.post = self.enterContext(patch.object(m.openrouter, "post"))
         self.post.side_effect = self.reply
 
     def reply(self, body):
+        self.account.authorize()
+        self.account.capture(f"gen-{self.post.call_count:016d}")
         request = json.loads(body)
         self.assertEqual(request["provider"]["only"], [self.card["tag"]])
         self.assertFalse(request["provider"]["allow_fallbacks"])
@@ -46,7 +54,7 @@ class MeterTests(unittest.TestCase):
 
     def test_dynamic_trials(self):
         binary = Path(os.environ["TRIAL_BINARY"])
-        with m.relay(self.plan, self.root, "fixture", "fixed", ["lookup"]) as gateway:
+        with m.relay(self.plan, self.root, self.run_id, "fixed", ["lookup"]) as gateway:
             with agent_service(binary, gateway.url, self.card["id"], "fixed", client, ["lookup"]) as start:
                 for text in ("first", "second"):
                     bridge = Bridge([self.tool], "policy", gateway.wrap(start), pb)
@@ -57,13 +65,22 @@ class MeterTests(unittest.TestCase):
                     self.assertEqual(msg["content"], "ok")
         self.assertEqual(gateway.db.summary()["spent"], 12)
         self.assertEqual(gateway.report(2), 12)
+        import support_meter as support
+        meter = support.Meter(self.root, self.run_id, support.plan(self.route, self.route, 200000, 200000, 200000))
+        for index in (1, 2):
+            for role in support.ROLES:
+                meter.send(index, role, [dict(role="user", content="x")])
+        self.assertEqual(meter.report(2), {"simulator": 6, "grader": 6})
+        self.assertEqual(self.account.available(), 900000 - 24)
+        for role in ("actor", "support"):
+            self.confirm(role, 4)
         self.tamper(gateway.db)
         with self.assertRaises(ValueError):
             gateway.report(2)
         self.assertEqual(len(gateway.db.results()), 2)
         self.assertNotIn("first", json.dumps(gateway.db.results()))
         with self.assertRaises(FileExistsError):
-            with m.relay(self.plan, self.root, "fixture", "fixed", ["lookup"]):
+            with m.relay(self.plan, self.root, self.run_id, "fixed", ["lookup"]):
                 pass
 
     def test_drift_and_budget(self):
@@ -72,7 +89,7 @@ class MeterTests(unittest.TestCase):
                 m.plan(self.route, total, trial)
         self.plan["models"][0]["tag"] = "other"
         with self.assertRaises(ValueError):
-            with m.relay(self.plan, self.root, "fixture", "fixed", ["lookup"]):
+            with m.relay(self.plan, self.root, self.run_id, "fixed", ["lookup"]):
                 pass
         self.post.assert_not_called()
 
@@ -105,20 +122,22 @@ class MeterTests(unittest.TestCase):
     def test_support_receipts(self):
         import support_meter as support
         cfg = support.plan(self.route, self.route, 200000, 200000, 200000)
-        meter = support.Meter(self.root, "demo", cfg)
+        meter = support.Meter(self.root, self.run_id, cfg)
         for role in ("simulator", "grader"):
             meter.send(1, role, [dict(role="user", content="private fixture")])
         self.assertEqual(meter.report(1), {"simulator": 3, "grader": 3})
+        self.assertEqual(meter.db.results()["1"]["cost"], 6)
+        self.confirm("support", 2)
         self.assertNotIn("private fixture", json.dumps(meter.db.results()))
         with self.assertRaises(ValueError):
             meter.report(2)
         with self.assertRaises(FileExistsError):
-            support.Meter(self.root, "demo", cfg)
+            support.Meter(self.root, self.run_id, cfg)
 
     def test_support_interruption(self):
         import support_meter as support
         cfg = support.plan(self.route, self.route, 200000, 200000, 200000)
-        meter = support.Meter(self.root, "demo", cfg)
+        meter = support.Meter(self.root, self.run_id, cfg)
         self.post.side_effect = TimeoutError
         with self.assertRaises(TimeoutError):
             meter.send(1, "simulator", [dict(role="user", content="x")])
@@ -154,7 +173,7 @@ class MeterTests(unittest.TestCase):
         import support_meter as support
         reserve = m.paid.reservation(self.card, self.plan["max_output_tokens"])
         cfg = support.plan(self.route, self.route, reserve * 2, reserve * 2, reserve * 2)
-        meter = support.Meter(self.root, "demo", cfg)
+        meter = support.Meter(self.root, self.run_id, cfg)
         message = [dict(role="user", content="x")]
         meter.send(1, "simulator", message)
         with self.assertRaises(ValueError):
@@ -174,7 +193,7 @@ class MeterTests(unittest.TestCase):
     def test_support_slot_drift(self):
         import support_meter as support
         cfg = support.plan(self.route, self.route, 200000, 200000, 200000)
-        meter = support.Meter(self.root, "demo", cfg)
+        meter = support.Meter(self.root, self.run_id, cfg)
         for trial in (1, 2):
             for role in support.ROLES:
                 meter.send(trial, role, [dict(role="user", content="fixture")])
@@ -182,3 +201,57 @@ class MeterTests(unittest.TestCase):
         self.tamper(meter.db)
         with self.assertRaises(ValueError):
             meter.report(2)
+
+    def confirm(self, role, count):
+        def generation(identifier):
+            return dict(id=identifier, provider_name=self.card["provider"], model=self.card["id"],
+                        native_tokens_prompt=10, native_tokens_completion=3,
+                        cancelled=False, is_byok=False, total_cost=Decimal("0.0000025"))
+        with self.assertRaises(ValueError):
+            m.verify_receipts(self.root, self.run_id, role)
+        with patch.object(m.receipts.provider_receipts, "generation", side_effect=generation):
+            result = m.receipts.refresh(self.root / m.LEDGERS[role], m.ledger_fingerprint(self.run_id, role))
+        self.assertEqual(m.verify_receipts(self.root, self.run_id, role), result)
+        self.assertEqual((result["calls"], result["spent_microusd"]), (count, 3 * count))
+
+    def test_separate_account_keys(self):
+        fingerprints = {m.ledger_fingerprint(run_id, role)
+                        for run_id in (self.run_id, "2" * 64) for role in ("actor", "support")}
+        self.assertEqual(len(fingerprints), 4)
+        for invalid in ("", "0" * 63, "z" * 64):
+            with self.assertRaises(ValueError):
+                m.ledger_fingerprint(invalid, "actor")
+        with self.assertRaises(ValueError):
+            m.ledger_fingerprint(self.run_id, "unknown")
+
+    def test_support_order(self):
+        import support_meter as support
+        meter = support.Meter(self.root, self.run_id, support.plan(self.route, self.route, 200000, 200000, 200000))
+        messages = [dict(role="user", content="fixture")]
+        with self.assertRaises(ValueError):
+            meter.send(1, "grader", messages)
+        for role in ("simulator", "simulator", "grader"):
+            meter.send(1, role, messages)
+        with self.assertRaises(ValueError):
+            meter.send(1, "simulator", messages)
+        with self.assertRaises(ValueError):
+            meter.send(2, "grader", messages)
+        self.assertEqual(self.post.call_count, 3)
+        self.assertEqual(meter.report(1), {"simulator": 6, "grader": 3})
+
+    def test_per_trial_settlement(self):
+        import support_meter as support
+        meter = support.Meter(self.root, self.run_id, support.plan(self.route, self.route, 200000, 200000, 200000))
+        messages = [dict(role="user", content="fixture")]
+        for index in (1, 2):
+            meter.send(index, "simulator", messages)
+            with self.assertRaises(ValueError):
+                meter.close_trial()
+            meter.send(index, "grader", messages)
+            meter.close_trial()
+            meter.close_trial()
+            with self.assertRaises(ValueError):
+                meter.send(index, "simulator", messages)
+            self.assertEqual(len(meter.db.results()), index)
+        self.assertEqual(meter.report(2), {"simulator": 6, "grader": 6})
+        self.assertEqual(meter.report(2), {"simulator": 6, "grader": 6})

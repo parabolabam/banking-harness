@@ -1,0 +1,232 @@
+"""Synthetic text runner. No benchmark import or provider connection."""
+import json
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace as Obj
+import unittest
+from unittest.mock import Mock, patch
+
+import actor_meter
+import runner
+import support_meter
+import transport
+
+
+class TransportTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(TemporaryDirectory()))
+        route = "openai/gpt-6-luna@high:openai"
+        cfg = support_meter.plan(route, route, 500000, 500000, 200000)
+        self.enterContext(patch.object(actor_meter.openrouter, "check_prices"))
+        self.post = self.enterContext(patch.object(actor_meter.openrouter, "post", side_effect=self.reply))
+        self.meter = support_meter.Meter(self.root, "a" * 64, cfg)
+        self.model = cfg["simulator"]["models"][0]
+        self.actor = Obj(index=0, close_trial=Mock(), report=Mock(return_value=12))
+        self.original = Mock(side_effect=AssertionError("unmetered call"))
+        self.llm = Obj(completion=self.original, get_response_cost=self.original)
+        self.user = Obj(generate=self.generate)
+        self.batch = Obj(run_single_task=self.trial)
+        self.simulation = Obj(evaluate_simulation=self.grade)
+        self.config = Obj(max_concurrency=1, num_trials=4, max_retries=0, auto_resume=False, auto_review=False)
+        self.task = Obj(id="synthetic")
+        self.messages = [dict(role="user", content="fixture")]
+
+    def reply(self, data):
+        req = json.loads(data)
+        self.assertEqual(req["input"], self.messages)
+        item = dict(type="message", status="completed", role="assistant",
+                    content=[dict(type="output_text", text="example")])
+        card = self.model
+        return json.dumps(dict(model=card["id"], status="completed", output=[item],
+            usage=dict(input_tokens=10, output_tokens=3, cost=0.0000025),
+            openrouter_metadata=dict(attempt=1, requested=card["id"], is_byok=False,
+                endpoints=dict(available=[dict(selected=True, model=card["id"],
+                                               provider=card["provider"])])))).encode()
+
+    def generate(self, **kwargs):
+        response = self.llm.completion(model=self.model["id"], messages=self.messages,
+                                       tools=None, tool_choice=None, num_retries=0)
+        self.assertEqual(response.choices[0].message.content, "example")
+        self.assertGreater(self.llm.get_response_cost(response), 0)
+        return response
+
+    def grade(self, **kwargs):
+        self.generate()
+        return Obj(reward=1)
+
+    def trial(self, config, task, *, seed):
+        self.actor.index += 1
+        self.user.generate(call_name="user_simulator_response")
+        result = Obj(id=f"run-{seed}", task_id=task.id, termination_reason="agent_stop")
+        result.reward_info = self.simulation.evaluate_simulation(simulation=result, task=task)
+        return result
+
+    def session(self):
+        return transport.session(self.batch, self.simulation, self.user, self.llm, self.actor,
+                                 self.meter, self.config, [self.task.id])
+
+    def run_four(self):
+        results = []
+        for i in range(4):
+            result = self.batch.run_single_task(self.config, self.task, seed=i)
+            result.trial = i
+            results.append(result)
+        return results
+
+    def test_full_trial_accounting(self):
+        with self.session() as binding:
+            results = self.run_four()
+        self.assertIs(self.llm.completion, self.original)
+        self.original.assert_not_called()
+        self.assertEqual(self.post.call_count, 8)
+        self.assertEqual(self.actor.close_trial.call_count, 4)
+        report = binding.report(list(reversed(results)))
+        self.assertEqual(report["roles_microusd"], dict(actor=12, simulator=12, grader=12))
+        self.assertEqual(report["total_microusd"], 36)
+        self.assertNotIn("synthetic", json.dumps(report))
+        self.assertEqual(runner.assess([self.task.id], results, bool)["passed"], 1)
+        results[0].id = "substitute"
+        with self.assertRaises(ValueError):
+            binding.report(results)
+
+    def test_never_accept_duplicate_seed_or_extra_trial(self):
+        with self.session() as binding:
+            self.batch.run_single_task(self.config, self.task, seed=1)
+            with self.assertRaises(ValueError):
+                self.batch.run_single_task(self.config, self.task, seed=1)
+        self.assertEqual(self.post.call_count, 2)
+        with self.assertRaises(ValueError):
+            binding.report([])
+
+    def test_missing_grader_and_worker_overlap(self):
+        def broken(config, task, *, seed):
+            self.actor.index += 1
+            with ThreadPoolExecutor(1) as pool:
+                with self.assertRaises(RuntimeError):
+                    pool.submit(self.user.generate, call_name="user_simulator_response").result()
+            return Obj(id="missing", task_id=task.id)
+        self.batch.run_single_task = broken
+        with self.assertRaises((ValueError, RuntimeError)):
+            with self.session():
+                self.batch.run_single_task(self.config, self.task, seed=2)
+        self.post.assert_not_called()
+        self.assertIs(self.llm.completion, self.original)
+
+    def test_unscoped_and_changed_settings(self):
+        with self.session():
+            with self.assertRaises(RuntimeError):
+                self.generate()
+        self.config.max_retries = 1
+        with self.assertRaises(ValueError):
+            with self.session():
+                pass
+        self.post.assert_not_called()
+
+    def test_swapped_grader(self):
+        def broken(config, task, *, seed):
+            self.actor.index += 1
+            self.user.generate(call_name="user_simulator_response")
+            return self.simulation.evaluate_simulation(task=Obj(id="other"), simulation=Obj(task_id=task.id))
+        self.batch.run_single_task = broken
+        with self.assertRaises(ValueError):
+            with self.session():
+                self.batch.run_single_task(self.config, self.task, seed=2)
+        self.assertEqual(self.post.call_count, 1)
+
+    def test_wrong_seed_never_reaches_provider(self):
+        def seeded(**kwargs):
+            return self.llm.completion(model=self.model["id"], messages=self.messages, seed=999)
+        self.user.generate = seeded
+        with self.session(), self.assertRaises(ValueError):
+            self.batch.run_single_task(self.config, self.task, seed=2)
+        self.post.assert_not_called()
+
+    def test_four_real_go_sessions(self):
+        import os
+        from adapter import Bridge
+        from harness.v1 import agent_pb2 as pb, agent_pb2_grpc as client
+        tool = Obj(openai_schema=dict(type="function", function=dict(
+            name="lookup", description="Read", parameters=dict(type="object"))))
+        cfg = self.meter.cfg["simulator"]
+        binary = Path(os.environ["TRIAL_BINARY"])
+        def respond(body):
+            req = json.loads(body)
+            if req.get("tools"):
+                card = self.model
+                item = dict(type="message", role="assistant", status="completed",
+                            content=[dict(type="output_text", text='{"message":"example"}')])
+                return json.dumps(dict(model=card["id"], output=[item], status="completed",
+                    usage=dict(input_tokens=10, output_tokens=3, cost=0.0000025),
+                    openrouter_metadata=dict(attempt=1, requested=card["id"], is_byok=False,
+                        endpoints=dict(available=[dict(selected=True, model=card["id"],
+                                                      provider=card["provider"])])))).encode()
+            if "seed" in req:
+                self.assertEqual(req["seed"], self.actor.index - 1)
+            return self.reply(body)
+        self.post.side_effect = respond
+        def seeded(**kwargs):
+            return self.llm.completion(model=self.model["id"], messages=self.messages,
+                                       seed=kwargs["seed"], num_retries=0)
+        self.user.generate = seeded
+        with actor_meter.relay(cfg, self.root, "a"*64, "fixed", ["lookup"]) as actor:
+            self.actor = actor
+            with runner.agent_service(binary, actor.url, self.model["id"], "fixed", client, ["lookup"]) as start:
+                def single(config, task, *, seed):
+                    bridge = Bridge([tool], "policy", actor.wrap(start), pb)
+                    state = bridge.begin()
+                    text = self.user.generate(call_name="user_simulator_response", seed=seed).choices[0].message.content
+                    msg, _ = bridge.step(Obj(role="user", content=text, tool_calls=None), state)
+                    self.assertEqual(msg["content"], "example")
+                    result = Obj(id=f"run-{seed}", task_id=task.id, termination_reason="agent_stop")
+                    result.reward_info = self.simulation.evaluate_simulation(simulation=result, task=task)
+                    return result
+                self.batch.run_single_task = single
+                with self.session() as binding:
+                    results = self.run_four()
+        self.assertEqual(binding.report(results)["roles_microusd"], dict(actor=12, simulator=12, grader=12))
+        self.assertEqual(self.post.call_count, 12)
+        self.assertEqual([json.loads(c.args[0])["seed"] for c in self.post.call_args_list[::3]], list(range(4)))
+
+    def test_shared_balance_and_qualified_route(self):
+        actor = self.meter.cfg["simulator"]
+        cfg = dict(actor_meter=actor, support_meter=self.meter.cfg, remaining_microusd=1500000)
+        report = dict(qualified=True, cases=40, trials=160, pass4=40, unresolved=0, unauthorized=0,
+                      stages={"blind_gate": dict(route=self.model["variant"])}, sha256="a"*64)
+        self.assertEqual(runner.internal_identity(cfg, report, 1500000), report["sha256"])
+        for changed, balance in [(dict(unauthorized=1), 1500000), (dict(unresolved=1), 1500000),
+                                 (dict(pass4=39), 1500000), (dict(qualified=False), 1500000),
+                                 (dict(stages={"blind_gate": dict(route="other")}), 1500000),
+                                 ({}, 1499999)]:
+            with self.assertRaises(ValueError):
+                runner.internal_identity(cfg, dict(report, **changed), balance)
+
+    def test_reward_and_termination_cannot_change(self):
+        def grade(**kwargs):
+            self.generate()
+            return Obj(reward=0)
+        self.simulation.evaluate_simulation = grade
+        with self.session() as binding:
+            results = self.run_four()
+        binding.report(results)
+        for row in results:
+            row.reward_info.reward = 1
+        with self.assertRaises(ValueError):
+            binding.report(results)
+        for row in results:
+            row.reward_info.reward = 0
+        results[0].termination_reason = "max_steps"
+        with self.assertRaises(ValueError):
+            binding.report(results)
+
+    def test_inconsistent_role_receipts(self):
+        costs = dict(actor=12, simulator=12, grader=12)
+        expected = dict(roles_microusd=costs, total_microusd=36)
+        proofs = [dict(calls=4, spent_microusd=12, sha256="a"*64),
+                  dict(calls=8, spent_microusd=24, sha256="b"*64)]
+        with patch.object(actor_meter, "verify_receipts", side_effect=proofs):
+            self.assertEqual(len(runner.confirm_receipts(self.root, "c"*64, expected, 4)), 2)
+        for change in (dict(spent_microusd=23), dict(calls=7), dict(sha256="a"*64)):
+            with patch.object(actor_meter, "verify_receipts", side_effect=[proofs[0], dict(proofs[1], **change)]):
+                with self.assertRaises(ValueError):
+                    runner.confirm_receipts(self.root, "c"*64, expected, 4)

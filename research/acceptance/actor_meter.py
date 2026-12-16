@@ -4,6 +4,7 @@ from hashlib import sha256
 from http.server import HTTPServer, BaseHTTPRequestHandler
 import json
 from pathlib import Path
+import re
 import secrets
 import sys
 import threading
@@ -14,8 +15,25 @@ try:
     from ledger import BudgetPause, Ledger
     import paid
     import openrouter
+    import receipts
 finally:
     sys.path.pop(0)
+
+
+LEDGERS = {"actor": "actor.sqlite", "support": "support.sqlite"}
+
+
+def ledger_fingerprint(fingerprint, role):
+    """Bind each ledger to one frozen acceptance run and one transport."""
+    if (not isinstance(fingerprint, str) or not re.fullmatch("[0-9a-f]{64}", fingerprint)
+            or role not in LEDGERS):
+        raise ValueError("Invalid acceptance identity")
+    return sha256(f"acceptance-v1:{role}:{fingerprint}".encode()).hexdigest()
+
+
+def verify_receipts(folder, fingerprint, role):
+    key = ledger_fingerprint(fingerprint, role)
+    return receipts.verify(folder / LEDGERS[role], key)
 
 
 def plan(route, total, trial):
@@ -26,7 +44,8 @@ def plan(route, total, trial):
     if trial < paid.reservation(card, cfg["max_output_tokens"]):
         raise ValueError("Actor budget cannot fund one request")
     files = [Path(__file__), *(HERE.parent / "experiments" / f for f in
-                               ("ledger.py", "cumulative.py", "paid.py", "openrouter.py"))]
+                               ("ledger.py", "cumulative.py", "paid.py", "openrouter.py",
+                                "receipts.py", "provider_receipts.py"))]
     return dict(models=[card], max_output_tokens=cfg["max_output_tokens"],
                 limits=dict(total=total, trial=trial, concurrency=1, roles={"agent": total}),
                 sources={f.name: sha256(f.read_bytes()).hexdigest() for f in files})
@@ -46,6 +65,8 @@ def audit(db, trials, plans, limits, marker):
                     or row["reason"] is not None or row["actual"] is None):
                 raise ValueError("Invalid charge order or settlement")
             if row["result"] is None:
+                if role == "simulator" and charges and charges[-1][0] == "grader":
+                    raise ValueError("Simulator call after grade")
                 cfg = plans[role]
                 bound = paid.reservation(cfg["models"][0], cfg["max_output_tokens"])
                 if (row["amount"] != bound or not 0 < row["actual"] <= bound
@@ -61,7 +82,7 @@ def audit(db, trials, plans, limits, marker):
             if (role != marker or row["amount"] or row["actual"]
                     or {r for r, _ in charges} != set(plans)
                     or len(calls) != len(charges)
-                    or (marker == "agent" and result["cost"] != sum(c for _, c in charges))):
+                    or type(result.get("cost")) is not int or result["cost"] != sum(c for _, c in charges)):
                 raise ValueError("Incomplete trial receipts")
             for (name, cost), call in zip(charges, calls, strict=True):
                 cfg = plans[name]
@@ -153,11 +174,12 @@ def relay(cfg, folder, fingerprint, prompt, names):
     if json.dumps(cfg, sort_keys=True) != json.dumps(expected, sort_keys=True):
         raise ValueError("Actor plan changed")
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-    path = folder / "actor.sqlite"
+    key = ledger_fingerprint(fingerprint, "actor")
+    path = folder / LEDGERS["actor"]
     path.touch(mode=0o600, exist_ok=False)
-    db = Ledger(path, fingerprint, limits)
+    db = Ledger(path, key, limits)
     gateway = Gateway(db, cfg, prompt, names)
-    openrouter.check_prices(cfg["models"])
+    openrouter.check_prices(cfg["models"], account=db, required=limits["total"])
     route = "/" + secrets.token_hex(32) + "/v1/responses"
 
     class Handler(BaseHTTPRequestHandler):

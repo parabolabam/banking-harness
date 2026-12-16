@@ -152,7 +152,32 @@ def claim_run(output):
         raise RuntimeError("Acceptance plan already claimed") from None
 
 
-def preflight(config, binary, upstream):
+def internal_identity(config, report, available):
+    if "actor_meter" not in config or "support_meter" not in config:
+        raise ValueError("All roles require meters")
+    cap = sum(config[k]["limits"]["total"] for k in ("actor_meter", "support_meter"))
+    actor, = config["actor_meter"]["models"]
+    if (report["qualified"] is not True or report["unauthorized"] or report["unresolved"]
+            or report["pass4"] != report["cases"] or report["trials"] != 4 * report["cases"]
+            or report["cases"] <= 0 or not re.fullmatch("[0-9a-f]{64}", report["sha256"])
+            or actor["variant"] != report["stages"]["blind_gate"]["route"]
+            or type(available) is not int or not cap <= config["remaining_microusd"] <= available):
+        raise ValueError("Internal evidence, route or available credit mismatch")
+    return report["sha256"]
+
+
+def internal_check(config, folder):
+    # Keep the experiment modules off sys.path outside the independent replay.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments"))
+    try:
+        import cumulative
+        import qualification
+        return internal_identity(config, qualification.verify(folder), cumulative.available())
+    finally:
+        sys.path.pop(0)
+
+
+def preflight(config, binary, upstream, internal=None):
     metered = FIELDS | {"actor_meter"}
     if set(config) not in (FIELDS, metered, metered | {"support_meter", "remaining_microusd"}) or type(config["seed"]) is not int:
         raise ValueError("Unexpected frozen configuration")
@@ -202,6 +227,12 @@ def preflight(config, binary, upstream):
                    auto_resume=False, auto_review=False)
     record = dict(config=config, options=options, environment=environment(), runner=digest(Path(__file__)),
                   adapter=digest(Path(__file__).with_name("adapter.py")))
+    if "support_meter" in config:
+        options["llm_args_user"] = {"num_retries": 0}
+        record["transport"] = {name: digest(Path(__file__).with_name(name)) for name in
+                               ("completion.py", "transport.py", "support_meter.py", "actor_meter.py")}
+    if internal is not None:
+        record["internal_sha256"] = internal_check(config, internal)
     return options, hashlib.sha256(json.dumps(record, sort_keys=True).encode()).hexdigest()
 
 
@@ -240,6 +271,25 @@ def assess(task_ids, simulations, is_successful):
                 meets_target=100 * passed >= 95 * total)
 
 
+def confirm_receipts(folder, fingerprint, costs, trials):
+    """Require independent provider checks for both private ledgers."""
+    import actor_meter
+    roles = costs["roles_microusd"]
+    expected = dict(actor=roles["actor"], support=roles["simulator"] + roles["grader"])
+    if costs["total_microusd"] != sum(expected.values()):
+        raise ValueError("Inconsistent role charges")
+    proofs = {}
+    for role, amount in expected.items():
+        proof = actor_meter.verify_receipts(folder, fingerprint, role)
+        minimum = trials if role == "actor" else 2 * trials
+        if (proof["spent_microusd"] != amount or proof["calls"] < minimum
+                or not re.fullmatch("[0-9a-f]{64}", proof["sha256"])
+                or proof["sha256"] in proofs.values()):
+            raise ValueError("Missing or inconsistent role receipts")
+        proofs[role] = proof["sha256"]
+    return proofs
+
+
 def _unique_object(pairs):
     obj = dict(pairs)
     if len(obj) != len(pairs):
@@ -261,17 +311,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("binary", "config", "upstream"):
         parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--internal", type=Path, help="Private folder for the final internal gate")
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--approved-sha256")
     args = parser.parse_args()
     if args.execute:
         _execution_gate(parser)
     cfg = json.loads(args.config.read_text(), object_pairs_hook=_unique_object, parse_constant=_reject_constant)
-    options, fingerprint = preflight(cfg, args.binary, args.upstream)
+    options, fingerprint = preflight(cfg, args.binary, args.upstream, args.internal)
     if not args.execute:
         print("Offline preflight SHA-256", fingerprint)
         return
-    if "support_meter" not in cfg:
+    if args.internal is None or "support_meter" not in cfg:
         parser.error("Legacy plans support offline preflight only")
     key = "OPENROUTER_API_KEY"
     if args.approved_sha256 != fingerprint or not os.getenv(key):
@@ -286,7 +337,11 @@ def main():
     if (source / "tau2") != Path(tau2.__file__).resolve().parent:
         raise RuntimeError("Unexpected tau2 package")
     from tau2.data_model.simulation import TextRunConfig
-    from tau2.runner import run_domain, get_tasks
+    from tau2.runner import run_domain, get_tasks, batch, simulation
+    from tau2.user import user_simulator
+    from tau2.utils import llm_utils
+    import support_meter
+    import transport
     from tau2.metrics.agent_metrics import is_successful
     from tau2.utils.utils import DATA_DIR
 
@@ -305,12 +360,17 @@ def main():
         config = TextRunConfig(**options, save_to="frozen-" + fingerprint)
         if any(getattr(config, k) != v for k, v in options.items()):
             raise RuntimeError("Upstream changed frozen options")
-        claim_run(DATA_DIR / "simulations" / config.save_to)
         expected = [t.id for t in get_tasks(task_set_name=config.domain, task_split_name=None)]
-        results = run_domain(config)
+        support = support_meter.Meter(folder, fingerprint, cfg["support_meter"])
+        claim_run(DATA_DIR / "simulations" / config.save_to)
+        with transport.session(batch, simulation, user_simulator, llm_utils, gateway, support,
+                               config, expected) as binding:
+            results = run_domain(config)
     report = assess(expected, results.simulations, is_successful)
-    if gateway:
-        report["actor_microusd"] = gateway.report(report["trials"])
+    report.update(binding.report(results.simulations))
+    for role, file in actor_meter.LEDGERS.items():
+        actor_meter.receipts.refresh(folder / file, actor_meter.ledger_fingerprint(fingerprint, role))
+    report["receipt_digests"] = confirm_receipts(folder, fingerprint, report, report["trials"])
     print(json.dumps(report, sort_keys=True))
     if not report["meets_target"]:
         raise SystemExit("Pass^4 below target")
