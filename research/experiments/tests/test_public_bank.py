@@ -4,6 +4,17 @@ import public_bank as bank
 
 
 class PublicTests(unittest.TestCase):
+    def test_public_evidence_coverage(self):
+        report = bank.audit()
+        self.assertEqual(report["misses"][10], [])
+        for depth, baseline in ((1, 75), (3, 92), (5, 95)):
+            self.assertGreaterEqual(report["covered"][depth], baseline)
+
+    def test_expansion_preserves_original_and_folds_accents(self):
+        query = "¿RENOVÉ mi plan?"
+        vocabulary = {"renove", "renovar", "renovado", "renta", "planes"}
+        self.assertEqual(bank.expand(query, vocabulary), query + " renovado renovar")
+
     def test_integrity(self):
         docs, cases = bank.load()
         bank.validate(docs, cases)

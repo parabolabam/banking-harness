@@ -12,10 +12,15 @@ Run from research/experiments with Python and the Go dependencies installed.
 
 ```sh
 python -m unittest tests.test_public_bank
+python public_bank.py --baseline
 python public_bank.py
 ```
 
 The [recorded replay](../../results/public-bank.json) uses the raw Spanish query across all 43 documents. BM25 retrieved every required ID for 75, 92, 95 and 98 questions at depths 1, 3, 5 and 10 respectively. Depth 1 cannot cover a two-document case. Misses at depth 10 concern ending a gym contract (q019) and the role of a debt collector (q069). These are retrieval diagnostics on a small development corpus. They measure neither model accuracy nor the ability to execute transactions.
+
+The default [expanded replay](../../results/public-bank-expanded.json) appends vocabulary from the document titles and summaries. A word qualifies if it shares the first five letters of a query word after folding case and Spanish vowel accents. This can match inflected forms. The original query stays intact. Use `--baseline` to reproduce the raw replay.
+
+Expanded coverage reached 77, 98, 100 and 100 questions at the same depths. At depth 1, six questions gained coverage (q019, q054, q069, q086, q091, q098) and four lost it (q016, q017, q039, q081). There were no new misses at the other depths. We chose expansion after examining the two depth-10 misses. Test the rule on fresh sources before generalizing. The dialogue replay still uses raw queries.
 
 For a future answer run, send only `public_bank.request(case)` to the candidate. Instruct it to search once and return a choice followed by the evidence IDs, for example `A [ref001] [ref002]`. Pass the observed list of ranked ID lists to `public_bank.grade(case, answer, searches)`. Missing, extra and unobserved citations fail. Keep the complete case file outside the candidate's context.
 

@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import tempfile
+import unicodedata
 from urllib.parse import urlsplit
 from xml.etree import ElementTree
 
@@ -130,10 +132,35 @@ def retrieve(cases, path):
     return ranked
 
 
-def audit():
+def words(text):
+    folded = unicodedata.normalize("NFC", text).lower().translate(
+        str.maketrans("áéíóúü", "aeiouu"))
+    return re.findall(r"[^\W_]+", folded)
+
+
+def expand(query, vocabulary):
+    """Include corpus variants sharing a five-letter prefix, preserving exact terms."""
+    tokens = set(words(query))
+    roots = {w[:5] for w in tokens if len(w) >= 5 and w.isalpha()}
+    variants = sorted(w for w in vocabulary - tokens if w[:5] in roots)
+    return " ".join([query, *variants])
+
+
+def expanded_retrieval(docs, cases):
+    vocabulary = {w for d in docs for w in words(d["title"] + " " + d["text"])}
+    # Keep labels outside query construction. replay.go also checks coverage after ranking.
+    queries = [dict(id=c["id"], query=expand(c["query"], vocabulary), relevant=c["relevant"])
+               for c in cases]
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "queries.json"
+        path.write_text(json.dumps(queries))
+        return retrieve(queries, path)
+
+
+def audit(*, baseline=False):
     docs, cases = load()
     validate(docs, cases)
-    ranked = retrieve(cases, DATA / "cases.json")
+    ranked = retrieve(cases, DATA / "cases.json") if baseline else expanded_retrieval(docs, cases)
     misses = {k: [] for k in (1, 3, 5, 10)}
     for case_id, case in zip(ranked, cases, strict=True):
         for k in misses:
@@ -145,6 +172,7 @@ def audit():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
+    parser.add_argument("--baseline", action="store_true", help="Replay raw queries without expansion")
     parser.add_argument("--maps", type=Path, help="Read local sitemap XML files and emit discovery CSV")
     args = parser.parse_args()
     if args.maps:
@@ -153,4 +181,4 @@ if __name__ == "__main__":
         writer.writerow(["country", "topic", "url"])
         writer.writerows(catalog(args.maps))
     else:
-        print(json.dumps(audit(), indent=2))
+        print(json.dumps(audit(baseline=args.baseline), indent=2))
