@@ -27,6 +27,19 @@ def searches(items):
     return history
 
 
+def requested_limits(items):
+    limits = []
+    for item in items:
+        if item.get("type") != "function_call" or item.get("name") != "search_knowledge":
+            continue
+        try:
+            value = json.loads(item["arguments"]).get("limit")
+        except (AttributeError, KeyError, ValueError, TypeError):
+            value = None
+        limits.append(value if type(value) is int else None)
+    return limits
+
+
 def raw(answer):
     return bool(re.search(r'</?tool_(?:response|call)|"(?:id|lexical_rank|dense_rank)"\s*:', answer, re.I))
 
@@ -39,7 +52,7 @@ def check(answer, relevant, history):
 
 
 @contextmanager
-def observe(host, port, forward=None):
+def observe(host, port, forward=None, *, limits=None):
     """Use a private path for the metered callback. Never forward client headers."""
     path = ("/" + secrets.token_hex(24) if forward else "") + "/v1/responses"
     history = []
@@ -61,6 +74,8 @@ def observe(host, port, forward=None):
                 items = request["input"]
                 start = max((i for i, item in enumerate(items) if item.get("role") == "user"), default=0)
                 history[:] = searches(items[start:])
+                if limits is not None:
+                    limits[:] = requested_limits(items[start:])
                 if forward:
                     data = forward(request)
                 else:

@@ -90,3 +90,12 @@ class LocalTests(unittest.TestCase):
                 self.assertEqual(result["searches"], [["clabe-destino"]])
                 self.assertEqual(len(seen), 2)
                 self.assertEqual(result["answer"], "hello")
+
+    def test_track_requested_search_limit(self):
+        root = Path(bridge.__file__).resolve().parents[2]
+        corpus = root / "research/retrieval/plata.json"
+        with fixture(search=True) as (url, _):
+            with local.agent(root, url, "local", corpus, "test") as ask:
+                result = ask("private")
+        self.assertEqual(result["search_limits"], [1])
+        self.assertEqual(result["stop"], "invalid_tool")

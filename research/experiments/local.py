@@ -33,7 +33,8 @@ def agent(root: Path, endpoint: str, model: str, corpus: Path, prompt: str, *, m
     """Each call to ask starts a fresh gRPC conversation. No inherited model credentials."""
     host, port = _loopback(endpoint) if meter is None else (None, None)
     root = root.resolve()
-    with tempfile.TemporaryDirectory() as tmp, observe(host, port, meter) as (relay, history):
+    limits = []
+    with tempfile.TemporaryDirectory() as tmp, observe(host, port, meter, limits=limits) as (relay, history):
         request, stub, _ = _clients(root, tmp)
         binary = Path(tmp) / "harness-server"
         build = {k: os.environ[k] for k in ("PATH", "HOME", "GOCACHE", "GOPATH", "GOMODCACHE")
@@ -65,6 +66,7 @@ def agent(root: Path, endpoint: str, model: str, corpus: Path, prompt: str, *, m
                 elif not conversation_id:
                     raise ValueError("Missing conversation for follow-up")
                 history.clear()
+                limits.clear()
                 start = time.perf_counter()
                 answer, reason, usage = "", "", None
                 try:
@@ -81,7 +83,10 @@ def agent(root: Path, endpoint: str, model: str, corpus: Path, prompt: str, *, m
                         reason = "unexpected_outcome"
                 except grpc.RpcError as err:
                     reason = "rpc_" + err.code().name.lower()
+                if not reason and any(k != SETTINGS["search_limit"] for k in limits):
+                    reason = "invalid_tool"
                 return {"answer": answer, "stop": reason, "searches": list(history),
+                        "search_limits": list(limits),
                         "input_tokens": usage.input_tokens if usage else None,
                         "output_tokens": usage.output_tokens if usage else None,
                         "latency_ms": (time.perf_counter() - start) * 1000}

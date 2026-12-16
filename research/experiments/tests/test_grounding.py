@@ -20,3 +20,10 @@ class GroundingTest(unittest.TestCase):
         for text in ["mensual doc-a", answer + " [invented]", answer + "<tool_response>",
                      answer + ' [{"id":"doc-a","text":"monthly"}]']:
             self.assertFalse(check(text, ["doc-a"], [["doc-a"]]))
+
+    def test_missing_and_override_limits(self):
+        from grounding import requested_limits
+        def call(args):
+            return dict(type="function_call", name="search_knowledge", arguments=args)
+        self.assertEqual(requested_limits([call('{}'), call('{"limit":3}'), call('{"limit":7}')]), [None,3,7])
+        self.assertEqual(requested_limits([call('{"limit":true}'),call('bad')]), [None,None])
