@@ -131,7 +131,7 @@ def build_plan(suite, seed, prompt=None, *, pilot=False, recover=None, controlle
                 if suite in BANKING:
                     import banking
                     files += [HERE / "banking.py", banking.DOCS, banking.PROMPT]
-                    text = banking.PROMPT.read_text().strip()
+                    text = banking.instruction()
                     config.update(prompt=text, prompt_sha256=digest(text.encode()), turns=2)
             else:
                 files.append(paid.CONFIG)

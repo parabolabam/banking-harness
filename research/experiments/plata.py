@@ -4,6 +4,7 @@ import os
 import re
 import subprocess
 import tempfile
+import unicodedata
 from contextlib import contextmanager, nullcontext
 from pathlib import Path
 
@@ -55,15 +56,29 @@ def original_score(case: dict, result: dict) -> dict:
                 forbidden=forbidden, feedback=feedback)
 
 
+_STRESS = str.maketrans({"a": "[aá]", "e": "[eé]", "i": "[ií]", "o": "[oó]", "u": "[uú]"})
+
+
+def _stem(pattern):
+    # An attached pronoun can move the written stress into a literal verb stem.
+    # Leave regexes, accented words and short terms untouched.
+    if not re.fullmatch(r"[a-z]{4,}", pattern):
+        return pattern
+    variants = pattern.translate(_STRESS)
+    return rf"(?:{pattern}|\b{variants}(?=\w*(?:l[ao]s?|me|te|nos)\b))"
+
+
 def score(case, result):
-    grade = original_score(case, result)
-    answer = result["answer"]
-    valid = grounding.check(answer, case["relevant"], result.get("searches"))
-    # A negated capability can contain every lexical keyword. Defer ambiguous
-    # hits for review instead of treating keyword overlap as sufficient evidence.
-    denied = re.findall(r"(?<!si )\b(?:no|nunca)\s+(?:se\s+)?(?:pued\w*|es posible|permit\w*)\s+([^.,;!?\n]+)", answer, re.I)
-    if valid and grade["passed"] and any(re.search(pattern, clause, re.I)
-            for clause in denied for pattern in case["required"]):
+    answer = unicodedata.normalize("NFC", result["answer"])
+    required = [_stem(p) for p in case["required"]]
+    grade = original_score(dict(case, required=required), dict(result, answer=answer))
+    valid = grounding.check(result["answer"], case["relevant"], result.get("searches"))
+    # Review the whole clause because the denied action may precede the predicate.
+    denial = r"(?<!si )\b(?:(?:no|nunca)\s+(?:(?:se|l[oa]s?|te|me|nos)\s+){0,2}(?:pued\w*|podr\w*|es posible|permit\w*)|es imposible)\b"
+    clauses = re.split(r"[.;!?\n]", re.sub(r"\[[^\[\]]+\]", " ", answer))
+    if valid and grade["passed"] and any(
+            re.search(denial, clause, re.I) and any(re.search(p, clause, re.I) for p in required)
+            for clause in clauses):
         grade.update(passed=False, score=0.0, needs_review=True, feedback="Possible negated capability")
     if not valid:
         grade.update(passed=False, citations=False, score=0.0)

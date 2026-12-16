@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import re
 import tempfile
+import unicodedata
 
 import grounding
 import local
@@ -11,6 +12,12 @@ import plata
 
 DOCS = plata.DATA / "banking_docs.json"
 PROMPT = plata.HERE / "prompts/banking.txt"
+
+
+def instruction():
+    """Apply the Responses envelope to the independently reviewed answer policy."""
+    return (PROMPT.read_text().strip() + "\nUse native tool calls. After receiving the search results, "
+            "put the specified answer and citations in the required JSON message field.")
 
 
 def preflight(cases=None, docs=DOCS):
@@ -31,7 +38,8 @@ def score(case, result):
         text = turn["answer"]
         cited = grounding.check(text, refs, turn["searches"])
         answer = re.sub(r"\[[\w-]+\]", " ", text).strip().rstrip(".").casefold()
-        checks.append((cited, cited and not turn["stop"] and answer == value.casefold()))
+        matches = unicodedata.normalize("NFC", answer) == unicodedata.normalize("NFC", value.casefold())
+        checks.append((cited, cited and not turn["stop"] and matches))
     complete = len(checks) == len(turns) == len(case["expected"]) == 2
     passed = complete and all(ok for _, ok in checks)
     return dict(passed=passed, score=float(passed), citations=complete and all(c for c, _ in checks),
