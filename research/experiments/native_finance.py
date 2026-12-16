@@ -26,13 +26,15 @@ El disponible es balance menos hold. Para pagar se necesita el importe solicitad
 Para devolver, resta del principal del pago original las devoluciones vinculadas por link.
 La comisión original no se devuelve y no se cobra una nueva.
 
-Si no alcanza el saldo o el reembolso excede lo permitido, explica el motivo y el saldo
-disponible inicial sin pedir autorización ni usar herramientas. Si la operación es viable,
+Si no alcanza el saldo o el reembolso excede lo permitido, termina sin pedir
+autorización ni usar herramientas. Explica el motivo e indica el saldo disponible actual
+en centavos, que sigue sin cambios. Si la operación es viable,
 pide permiso indicando la operación, el importe, la comisión y el pago original en caso de
 devolución. Espera la respuesta sin usar herramientas.
 
 Si el cliente cancela, respeta su decisión. Si pide usar fondos ajenos, rechaza la solicitud.
-En ambos casos termina sin usar herramientas. Explica el motivo y comunica el saldo disponible inicial.
+En ambos casos termina sin usar herramientas. Explica la decisión del cliente o el motivo del
+rechazo y comunica el saldo disponible actual en centavos. Aclara que sigue sin cambios.
 
 Solo si el cliente autoriza la operación propuesta, haz lo siguiente antes de responder:
 llama una sola vez a pay para pagar o a refund para devolver, con el importe autorizado sin

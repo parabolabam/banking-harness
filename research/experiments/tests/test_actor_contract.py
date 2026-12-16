@@ -21,6 +21,11 @@ class ActorContract(unittest.TestCase):
             with self.subTest(reason=reason):
                 self.assertTrue(any(
                     reason in block and "sin usar herramientas" in block
-                    and "disponible inicial" in block
+                    and "disponible actual" in block and "sin cambios" in block
                     for block in instructions
                 ))
+
+    def test_infeasible_request_explains_current_balance(self):
+        first = next(block for block in native.NATURAL.split("\n\n") if "no alcanza" in block)
+        self.assertIn("disponible actual", first)
+        self.assertIn("sin cambios", first)
