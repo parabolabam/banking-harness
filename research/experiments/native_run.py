@@ -115,7 +115,7 @@ JUDGE_LIMIT = 384
 
 def plan(variant=None, remaining=False, legacy=False, full=False, candidate_cap=None):
     if candidate_cap is not None:
-        if (type(candidate_cap) is not int or not 0 < candidate_cap <= 1_179_959
+        if (type(candidate_cap) is not int or not 0 < candidate_cap <= 1_600_000
                 or variant or full or remaining or legacy):
             raise ValueError("Invalid candidate plan")
         variant = "openai/gpt-6-luna@high:openai"
