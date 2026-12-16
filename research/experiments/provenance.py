@@ -27,15 +27,37 @@ def _public(value):
     return value
 
 
-def freeze(root: Path, files: list[Path], config: dict, seed: int) -> dict:
-    """Fingerprint a clean checkout, named input files and dependency versions."""
+def environment(root: Path) -> dict:
+    """Record the same revision and runtime for each experiment stage."""
     root = root.resolve(strict=True)
 
     def run(*args):
         return subprocess.check_output(args, cwd=root, text=True, timeout=30,
                                        env={k: v for k, v in os.environ.items() if k not in ("OPENAI_API_KEY", "OPENROUTER_API_KEY")}).strip()
 
-    if run("git", "status", "--porcelain", "--untracked-files=all"):
+    return {
+        "git": {
+            "head": run("git", "rev-parse", "HEAD"),
+            "tree": run("git", "rev-parse", "HEAD^{tree}"),
+            "dirty": bool(run("git", "status", "--porcelain", "--untracked-files=all")),
+        },
+        "runtime": {
+            "python": platform.python_version(),
+            "go": run("go", "env", "GOVERSION"),
+            "sqlite": sqlite3.sqlite_version,
+            "os": platform.system(),
+            "arch": platform.machine(),
+            "dependencies": sorted(f"{d.name}=={d.version}" for d in metadata.distributions()),
+        },
+    }
+
+
+def freeze(root: Path, files: list[Path], config: dict, seed: int) -> dict:
+    """Fingerprint a clean checkout, named input files and dependency versions."""
+    root = root.resolve(strict=True)
+
+    identity = environment(root)
+    if identity["git"]["dirty"]:
         raise ValueError("dirty checkout: commit or remove local changes before evaluation")
 
     digests = {}
@@ -46,19 +68,7 @@ def freeze(root: Path, files: list[Path], config: dict, seed: int) -> dict:
             digests[relative] = hashlib.file_digest(data, "sha256").hexdigest()
 
     record = {
-        "git": {
-            "head": run("git", "rev-parse", "HEAD"),
-            "tree": run("git", "rev-parse", "HEAD^{tree}"),
-            "dirty": False,
-        },
-        "runtime": {
-            "python": platform.python_version(),
-            "go": run("go", "env", "GOVERSION"),
-            "sqlite": sqlite3.sqlite_version,
-            "os": platform.system(),
-            "arch": platform.machine(),
-            "dependencies": sorted(f"{d.name}=={d.version}" for d in metadata.distributions()),
-        },
+        **identity,
         "files": digests,
         "config_sha256": _digest(_public(config)),
         "seed": seed,

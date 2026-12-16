@@ -30,3 +30,11 @@ class Reliability(unittest.TestCase):
                 r.execute(plan, folder, plan["fingerprint"], 1)
             prices.assert_not_called()
             self.assertFalse(folder.exists())
+
+    def test_environment_changes_plan(self):
+        from unittest.mock import patch
+        with patch("provenance.environment", return_value=dict(git={"head": "fixture"}, runtime={"os": "A"})):
+            first = r.plan(candidate_cap=1000000)
+        with patch("provenance.environment", return_value=dict(git={"head": "fixture"}, runtime={"os": "B"})):
+            second = r.plan(candidate_cap=1000000)
+        self.assertNotEqual(first["fingerprint"], second["fingerprint"])

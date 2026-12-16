@@ -263,7 +263,10 @@ class TransportTests(unittest.TestCase):
             resp.status, resp.read.return_value = 200, b"{}"
             openrouter.fetch("/models")
             self.assertFalse(send.call_args.args[0].has_header("Authorization"))
-            openrouter.post(b"{}")
+            resp.headers = {"X-Generation-Id": "gen-fixture"}
+            with patch("cumulative.capture") as capture:
+                openrouter.post(b"{}")
+                capture.assert_called_once_with("gen-fixture")
             request = send.call_args.args[0]
             self.assertEqual(request.full_url, "https://openrouter.ai/api/v1/responses")
             self.assertEqual(request.get_header("Authorization"), "Bearer router-only")

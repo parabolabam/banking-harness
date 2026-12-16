@@ -112,6 +112,8 @@ def selection(suite, seed, route, cap, previous):
         check_evidence(cfg, folder)
     if knowledge_review.verify(folder) is not True:
         raise ValueError("Missing semantic agreement")
+    import receipts
+    receipts.review(folder)
     options["previous"] = str(folder)
     return options, dict(plan=prior["fingerprint"], outcome=report["outcome_sha256"],
                          review=digest((folder / "knowledge-review.json").read_bytes()))
@@ -339,6 +341,9 @@ def prerequisites(folder):
     fingerprint = sealed.finance(root / "finance")
     if knowledge_review.verify_calibration(root / "calibration") is not True:
         raise ValueError("Knowledge calibration required")
+    import receipts
+    receipts.verify(root / "finance" / "ledger.sqlite", fingerprint)
+    receipts.review(root / "calibration")
     return dict(finance=fingerprint, controls=controls, directory=str(folder.resolve()),
                 ledger=digest((root / "finance" / "ledger.sqlite").read_bytes()),
                 calibration=digest((root / "calibration" / "knowledge-review.json").read_bytes()))

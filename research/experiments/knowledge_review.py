@@ -16,6 +16,7 @@ from ledger import BudgetPause, Ledger
 from native_run import JUDGE_TEXT, parse_vote as parse
 import openrouter
 import paid
+import provenance
 import plata
 import knowledge_sources
 import run
@@ -107,6 +108,8 @@ def inputs(out):
     check(report["complete"] and report["data_valid"] and report["counts"].get("pass") == count * 4)
     rows = [load(line) for line in (out / "trials.jsonl").read_bytes().splitlines()]
     check_actor(out, source, rows)
+    import receipts
+    receipts.verify(out / "ledger.sqlite", source["fingerprint"])
     cases = {c["id"]: c for c in run.cases(suite)}
     check(len(cases) == count and len(rows) == count * 4
           and {(r["case"], r["repetition"]) for r in rows} == {(c, i) for c in cases for i in range(1, 5)})
@@ -139,7 +142,7 @@ def prepare(out, cap, concurrency=1, *, calibrate=False):
     if calibrate:
         check(not out.resolve().is_relative_to(run.ROOT))
         samples = controls()
-        source = ["knowledge-calibration-v1", [label for _, label in samples]]
+        source = ["knowledge-calibration-v2", provenance.environment(run.ROOT), [label for _, label in samples]]
         requests = [request for request, _ in samples]
     else:
         source, requests = inputs(out)

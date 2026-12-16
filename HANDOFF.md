@@ -43,3 +43,30 @@ The financial candidate requires a separate `finance-calibration` directory besi
 The verifier checks 16 controls and 32 votes with the default cap of 250000 microUSD.
 The candidate uses one worker. Each judge receipt includes the hash of its input.
 The verifier reconstructs each input from the financial events. These checks do not authenticate the provider receipts.
+
+## Independent provider checks
+
+The account stores each provider generation ID outside Git. The trial reports exclude these IDs.
+The receipt check uses the [OpenRouter generation metadata](https://openrouter.ai/docs/api/api-reference/generations/get-generation).
+It compares the provider, model, native token counts and exact cost for every charge.
+It rejects duplicate IDs, partial results and different ledger contents.
+The [credit balance](https://openrouter.ai/docs/api/api-reference/credits/get-credits) alone cannot establish the project cost.
+
+1. Use a new account only after independent reconciliation.
+2. After each complete phase, check the private ledger with the command below.
+3. For a local replay, omit `--fetch`.
+4. After the blind review, run the internal verifier.
+
+```sh
+python research/experiments/receipts.py "$ledger" "$fingerprint" --fetch
+python research/experiments/qualification.py "$blind_folder"
+```
+
+Use the exact plan fingerprint for each ledger. The financial controls and the candidate each have a separate `ledger.sqlite`.
+The knowledge calibration uses `knowledge-review.sqlite`. Each knowledge suite has both files.
+Check the actor receipts before the judge phase. Check the judge receipts before the next suite.
+
+The verifier checks all eleven ledgers under one Git revision and runtime.
+The provider metadata confirms usage. It cannot prove the content of an answer or prevent a local database forgery.
+The verifier reports only the cost of the selected runs. The account also covers prior charges and other attempts.
+A successful report gives no authority to start the official evaluation.

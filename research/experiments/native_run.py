@@ -12,6 +12,7 @@ from ledger import BudgetPause, Ledger
 import native_finance as n
 import openrouter
 import paid
+import provenance
 
 
 JUDGE_TEXT = {"format": {
@@ -154,7 +155,7 @@ def plan(variant=None, remaining=False, legacy=False, full=False, candidate_cap=
     files += sorted((n.ROOT / "core").rglob("*.go"))
     files += [n.ROOT / "core/go.mod", n.ROOT / "core/go.sum", n.ROOT / "protocols/harness/v1/agent.proto"]
     sources = {str(f.relative_to(n.ROOT)): sha256(f.read_bytes()).hexdigest() for f in files}
-    result = dict(config=config, cases=cases, schedule=schedule, sources=sources, tools=n.TOOLS, prompt=config["prompt"])
+    result = dict(**provenance.environment(n.ROOT), config=config, cases=cases, schedule=schedule, sources=sources, tools=n.TOOLS, prompt=config["prompt"])
     result["fingerprint"] = sha256(json.dumps(result, sort_keys=True).encode()).hexdigest()
     return result
 
@@ -208,7 +209,11 @@ def report(frozen, db):
 
 def require_calibration(folder):
     import strict_calibration
-    return strict_calibration.verify(folder.resolve().parent / "finance-calibration", 250000)
+    import receipts
+    controls = folder.resolve().parent / "finance-calibration"
+    report = strict_calibration.verify(controls, 250000)
+    receipts.verify(controls / "ledger.sqlite", report["fingerprint"])
+    return report
 
 
 def execute(frozen, folder, approval, limit):

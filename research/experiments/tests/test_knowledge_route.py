@@ -84,6 +84,10 @@ class KnowledgeRoute(unittest.TestCase):
         with self.assertRaises(ValueError):
             run.build_plan("plata_holdout", 11, route=ROUTE.replace("low", "high"),
                            cap=100000, previous=previous)
+        with patch("receipts.review", side_effect=ValueError("no authenticated receipts")):
+            with self.assertRaisesRegex(ValueError, "no authenticated receipts"):
+                self.plan("plata_holdout", previous=previous)
+        self.enterContext(patch("receipts.review"))
         plan = self.plan("plata_holdout", previous=previous)
         self.assertEqual(len(plan["schedule"]), 24)
         self.assertEqual(plan, run.rebuild(plan))

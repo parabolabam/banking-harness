@@ -39,6 +39,11 @@ def fetch(path, body=None):
         data = response.read(limit + 1)
         if response.status != 200 or len(data) > limit:
             raise ValueError("Invalid OpenRouter response")
+        if body is not None:
+            identifier = response.headers.get("X-Generation-Id")
+            if not identifier:
+                identifier = json.loads(data, object_pairs_hook=unique_object).get("id")
+            cumulative.capture(identifier)
         return data
 
 

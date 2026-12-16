@@ -25,6 +25,8 @@ def initialize(settled, held, credit, proof):
     with closing(sqlite3.connect(ACCOUNT)) as db, db:
         db.execute("CREATE TABLE initial(settled INTEGER, held INTEGER, credit INTEGER, proof TEXT)")
         db.execute("INSERT INTO initial VALUES(?,?,?,?)", (settled, held, credit, proof))
+        db.execute("CREATE TABLE generations(token TEXT PRIMARY KEY, identifier TEXT UNIQUE NOT NULL)")
+        db.execute("CREATE TABLE attestations(fingerprint TEXT PRIMARY KEY, digest TEXT NOT NULL)")
         db.execute("CREATE TABLE plans(fingerprint TEXT PRIMARY KEY, path TEXT UNIQUE, spec TEXT)")
         db.execute("""CREATE TABLE charges(token TEXT PRIMARY KEY, fingerprint TEXT,
                     trial TEXT, role TEXT, amount INTEGER, actual INTEGER)""")
@@ -114,6 +116,20 @@ def authorize():
                 raise ledger.BudgetPause("Cumulative limit or prior request")
             db.execute("INSERT INTO charges VALUES(?,?,?,?,?,NULL)", (token, identity[0], *row))
     request["sent"] = True
+
+
+def capture(identifier):
+    """Keep the provider ID in the private account, outside the trial reports."""
+    request = _current.get()
+    if not request or not request["sent"]:
+        raise ledger.BudgetPause("No active charge")
+    if not isinstance(identifier, str) or not re.fullmatch("gen-[A-Za-z0-9_-]{1,252}", identifier):
+        raise ValueError("Missing generation identifier")
+    try:
+        with _account() as db:
+            db.execute("INSERT INTO generations VALUES(?,?)", (request["token"], identifier))
+    except sqlite3.IntegrityError:
+        raise ValueError("Repeated provider generation") from None
 
 
 def dispatch(local, token, exchange, body):

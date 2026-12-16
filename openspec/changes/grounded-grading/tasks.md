@@ -128,3 +128,11 @@ The recovery branch contains offline controls only. The live gates remain closed
 - [ ] 14.6 Verify the acceptance transport and each role against a separate account record.
 
 The local tests use synthetic accounts. The public repository contains no real account statement.
+
+## 15. Internal qualification (#26, #28, milestone 10)
+
+- [x] 15.1 Record a common Git revision and runtime for finance and knowledge.
+- [x] 15.2 Require a separate provider receipt check before promotion.
+- [x] 15.3 Verify all eleven ledgers and the four trials per case with synthetic fixtures.
+- [ ] 15.4 Confirm the live provider metadata format and the independent account statement.
+- [ ] 15.5 Verify the complete internal result with fresh provider evidence before the official freeze.
