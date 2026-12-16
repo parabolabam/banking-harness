@@ -128,3 +128,79 @@ class Review(unittest.TestCase):
                 self.execute(1)
         self.prices.assert_not_called()
         self.assertFalse(self.queries)
+
+    def parallel(self, limit=48, cap=1000000, concurrency=4):
+        plan = review.plan(self.out, cap, concurrency=concurrency)
+        return review.execute(self.out, cap, plan["fingerprint"], limit, concurrency=concurrency)
+
+    def test_concurrency_is_bounded_and_frozen(self):
+        for value in (0, 5, True, 2.0):
+            with self.assertRaises(ValueError):
+                review.plan(self.out, 1000000, concurrency=value)
+        sequential = review.plan(self.out, 1000000)
+        with self.assertRaises(ValueError):
+            review.execute(self.out, 1000000, sequential["fingerprint"], 4, concurrency=4)
+        self.assertFalse(self.queries)
+
+    def test_parallel_drains_and_stops(self):
+        import threading
+        ready = threading.Barrier(4, timeout=5)
+
+        def exchange(meter, body):
+            ready.wait()
+            self.answers.append(False)
+            return self.exchange(meter, body)
+
+        openrouter.Meter.exchange.side_effect = exchange
+        result = self.parallel()
+        self.assertEqual(result["failed"], 2)
+        self.assertEqual(result, self.parallel())
+        self.assertEqual(len(self.queries), 4)
+
+    def test_parallel_resumes_partial_pair(self):
+        self.assertFalse(self.parallel(limit=1)["qualified"])
+        self.assertTrue(self.parallel()["qualified"])
+        self.assertTrue(review.verify(self.out))
+        self.assertEqual(len(self.queries), 48)
+
+    def test_parallel_shrinks_to_available_budget(self):
+        self.assertEqual(self.parallel(limit=4, cap=400000)["completed_calls"], 4)
+
+    def test_parallel_transport_failure_drains_and_blocks_retry(self):
+        import threading
+        ready = threading.Barrier(4, timeout=5)
+
+        def exchange(meter, body):
+            ready.wait()
+            if meter.key == "0":
+                raise TimeoutError()
+            return self.exchange(meter, body)
+
+        openrouter.Meter.exchange.side_effect = exchange
+        with self.assertRaises(ValueError):
+            self.parallel()
+        self.assertEqual(len(self.queries), 3)
+        with sqlite3.connect(self.out / review.DATABASE) as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM calls WHERE actual IS NULL").fetchone(), (1,))
+            self.assertEqual(db.execute("SELECT sum(actual) FROM calls").fetchone(), (30,))
+        with self.assertRaises(ValueError):
+            self.parallel()
+        self.assertEqual(len(self.queries), 3)
+
+    def test_http_pause_keeps_only_status_and_reservation(self):
+        from urllib.error import HTTPError
+
+        def exchange(meter, body):
+            return openrouter.post(body)
+
+        openrouter.Meter.exchange.side_effect = exchange
+        with patch.object(openrouter, "fetch", side_effect=HTTPError(
+                "private-url", 402, "private-message", {}, None)) as fetch:
+            with self.assertRaisesRegex(ValueError, r"^Paid request paused: OpenRouter HTTP 402$"):
+                self.execute(1)
+            with self.assertRaises(ValueError):
+                self.execute(1)
+            fetch.assert_called_once()
+        with sqlite3.connect(self.out / review.DATABASE) as db:
+            self.assertEqual(db.execute("SELECT actual FROM calls").fetchall(), [(None,)])
+        self.assertFalse((self.out / review.RESULT).exists())
