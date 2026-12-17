@@ -646,3 +646,34 @@ class SelectorTests(unittest.TestCase):
         ledger.reserve("1","grader",1)
         with self.assertRaises(m.BudgetPause):
             r.incident_chain(root,fresh)
+
+    def test_separate_frozen_evaluation(self):
+        import selector_run as r
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        previous = root/"text-native-v1"
+        (previous/"attempt").mkdir(parents=True)
+        cfg = r.profile(100000,100000,500000)
+        old = dict(config=dict(cfg,options=dict(cfg["options"],seed=1729)),
+                   runtime="tree", internal="proof", knowledge="fixture", revision="prior",
+                   prior_attempts=["first","second"])
+        data = r.encode(old)
+        fp = r.hashlib.sha256(data).hexdigest()
+        (previous/"record.json").write_bytes(data)
+        (root/"official-banking-knowledge-native.started").write_text(fp)
+        summary = previous/"attempt/incomplete.json"
+        summary.write_bytes(r.encode(dict(fingerprint=fp,complete=False,started=1,completed=0,
+                                          not_started=387,trials=388,pass_4=None)))
+        record = dict(old,config=cfg,revision="next")
+        with patch.object(r,"incident_chain",return_value=old["prior_attempts"]):
+            record["prior_attempts"] = r.closed_attempts(root,record)
+            self.assertEqual(record["prior_attempts"], ["first","second",fp])
+            self.assertFalse(set(r.seeds(1729)) & set(r.seeds(cfg["options"]["seed"])))
+            with self.assertRaises(ValueError):
+                r.closed_attempts(root,dict(record,config=old["config"]))
+            r.claim_fresh(root,record)
+            with self.assertRaises(FileExistsError):
+                r.claim_fresh(root,record)
+            self.assertEqual((root/"official-banking-knowledge-native.started").read_text(),fp)
+            summary.write_bytes(r.encode(dict(fingerprint=fp, complete=True)))
+            with self.assertRaises(ValueError):
+                r.closed_attempts(root,record)

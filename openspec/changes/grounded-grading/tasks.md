@@ -248,3 +248,14 @@ The adapter failed to retain a complete trial. No official score exists. Preserv
 The synthetic normal and step limit tests each used four trials. The early stops counted as failures.
 All 81 adapter tests, Go tests, Go vet and strict OpenSpec validation passed.
 The local Docker database reported an I/O error.
+
+## 26. Separate native evaluation (#26, #28, milestone 10)
+
+- [x] 26.1 Bind the three earlier claims and preserve the interrupted native attempt.
+- [x] 26.2 Check the four new seeds against the previous schedule and the pinned runner.
+- [x] 26.3 Verify both synthetic paths and reserve a separate exclusive claim for v2.
+
+The independent review confirmed four distinct new seeds and a separate claim.
+All 82 adapter tests passed. The pinned runtime completed both synthetic tests with four trials each.
+Go tests, Go vet and strict OpenSpec validation passed. Local Docker reported a database I/O error.
+The new evaluation cannot resume any earlier plan or substitute an earlier grade.

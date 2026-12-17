@@ -5,6 +5,7 @@ from contextlib import closing
 import sqlite3
 import json
 import os
+import random
 from pathlib import Path
 import subprocess
 import sys
@@ -22,7 +23,7 @@ def profile(actor, simulator, grader):
     support = support_meter.plan(bridge.ROUTE, support_meter.ASSERTION_MODEL,
                                  simulator, grader, min(simulator+grader, 500000))
     options = dict(domain="banking_knowledge", agent="banking_harness", user="user_simulator",
-                   seed=1729, num_trials=4, max_concurrency=1, max_retries=0,
+                   seed=820231, num_trials=4, max_concurrency=1, max_retries=0,
                    task_split_name=None, task_set_name=None, task_ids=None, num_tasks=None,
                    auto_review=False, auto_resume=False, retrieval_config="full_kb",
                    llm_agent=agent["models"][0]["id"], llm_args_agent={},
@@ -91,7 +92,8 @@ def seal(cfg, upstream, internal, framework):
     check_render(kb,policy,framework.get_info_policy_override)
     docs, record["knowledge"] = knowledge(kb, policy)
     record["runtime"] = git(upstream, "rev-parse", "HEAD^{tree}")
-    record["prior_attempts"] = incident_chain(internal.parent, record)
+    record["prior_attempts"] = closed_attempts(internal.parent, record)
+    record["trial_seeds"] = seeds(cfg["options"]["seed"])
     return record, docs
 
 
@@ -174,6 +176,47 @@ def claim_native(root, record):
         os.fsync(stream.fileno())
 
 
+def seeds(seed):
+    """Match the random schedule in the pinned batch runner."""
+    generator = random.Random(seed)
+    return [generator.randint(0, 1000000) for _ in range(4)]
+
+
+def closed_attempts(root, record):
+    """Keep the interrupted native evaluation separate from the new sample."""
+    marker = root/"official-banking-knowledge-native.started"
+    folder = root/"text-native-v1"
+    previous = json.loads((folder/"record.json").read_bytes(), object_pairs_hook=runner._unique_object)
+    fingerprint = hashlib.sha256(encode(previous)).hexdigest()
+    summary = json.loads((folder/"attempt/incomplete.json").read_bytes(), object_pairs_hook=runner._unique_object)
+    old = previous["config"]["options"]
+    new = record["config"]["options"]
+    if (marker.is_symlink() or marker.read_text() != fingerprint
+            or summary.get("fingerprint") != fingerprint or summary.get("complete") is not False
+            or summary.get("pass_4") is not None
+            or [summary.get(k) for k in ("started","completed","not_started","trials")] != [1,0,387,388]
+            or previous["revision"] == record["revision"]
+            or any(previous[k] != record[k] for k in ("internal","knowledge","runtime"))
+            or any(previous["config"][k] != record["config"][k] for k in ("upstream","prompt","depth"))
+            or dict(old, seed=new["seed"]) != new
+            or len(set(seeds(old["seed"]) + seeds(new["seed"]))) != 8):
+        raise ValueError("Expected a separate evaluation with four fresh seeds")
+    # Compare both earlier incidents with the original settings, including their seed.
+    chain = incident_chain(root, dict(record, config=previous["config"]))
+    if chain != previous["prior_attempts"]:
+        raise ValueError("Changed incident history")
+    return chain + [fingerprint]
+
+
+def claim_fresh(root, record):
+    if record["prior_attempts"] != closed_attempts(root, record):
+        raise ValueError("Changed evaluation history")
+    with (root/"official-banking-knowledge-native-v2.started").open("xb") as stream:
+        stream.write(hashlib.sha256(encode(record)).hexdigest().encode())
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
 def execute(record, docs, folder, framework, *, upstream, internal, approval, incident=None):
     if hashlib.sha256(encode(record)).hexdigest() != approval:
         raise ValueError("Missing approval or changed manifest")
@@ -195,7 +238,7 @@ def execute(record, docs, folder, framework, *, upstream, internal, approval, in
     try:
         if incident is not None:
             raise ValueError("Closed incident path")
-        claim_native(internal.parent, record)
+        claim_fresh(internal.parent, record)
         return _domain(record,docs,folder,framework)
     finally:
         os.umask(previous)
@@ -233,7 +276,8 @@ def _domain(record, docs, folder, framework):
         slots = []
         for item in results.simulations:
             task, seed, index, outcome = binding.slots[item.id]
-            if getattr(item,"seed",seed) != seed:
+            if (getattr(item,"seed",seed) != seed or
+                    "trial_seeds" in record and seed != record["trial_seeds"][item.trial]):
                 raise ValueError("Seed mismatch")
             slots.append((index,task,item.trial,seed,item.id,outcome))
         payload = json.dumps(sorted(slots)).encode()
