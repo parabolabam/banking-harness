@@ -595,3 +595,54 @@ class SelectorTests(unittest.TestCase):
             self.assertEqual(*bodies)
             hits = json.loads(json.loads(bodies[0])["input"][-1]["output"])
             self.assertCountEqual([d["text"] for d in docs], [h["text"] for h in hits])
+
+    def test_native_selector_wire_limit_and_literal_brackets(self):
+        import selector_run as r
+        cfg = r.profile(420000,575000,3999683)["actor_meter"]
+        self.assertEqual(cfg["models"][0]["input_bound"], 131072)
+        self.assertEqual(m.paid.reservation(cfg["models"][0],cfg["max_output_tokens"]),18432)
+        docs = {"doc-1":dict(id="doc-1",text="See [Table A].")}
+        r.bridge.verify_answer('{"ids":["doc-1"]}',docs,[["doc-1"]],"See [Table A]. [doc-1]")
+        docs["doc-1"]["text"] = "See [doc-2]."
+        with self.assertRaises(ValueError):
+            r.bridge.verify_answer('{"ids":["doc-1"]}',docs,[["doc-1"]],"See [doc-2]. [doc-1]")
+
+    def test_single_native_claim_after_two_ungraded_incidents(self):
+        import selector_run as r
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        account = m.openrouter.cumulative
+        self.enterContext(patch.object(account,"ACCOUNT",root/"account.sqlite"))
+        account.initialize(0,0,900000,"a"*64)
+        cfg = r.profile(100000,100000,500000)
+        fresh = dict(config=cfg, revision="new", internal="a"*64, knowledge={"test":"a"},runtime="tree")
+        claims = []
+        for name, suffix in [("acceptance",""),("transport",".transport")]:
+            base = root/f"text-{name}-v1"
+            folder = base/"attempt"
+            folder.mkdir(parents=True)
+            prior = dict(fresh,revision=name)
+            raw = r.encode(prior)
+            (base/"record.json").write_bytes(raw)
+            fp = r.hashlib.sha256(raw).hexdigest()
+            (root/f"official-banking-knowledge-v1{suffix}.started").write_text(fp)
+            claims.append(fp)
+            for role, file in m.LEDGERS.items():
+                ledger=m.Ledger(folder/file,m.ledger_fingerprint(fp,role),cfg[role+"_meter"]["limits"])
+                account.preflight(ledger)
+                if name=="transport" and role=="support":
+                    token=ledger.reserve("1","simulator",18432)
+                    def send(body):
+                        account.authorize()
+                        account.capture("gen-fixture-000001")
+                        return b"",dict(cost_microusd=123)
+                    ledger.dispatch(token,send,b"")
+        self.assertEqual(r.incident_chain(root,fresh),claims)
+        with self.assertRaises(ValueError):
+            r.incident_chain(root,dict(fresh,internal="x"))
+        fresh["prior_attempts"]=claims
+        r.claim_native(root,fresh)
+        with self.assertRaises(FileExistsError):
+            r.claim_native(root,fresh)
+        ledger.reserve("1","grader",1)
+        with self.assertRaises(m.BudgetPause):
+            r.incident_chain(root,fresh)

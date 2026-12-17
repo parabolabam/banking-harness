@@ -225,3 +225,14 @@ The internal replay passed 50 of 50 cases across 200 trials with no unresolved j
 The 56 finance records lack provider seeds. The audit checked their repetition IDs.
 All 77 adapter tests and three native metric tests passed. The Go tests, Go vet and strict OpenSpec validation passed.
 Local Docker reported a containerd database I/O error. No new provider calls or official runs took place.
+
+## 24. Native acceptance preparation (#26, #28, milestone 10)
+
+- [x] 24.1 Test the pinned text runner with an independent museum fixture and a read-only tool.
+- [x] 24.2 Increase the selector reservation without a change to the request or the evidence.
+- [x] 24.3 Check both historical incident ledgers before one exclusive native claim.
+
+The four synthetic trials used 12 simulator calls, four actor calls and four grader calls.
+Both meters matched the test account. All 79 adapter tests, Go tests, Go vet and strict OpenSpec validation passed.
+The local Docker database still reported an I/O error. The synthetic test made no external calls.
+The guard review found no previous actor or grader charges. Neither incident can resume.

@@ -241,3 +241,23 @@ A separate transport plan requires zero reservations, charges, results and attes
 The guard compares the candidate, corpus, limits, runtime and internal evidence.
 It permits a separate source revision for the simulator interface. The new claim is exclusive.
 A paid attempt cannot use this path.
+
+## Native text attempt
+
+The native protocol permits one new attempt after two startup incidents.
+The registry checks both prior claims and all four ledgers. It requires zero actor and grader calls.
+Only the second incident can contain one settled simulator charge.
+The new manifest binds both prior fingerprints, the original internal evidence, the domain and the runtime.
+The exclusive native claim prevents a repeat even after a crash.
+
+The selector reserves 18,432 microUSD per request. Its wire limit is 65,536 bytes.
+The actor retains the same model, prompt, five passages and output limit.
+The renderer checks the full answer and reserves the citation syntax `[doc-N]`.
+A bracket in ordinary source prose does not constitute a citation.
+
+Use the pinned environment and generated clients for the local integration test.
+The test uses a synthetic museum, a read-only simulator tool and a local provider fixture.
+
+```sh
+LITELLM_LOCAL_MODEL_COST_MAP=True LITELLM_TELEMETRY=False python -B check_tau_runtime.py "$UPSTREAM"
+```

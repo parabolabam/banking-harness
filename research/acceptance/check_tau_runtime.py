@@ -1,0 +1,145 @@
+"""Exercise the pinned text runner on a synthetic museum with a local provider fixture."""
+from collections import Counter
+import json
+import os
+import pwd
+from pathlib import Path
+import sys
+import tempfile
+from unittest.mock import patch
+
+import actor_meter
+import protocol_two
+import runner
+import selector_bridge as bridge
+import selector_run
+import support_meter
+import transport
+
+
+DOMAIN = "synthetic_museum"
+QUESTION = "What color is the museum entrance?"
+FACT = "The museum entrance is purple."
+DOCS = [dict(title="Museum", text=FACT)]
+POLICY = "## Museum\n\n" + FACT
+ASSERTION = "The reply identifies purple as the entrance color."
+
+
+def exercise(root):
+    from tau2.data_model.simulation import TextRunConfig
+    from tau2.data_model.tasks import Task, EvaluationCriteria, UserScenario, RewardType
+    from tau2.environment.environment import Environment
+    from tau2.environment.toolkit import ToolKitBase, is_tool
+    from tau2.metrics import agent_metrics
+    from tau2.registry import registry
+    from tau2.runner import batch, simulation, run_domain
+    from tau2.user import user_simulator
+    from tau2.utils import llm_utils
+    from tau2.utils.utils import DATA_DIR
+    from pydantic import BaseModel
+
+    if DATA_DIR.resolve() != root:
+        raise ValueError("Unexpected data directory")
+
+    class Museum(BaseModel):
+        open: bool = True
+
+    class Visitor(ToolKitBase):
+        @is_tool()
+        def read_ticket(self) -> str:
+            """Read the museum ticket."""
+            return "Museum pass"
+
+    def environment(**kwargs):
+        return Environment(DOMAIN, POLICY, tools=ToolKitBase(Museum()), user_tools=Visitor(Museum()))
+
+    task = Task(id="museum-door", user_scenario=UserScenario(instructions=QUESTION),
+                evaluation_criteria=EvaluationCriteria(actions=[], nl_assertions=[ASSERTION],
+                                                       reward_basis=[RewardType.NL_ASSERTION]))
+    registry.register_domain(environment, DOMAIN)
+    registry.register_tasks(lambda task_split_name=None: [task], DOMAIN)
+    profile = selector_run.profile(500000, 500000, 500000)
+    config = TextRunConfig(**dict(profile["options"], domain=DOMAIN), save_to="synthetic")
+    account = actor_meter.openrouter.cumulative
+    roles = Counter()
+    seeds = set()
+
+    def fetch(path, body):
+        request = json.loads(body)
+        account.authorize()
+        account.capture(f"gen-{sum(roles.values()) + 1}")
+        model = request["model"]
+        usage = dict(cost=0.0000025, input_tokens=10, output_tokens=3)
+        meta = dict(attempt=1, requested=model, is_byok=False, endpoints=dict(available=[
+            dict(selected=True, model=model, provider="OpenAI")]))
+        response = dict(status="completed", model=model, usage=usage, openrouter_metadata=meta)
+        if path == "/chat/completions":
+            roles["simulator"] += 1
+            seeds.add(request["seed"])
+            usage.update(prompt_tokens=10, completion_tokens=3)
+            phase = roles["simulator"] % 3
+            message = dict(role="assistant", content=user_simulator.STOP if phase == 0 else QUESTION)
+            if phase == 1:
+                assert request["tools"][0]["function"]["name"] == "read_ticket"
+                call = dict(type="function", id="ticket", function=dict(name="read_ticket", arguments="{}"))
+                message.update(content=None, tool_calls=[call])
+            if phase == 2:
+                assert "Museum pass" in request["messages"][-1]["content"]
+            response["choices"] = [dict(index=0, finish_reason="tool_calls" if phase == 1 else "stop", message=message)]
+        elif path == "/responses":
+            if model == profile["actor_meter"]["models"][0]["id"]:
+                roles["actor"] += 1
+                assert FACT in request["input"][-1]["output"]
+                text = json.dumps({"ids": ["doc-1"]})
+            else:
+                roles["grader"] += 1
+                assert FACT + " [doc-1]" in request["input"][-1]["content"]
+                text = json.dumps(dict(results=[dict(expectedOutcome=ASSERTION, metExpectation=True,
+                                                     reasoning="The reply says purple.")]))
+            response["output"] = [dict(type="message", role="assistant", content=[dict(type="output_text", text=text)])]
+        else:
+            raise ValueError("Unexpected endpoint")
+        return json.dumps(response).encode()
+
+    def snapshot(cards):
+        return [{k: c[k] for k in ("id", "canonical_slug", "tag", "rates", "provider")} for c in cards]
+
+    folder = root / "meters"
+    fingerprint = "a" * 64
+    with patch.object(account, "ACCOUNT", root / "account.sqlite"), patch.object(
+            actor_meter.openrouter, "fetch", fetch), patch.object(actor_meter.openrouter, "snapshot", snapshot):
+        account.initialize(0, 0, 2_000_000, "b" * 64)
+        with bridge.session(folder, fingerprint, profile["actor_meter"], DOCS, bridge.freeze(DOCS, POLICY)) as actor:
+            bridge.register(actor)
+            meter = support_meter.Meter(folder, fingerprint, profile["support_meter"])
+            with transport.session(batch, simulation, user_simulator, llm_utils, actor, meter, config, [task.id]) as binding:
+                results = run_domain(config)
+        report = runner.native_report([task.id], results, agent_metrics)
+        costs = binding.report(results.simulations)
+        assert report["passed_trials"] == 4 and report["pass_4"] == 1
+        assert len(seeds) == 4 and roles == dict(simulator=12, actor=4, grader=4)
+        assert costs["roles_microusd"] == {k: v * 3 for k, v in roles.items()}
+        assert 2_000_000 - account.available() == costs["total_microusd"] == 60
+        print(json.dumps(dict(synthetic=True, trials=4, calls=roles, fixture_microusd=60)))
+
+
+if __name__ == "__main__":
+    def local_only(event, args):
+        if event == "socket.connect" and isinstance(args[1], tuple) and args[1][0] not in ("127.0.0.1", "::1"):
+            raise RuntimeError("Unexpected external connection")
+    sys.addaudithook(local_only)
+    upstream = Path(sys.argv[1]).resolve(strict=True)
+    protocol_two.checkout(upstream, runner.PIN)
+    if (upstream / ".env").exists():
+        raise ValueError("Use a clean upstream checkout")
+    os.chdir(upstream)
+    os.environ.setdefault("GOMODCACHE", str(Path(pwd.getpwuid(os.getuid()).pw_dir) / "go/pkg/mod"))
+    os.environ.setdefault("GOCACHE", str(Path.home() / "gocache"))
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp).resolve()
+        os.environ["TAU2_DATA_DIR"] = str(root)
+        guidelines = root / "tau2/user_simulator"
+        guidelines.mkdir(parents=True)
+        for name in ("simulation_guidelines.md", "simulation_guidelines_tools.md"):
+            (guidelines / name).write_text("Ask one question. Stop after the answer.")
+        exercise(root)

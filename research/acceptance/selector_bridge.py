@@ -48,13 +48,18 @@ def verify_answer(selection, docs, searches, answer):
     if answer == "unresolved" and json.loads(selection, object_pairs_hook=m.openrouter.unique_object) == {"ids":[]}:
         return  # Preserve the original abstention for the official evaluator.
     rendered = sources.render(selection, [docs[key] for key in searches[0]])
-    if answer != rendered or re.findall(r"\[([^\[\]]+)\]", answer) != json.loads(selection)["ids"]:
+    ids = json.loads(selection)["ids"]
+    # The generated corpus reserves doc-N. Source prose may contain other brackets.
+    pattern = r"\[(doc-[0-9]+)\]" if all(re.fullmatch("doc-[0-9]+", k) for k in docs) else r"\[([^\[\]]+)\]"
+    if answer != rendered or re.findall(pattern, answer) != ids:
         raise ValueError("The answer differs from its sources")
 
 
-def plan(total, trial):
+def plan(total, trial, *, native=False):
     cfg = m.openrouter.settings()
     card = m.paid.variants(cfg)[ROUTE]
+    if native:
+        card = dict(card, input_bound=131072)
     if (type(total) is not int or type(trial) is not int or not
             m.paid.reservation(card, cfg["max_output_tokens"]) <= trial <= total <= 25_000_000):
         raise ValueError("Invalid selector limits")
@@ -143,7 +148,7 @@ class Actor(m.openrouter.Meter):
 @contextmanager
 def session(folder, fingerprint, cfg, docs, proof):
     limits = cfg["limits"]
-    if cfg != plan(limits["total"], limits["trial"]):
+    if cfg != plan(limits["total"], limits["trial"], native="input_bound" in cfg["models"][0]):
         raise ValueError("Changed selector plan")
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     path = folder / m.LEDGERS["actor"]

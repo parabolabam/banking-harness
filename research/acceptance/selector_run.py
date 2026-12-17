@@ -18,7 +18,7 @@ import transport
 
 
 def profile(actor, simulator, grader):
-    agent = bridge.plan(actor, min(actor, 150000))
+    agent = bridge.plan(actor, min(actor, 150000), native=True)
     support = support_meter.plan(bridge.ROUTE, support_meter.ASSERTION_MODEL,
                                  simulator, grader, min(simulator+grader, 500000))
     options = dict(domain="banking_knowledge", agent="banking_harness", user="user_simulator",
@@ -91,6 +91,7 @@ def seal(cfg, upstream, internal, framework):
     check_render(kb,policy,framework.get_info_policy_override)
     docs, record["knowledge"] = knowledge(kb, policy)
     record["runtime"] = git(upstream, "rev-parse", "HEAD^{tree}")
+    record["prior_attempts"] = incident_chain(internal.parent, record)
     return record, docs
 
 
@@ -121,6 +122,58 @@ def empty_incident(claim, base, record):
         raise ValueError("Candidate, limits, corpus or environment changed")
 
 
+def incident_chain(root, record):
+    """Bind both closed attempts. Neither may contain any actor or grader activity."""
+    chain = []
+    cumulative = actor_meter.openrouter.cumulative
+    if root.resolve() != cumulative.ACCOUNT.parent.resolve():
+        raise ValueError("Unexpected registry")
+    with cumulative._account() as account:
+        for name, suffix in (("acceptance", ""), ("transport", ".transport")):
+            base = root / f"text-{name}-v1"
+            marker = root / f"official-banking-knowledge-v1{suffix}.started"
+            prior = json.loads((base/"record.json").read_bytes(), object_pairs_hook=runner._unique_object)
+            fp = hashlib.sha256(encode(prior)).hexdigest()
+            if (marker.is_symlink() or marker.read_text() != fp or fp in chain
+                    or prior["revision"] == record["revision"]
+                    or any(prior[k] != record[k] for k in ("internal", "knowledge", "runtime"))
+                    or any(prior["config"][k] != record["config"][k]
+                           for k in ("options", "upstream", "prompt", "depth"))):
+                raise ValueError("Changed incident, candidate or domain")
+            chain.append(fp)
+            for role, file in actor_meter.LEDGERS.items():
+                key = actor_meter.ledger_fingerprint(fp, role)
+                path = (base/"attempt"/file).resolve(strict=True)
+                with closing(sqlite3.connect(path.as_uri()+"?mode=ro", uri=True)) as db:
+                    db.execute("BEGIN")
+                    (spec,), = db.execute("SELECT spec FROM run WHERE id=1")
+                    if (json.loads(spec) != [key, prior["config"][role+"_meter"]["limits"]]
+                            or account.execute("SELECT path,spec FROM plans WHERE fingerprint=?", (key,)).fetchall()
+                            != [(str(path),spec)]
+                            or account.execute("SELECT 1 FROM results WHERE fingerprint=?", (key,)).fetchone()):
+                        raise ValueError("Unexpected registration or prior result")
+                    cumulative._history(account, db, key, resume=True)
+                    rows = db.execute("SELECT trial,role,amount,actual,result FROM calls").fetchall()
+                    if name == "transport" and role == "support":
+                        if (len(rows) != 1 or rows[0][:2] != ("1","simulator")
+                                or not 0 < rows[0][3] <= rows[0][2] or rows[0][4] is not None
+                                or not account.execute("SELECT 1 FROM charges JOIN generations USING(token) "
+                                                       "WHERE fingerprint=?", (key,)).fetchone()):
+                            raise ValueError("Expected one settled simulator charge")
+                    elif rows:
+                        raise ValueError("Prior trial activity")
+    return chain
+
+
+def claim_native(root, record):
+    if incident_chain(root, record) != record["prior_attempts"]:
+        raise ValueError("Changed incident chain")
+    with (root/"official-banking-knowledge-native.started").open("xb") as stream:
+        stream.write(hashlib.sha256(encode(record)).hexdigest().encode())
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
 def execute(record, docs, folder, framework, *, upstream, internal, approval, incident=None):
     if hashlib.sha256(encode(record)).hexdigest() != approval:
         raise ValueError("Missing approval or changed manifest")
@@ -140,12 +193,9 @@ def execute(record, docs, folder, framework, *, upstream, internal, approval, in
         raise ValueError("Insufficient account credit")
     previous = os.umask(0o077)
     try:
-        claim = internal.parent/"official-banking-knowledge-v1.started"
         if incident is not None:
-            empty_incident(claim,incident,record)
-            claim = claim.with_suffix(".transport.started")
-        with claim.open("xb") as stream:
-            stream.write(approval.encode())
+            raise ValueError("Closed incident path")
+        claim_native(internal.parent, record)
         return _domain(record,docs,folder,framework)
     finally:
         os.umask(previous)
