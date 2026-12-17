@@ -110,6 +110,8 @@ class Actor(m.openrouter.Meter):
             try:
                 result = ask(self.query)
                 if result["stop"] or len(self.calls) != before + 1 or result["search_limits"] != [sources.DEPTH]:
+                    if self.error == "Request exceeds the text input bound":
+                        raise m.BudgetPause("Selector request exceeds the text input bound")
                     raise ValueError("Incomplete knowledge request")
                 verify_answer(selector.selection, selector.docs, result["searches"], result["answer"])
                 call = self.calls[-1]

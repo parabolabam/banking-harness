@@ -194,3 +194,15 @@ Keep step 16.5 open. No official trial took place.
 - [x] 21.1 Verify user tool requests and responses with an independent clock fixture.
 - [x] 21.2 Reject duplicate IDs, unknown tools and invalid parameters. Keep the actor isolated.
 - [x] 21.3 Require two empty registered ledgers for a separate transport plan after a startup incident.
+
+## 22. Incident audit (#26, #28, milestone 10)
+
+- [x] 22.1 Check the full denominator and both sets of infrastructure errors.
+- [x] 22.2 Reconcile the single simulator receipt with the two private ledgers and account.
+- [x] 22.3 Test five large independent passages. Preserve the input limit error without private text.
+
+The full domain has 97 tasks and requires 388 trials. The threshold requires 93 tasks.
+The first launch made zero model calls. The separate transport launch made one simulator call.
+Both launches recorded 388 infrastructure errors. No actor or grader request reached the provider.
+The synthetic test exposed a size limit. The original incident does not establish its cause.
+Keep both launch records closed. No official score exists.

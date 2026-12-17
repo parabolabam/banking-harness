@@ -492,3 +492,17 @@ class SelectorTests(unittest.TestCase):
             ledger.reserve("1","simulator",1)
             with self.assertRaises(ValueError):
                 r.empty_incident(claim,base,fresh)
+
+    def test_large_documents_stop_before_dispatch(self):
+        import selector_bridge as s
+        docs = [dict(title=f"Office {i}",text="Office hours. "+"word "*620) for i in range(5)]
+        policy = "\n\n---\n\n".join(f"## {d['title']}\n\n{d['text']}" for d in docs)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(m.openrouter,"check_prices"), patch.object(
+                m.openrouter,"post",side_effect=AssertionError("unexpected dispatch")) as post:
+            with s.session(Path(tmp),"a"*64,s.plan(100000,50000),docs,s.freeze(docs,policy)) as actor:
+                step = actor.begin(policy)
+                with self.assertRaisesRegex(m.BudgetPause,"input bound"):
+                    step(Obj(role="user",content="Office hours",tool_calls=None))
+                self.assertEqual(actor.db.summary()["spent"],0)
+                self.assertFalse(actor.db.pending())
+                post.assert_not_called()
