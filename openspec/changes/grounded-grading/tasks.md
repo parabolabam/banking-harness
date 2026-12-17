@@ -351,3 +351,15 @@ Go tests, Go vet and strict OpenSpec validation passed. The local Docker databas
 All 97 adapter tests, Go tests, Go vet and strict OpenSpec validation passed.
 The independent reviewer verified the archive checks. The local Docker database I/O error persists.
 The freeze records the first digest for the latest archive. It cannot detect an earlier replacement.
+
+## 36. Simulator tool messages (#26, #28, milestone 10)
+
+- [x] 36.1 Preserve optional text with a simulator tool call and verify the next request.
+- [x] 36.2 Check all archive file names without dependence on numeric sort order.
+- [x] 36.3 Verify the v7 interruption and the final payment with an independent reviewer.
+
+The v7 sample completed 29 trials. The simulator adapter rejected a provider response before settlement.
+All 1,951 calls have receipts. No v7 payment remains open. No full official score exists.
+The synthetic test reproduced the rejection with a mixed message. The exact field in the original response remains unknown.
+All 97 adapter tests and 20 synthetic runtime trials passed. Go tests, Go vet and strict OpenSpec validation passed.
+The local Docker database I/O error persists.

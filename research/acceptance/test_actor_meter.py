@@ -822,23 +822,29 @@ class SelectorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             r.interrupted(root,6,prior)
 
-    def test_reviewed_v6_archive(self):
+    def test_reviewed_archives(self):
+        for number, completed in [(6,3), (7,29)]:
+            with self.subTest(number=number):
+                self.check_reviewed_archive(number, completed)
+
+    def check_reviewed_archive(self, number, completed):
         import selector_run as r
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        folder = root/"text-native-v6"/"attempt"
+        folder = root/f"text-native-v{number}"/"attempt"
         folder.mkdir(parents=True)
-        prior = dict(config={"generation":6},revision="fixture")
+        prior = dict(config={"generation":number},revision="fixture")
         fp = r.hashlib.sha256(r.encode(prior)).hexdigest()
-        (root/"official-banking-knowledge-native-v6.started").write_text(fp)
-        summary = dict(fingerprint=fp,complete=False,started=4,completed=3,not_started=384,
-                       trials=388,evaluations=3,pass_4=None,total_simulations=3,infra_error_count=385)
+        (root/f"official-banking-knowledge-native-v{number}.started").write_text(fp)
+        summary = dict(fingerprint=fp,complete=False,started=completed+1,completed=completed,
+                       not_started=387-completed,trials=388,evaluations=completed,pass_4=None,
+                       total_simulations=completed,infra_error_count=388-completed)
         path = folder/"incomplete.json"
         path.write_bytes(r.encode(summary))
-        for name in [*m.LEDGERS.values(), *(f"grade-{i}.json" for i in range(1,4))]:
+        for name in [*m.LEDGERS.values(), *(f"grade-{i}.json" for i in range(1,completed+1))]:
             (folder/name).write_bytes(b"fixture")
-        self.assertEqual(len(r.interrupted(root,6,prior)["evidence"]),6)
+        self.assertEqual(len(r.interrupted(root,number,prior)["evidence"]),completed+3)
         path.write_bytes(r.encode(dict(summary,complete=True)))
         with self.assertRaises(ValueError):
-            r.interrupted(root,6,prior)
+            r.interrupted(root,number,prior)
         with self.assertRaises(ValueError):
-            r.interrupted(root,7,prior)
+            r.interrupted(root,8,prior)

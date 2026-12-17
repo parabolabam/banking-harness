@@ -89,10 +89,16 @@ def complete(meter, index, role, **kwargs):
         options["tools"] = tools
     raw = meter.send(index, role, clean, **options)
     value = json.loads(raw,object_pairs_hook=_unique,parse_constant=_invalid) if tools else {}
-    calls = simulator_calls(value["simulator_calls"],names) if set(value)=={"simulator_calls"} else None
+    calls = None
+    if "simulator_calls" in value:
+        text = value.get("content")
+        if set(value) - {"simulator_calls","content"} or text is not None and not isinstance(text,str):
+            raise ValueError("Invalid simulator call envelope")
+        calls = simulator_calls(value["simulator_calls"],names)
+    else:
+        text = _text(raw)
     if calls and {c.id for c in calls} & {m["tool_call_id"] for m in clean if m["role"]=="tool"}:
         raise ValueError("Reused simulator call ID")
-    text = None if calls else _text(raw)
     call = meter.calls[-1]
     cost = float(call["cost_usd"])
     if (call["role"] != role or not math.isfinite(cost) or cost <= 0

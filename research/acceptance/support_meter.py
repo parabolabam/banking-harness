@@ -86,7 +86,7 @@ class Chat(openrouter.Meter):
         if (result.get("error") or choice.get("error") or choice.get("index") != 0
                 or choice.get("finish_reason") != ("tool_calls" if calls else "stop") or message.get("role") != "assistant"
                 or message.get("function_call") or message.get("refusal")
-                or calls and message.get("content") not in (None,"")
+                or calls and message.get("content") is not None and not isinstance(message["content"], str)
                 or not calls and (not isinstance(message.get("content"), str) or not message["content"].strip())):
             raise ValueError("Expected a single complete simulator answer")
         usage = result["usage"]
@@ -95,7 +95,8 @@ class Chat(openrouter.Meter):
         if calls:
             from completion import simulator_calls
             names = {t["function"]["name"]:t["function"]["parameters"] for t in json.loads(body).get("tools",[])}
-            return json.dumps(dict(simulator_calls=simulator_calls(calls,names))).encode(), call
+            return json.dumps(dict(simulator_calls=simulator_calls(calls,names),
+                                   content=message.get("content"))).encode(), call
         item = dict(type="message", role="assistant", content=[dict(type="output_text", text=message["content"])])
         return json.dumps(dict(status="completed", output=[item])).encode(), call
 

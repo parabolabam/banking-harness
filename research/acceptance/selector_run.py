@@ -255,7 +255,12 @@ def _ungraded(root, number, prior):
 
 
 # Add a graded interruption only after independent infrastructure and receipt checks.
-ARCHIVES = {4: [1,1,0,387,388,388], 5: [5,4,4,383,388,384], 6: [4,3,3,384,388,385]}
+ARCHIVES = {
+    4: [1,1,0,387,388,388],
+    5: [5,4,4,383,388,384],
+    6: [4,3,3,384,388,385],
+    7: [30,29,29,358,388,359],
+}
 
 
 def interrupted(root, n, prior):
@@ -273,7 +278,7 @@ def interrupted(root, n, prior):
             or summary["fingerprint"] != fp or summary["complete"] is not False
             or summary["pass_4"] is not None or summary["total_simulations"] != counts[2]
             or [summary[k] for k in ("started","evaluations","completed","not_started","trials","infra_error_count")]
-            != counts or sorted(p.name for p in folder.glob("grade-*")) != grades
+            != counts or {p.name for p in folder.glob("grade-*")} != set(grades)
             or (folder/"slots.json").exists() or (folder/"unverified.json").exists()):
         raise ValueError("Unexpected evaluation archive")
     evidence = {}

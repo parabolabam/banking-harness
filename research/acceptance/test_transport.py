@@ -465,6 +465,12 @@ class ChatTests(unittest.TestCase):
             self.assertEqual(response.choices[0].message.tool_calls[0].id,"clock-1")
             self.assertEqual(json.loads(fetch.call_args.args[1])["tools"],tools)
             self.assertEqual(meter.db.trial_spend("1"),3)
+            reply["choices"][0]["message"]["content"] = "I will check the clock."
+            fetch.return_value=json.dumps(reply).encode()
+            mixed = completion.complete(meter,1,"simulator",model=card["id"],seed=7,tools=tools,
+                tool_choice="auto",messages=[dict(role="user",content="Time?")])
+            self.assertEqual(mixed.choices[0].message.content, "I will check the clock.")
+            self.assertEqual(mixed.choices[0].message.tool_calls[0].id,"clock-1")
             call["function"]["name"]="other"
             fetch.return_value=json.dumps(reply).encode()
             with self.assertRaises(ValueError):

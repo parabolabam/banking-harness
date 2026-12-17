@@ -60,7 +60,7 @@ def exercise(root):
                 evaluation_criteria=EvaluationCriteria(actions=[], **criteria))
     registry.register_domain(environment, DOMAIN)
     registry.register_tasks(lambda task_split_name=None: [task], DOMAIN)
-    profile = selector_run.profile(500000, 500000, 500000, generation=7)
+    profile = selector_run.profile(500000, 500000, 500000, generation=8)
     limited = "--limit" in sys.argv
     turns = "--turns" in sys.argv
     abstain = "--abstain" in sys.argv or turns
@@ -90,10 +90,11 @@ def exercise(root):
             if phase == 1:
                 assert request["tools"][0]["function"]["name"] == "read_ticket"
                 call = dict(type="function", id="ticket", function=dict(name="read_ticket", arguments="{}"))
-                message.update(content=None, tool_calls=[call])
+                message.update(content="I will check my ticket." if deterministic else None, tool_calls=[call])
             if phase == 2:
                 assert "Museum pass" in request["messages"][-1]["content"]
                 if deterministic:
+                    assert request["messages"][-2]["content"] == "I will check my ticket."
                     assert 800000 < len(body) <= 4 << 20
             response["choices"] = [dict(index=0, finish_reason="tool_calls" if phase == 1 else "stop", message=message)]
         elif path == "/responses":
