@@ -94,8 +94,17 @@ def discover(card):
             or not {"tools", feature, "max_tokens"} <= set(endpoint["supported_parameters"])):
         raise ValueError("Unavailable or incompatible endpoint for " + name)
     prices = endpoint["pricing"]
+    tiers = prices.get("overrides", [])
+    if "price_tier" in card:
+        completion = endpoint.get("max_completion_tokens")
+        context = endpoint.get("context_length")
+        if (endpoint.get("max_prompt_tokens") != card["input_bound"] or tiers != [card["price_tier"]]
+                or type(context) is not int or context < card["input_bound"] + card["output_bound"]
+                or completion is not None and (type(completion) is not int or completion < card["output_bound"])):
+            raise ValueError("Changed prompt limit or price tier for " + name)
+        tiers = []
     if (rate(prices.get("request", 0)) or rate(prices.get("internal_reasoning", 0)) > rate(prices["completion"])
-            or any(t.get("min_prompt_tokens", 0) <= card.get("input_bound", paid.INPUT_BOUND) for t in prices.get("overrides", []))):
+            or any(t.get("min_prompt_tokens", 0) <= card.get("input_bound", paid.INPUT_BOUND) for t in tiers)):
         raise ValueError("Unsupported price tier for " + name)
     fields = ("prompt", "completion", "input_cache_read", "input_cache_write", "input_cache_write_1h")
     rates = {k: format(rate(prices[k]).normalize(), "f") for k in fields if k in prices}
@@ -160,6 +169,10 @@ def billed(model, call, maximum):
     actual = rate(call["cost_usd"])
     ceiling = (Decimal(model["write"]) * call["input_tokens"]
                + Decimal(model["output"]) * call["output_tokens"])
+    if "price_tier" in model and call["input_tokens"] < model["price_tier"]["min_prompt_tokens"]:
+        rates = model["rates"]
+        ceiling = (Decimal(rates["input_cache_write"]) * call["input_tokens"]
+                   + Decimal(rates["completion"]) * call["output_tokens"])
     if actual > ceiling:
         raise ValueError("Charge exceeds locked rates for reported usage")
     cost = int(actual.to_integral_value(rounding=ROUND_CEILING))

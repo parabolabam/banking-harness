@@ -314,3 +314,18 @@ From generation 6, the simulator permits up to 131,072 bytes per request.
 The meter reserves 34,816 microUSD for 262,144 input tokens and 4,096 output tokens at the locked rates.
 The meter rejects an oversized request before it reserves funds. It preserves the full message history.
 The actor and grader limits stay the same. The new limit does not authorize a new sample.
+
+## Full simulator reserve
+
+The v6 simulator exceeded the local byte limit before dispatch. Three trials had grades.
+The gate blocks automatic recovery. No full score exists.
+
+From generation 7, the simulator reserves the maximum cost for the full provider prompt limit.
+The plan requires a 922,000-token prompt limit and space for 4,096 output tokens.
+The meter checks both price tiers. It reserves 233,572 microUSD per call at the higher rates.
+It checks each receipt against the applicable tier. The support limit per trial increases to 600,000 microUSD.
+The overall budget and role limits still apply.
+
+The simulator retains the full request up to a 4 MiB transport limit.
+The provider can reject a request above its token limit. The harness never truncates the history.
+The actor and grader retain their prior limits.

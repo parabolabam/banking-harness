@@ -48,7 +48,7 @@ def exercise(root):
         @is_tool()
         def read_ticket(self) -> str:
             """Read the museum ticket."""
-            return "Museum pass" + (" gallery" * 10000 if deterministic else "")
+            return "Museum pass" + (" gallery" * 100000 if deterministic else "")
 
     def environment(**kwargs):
         return Environment(DOMAIN, POLICY, tools=ToolKitBase(Museum()), user_tools=Visitor(Museum()))
@@ -60,7 +60,7 @@ def exercise(root):
                 evaluation_criteria=EvaluationCriteria(actions=[], **criteria))
     registry.register_domain(environment, DOMAIN)
     registry.register_tasks(lambda task_split_name=None: [task], DOMAIN)
-    profile = selector_run.profile(500000, 500000, 500000, generation=6)
+    profile = selector_run.profile(500000, 500000, 500000, generation=7)
     limited = "--limit" in sys.argv
     turns = "--turns" in sys.argv
     abstain = "--abstain" in sys.argv or turns
@@ -94,7 +94,7 @@ def exercise(root):
             if phase == 2:
                 assert "Museum pass" in request["messages"][-1]["content"]
                 if deterministic:
-                    assert 65536 < len(body) <= 131072
+                    assert 800000 < len(body) <= 4 << 20
             response["choices"] = [dict(index=0, finish_reason="tool_calls" if phase == 1 else "stop", message=message)]
         elif path == "/responses":
             if model == profile["actor_meter"]["models"][0]["id"]:

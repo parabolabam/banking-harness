@@ -62,6 +62,51 @@ class TransportTests(unittest.TestCase):
         self.assertEqual(self.post.call_count, 1)
         self.assertEqual(cfg["grader"]["models"][0]["input_bound"], 131072)
 
+    def test_provider_context_reserve(self):
+        import selector_run
+        cfg = selector_run.profile(500000, 500000, 3000000, generation=7)["support_meter"]
+        meter = support_meter.Meter(self.root/"full", "c"*64, cfg)
+        self.messages = [dict(role="user", content="gallery " * 100000)]
+        with patch.object(meter.db, "reserve", wraps=meter.db.reserve) as reserve:
+            meter.send(1, "simulator", self.messages, seed=1)
+            self.messages[0]["content"] = "é" * (2 << 20)
+            with self.assertRaisesRegex(actor_meter.BudgetPause, "Support context limit"):
+                meter.send(1, "simulator", self.messages, seed=1)
+            reserve.assert_called_once_with("1", "simulator", 233572)
+        with self.assertRaises(ValueError):
+            selector_run.profile(500000, 233571, 3000000, generation=7)
+
+    def test_long_context_rate_lock(self):
+        import selector_run
+        o = actor_meter.openrouter
+        cfg = selector_run.profile(500000, 500000, 3000000, generation=7)
+        card = cfg["support_meter"]["simulator"]["models"][0]
+        tier = dict(min_prompt_tokens=272000, prompt="0.0000002", completion="0.00000075",
+                    input_cache_read="0.00000002", input_cache_write="0.00000025")
+        prices = dict(prompt="0.0000001",completion="0.0000005",input_cache_read="0.00000001",
+                      input_cache_write="0.000000125",overrides=[tier])
+        endpoint = dict(tag="openai",provider_name="OpenAI",pricing=prices,status=0,
+                        supported_parameters=["reasoning","tools","max_tokens"],max_prompt_tokens=922000,
+                        context_length=1050000, max_completion_tokens=4096)
+        with patch.object(o, "fetch", side_effect=lambda _: json.dumps(
+                dict(data=dict(id=card["id"],endpoints=[endpoint])))):
+            self.assertEqual(o.discover(card)["rates"],card["rates"])
+            for key, limit in (("context_length",926095), ("max_completion_tokens",4095)):
+                with patch.dict(endpoint,{key:limit}), self.assertRaises(ValueError):
+                    o.discover(card)
+            endpoint["max_prompt_tokens"] += 1
+            with self.assertRaises(ValueError):
+                o.discover(card)
+            endpoint["max_prompt_tokens"] -= 1
+            tier["completion"] = "0.0000008"
+            with self.assertRaises(ValueError):
+                o.discover(card)
+        call = dict(provider="OpenAI",tag="openai",resolved_model=card["id"],output_tokens=4096,
+                    input_tokens=922000,cost_usd="0.233572")
+        self.assertEqual(o.billed(card,call,4096),233572)
+        with self.assertRaises(ValueError):
+            o.billed(card,dict(call,input_tokens=1000,cost_usd="0.003"),4096)
+
     def reply(self, data):
         req = json.loads(data)
         self.assertEqual(req["input"], self.messages)

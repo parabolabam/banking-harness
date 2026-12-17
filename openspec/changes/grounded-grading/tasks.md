@@ -330,3 +330,14 @@ The local Docker database I/O error persists.
 
 All 94 adapter tests, Go tests, Go vet and strict OpenSpec validation passed.
 The local Docker database I/O error persists. The simulator and actor retain the limits from section 32.
+
+## 34. Full simulator reserve (#26, #28, milestone 10)
+
+- [x] 34.1 Reproduce the local limit with a synthetic 800,000-byte message.
+- [x] 34.2 Verify both price tiers and reserve the maximum cost for the full provider prompt limit.
+- [x] 34.3 Check the context limit and the output limit after independent review.
+
+The v6 sample stopped after three complete trials. The provider receipts account for all 133 calls.
+An independent reviewer verified the automatic stop, charge totals and tier boundary.
+All 96 adapter tests, 13 router tests and 20 synthetic trials passed. The live price checks passed.
+Go tests, Go vet and strict OpenSpec validation passed. The local Docker database I/O error persists.

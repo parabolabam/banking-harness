@@ -13,6 +13,7 @@ CAP = 25_000_000
 
 
 ASSERTION_MODEL = "gpt-4.1-2025-04-14"
+FULL_PROMPT = 922000
 
 
 def _route(role, name, amount, trial):
@@ -29,7 +30,7 @@ def _route(role, name, amount, trial):
 
 
 def plan(simulator, grader, simulator_limit, grader_limit, trial, *, simulator_bound=131072):
-    if type(simulator_bound) is not int or simulator_bound not in (131072, 262144):
+    if type(simulator_bound) is not int or simulator_bound not in (131072, 262144, FULL_PROMPT):
         raise ValueError("Invalid simulator input bound")
     amounts = dict(simulator=simulator_limit, grader=grader_limit)
     routes = dict(simulator=simulator, grader=grader)
@@ -42,6 +43,15 @@ def plan(simulator, grader, simulator_limit, grader_limit, trial, *, simulator_b
              for role in ROLES}
     sim = cards["simulator"]
     sim["models"][0]["input_bound"] = simulator_bound
+    if simulator_bound == FULL_PROMPT:
+        card = sim["models"][0]
+        if card["id"] != "openai/gpt-6-luna" or card["tag"] != "openai":
+            raise ValueError("Unknown long context route")
+        card.update(input="0.2", output="0.75", cached="0.02", write="0.25",
+                    output_bound=sim["max_output_tokens"],
+                    price_tier=dict(min_prompt_tokens=272000, prompt="0.0000002",
+                                    completion="0.00000075", input_cache_read="0.00000002",
+                                    input_cache_write="0.00000025"))
     if paid.reservation(sim["models"][0], sim["max_output_tokens"]) > simulator_limit:
         raise ValueError("Simulator reservation exceeds the role limit")
     minimum = sum(paid.reservation(c["models"][0], c["max_output_tokens"]) for c in cards.values())
@@ -206,7 +216,9 @@ class Meter:
                 request.pop("service_tier")
             transport.prepare(request)
             body = json.dumps(request, ensure_ascii=False, allow_nan=False).encode()
-            if len(body) > card["input_bound"] // 2:
+            # The full reserve covers every prompt the locked endpoint accepts.
+            wire_limit = (4 << 20) if "price_tier" in card else card["input_bound"] // 2
+            if len(body) > wire_limit:
                 raise BudgetPause("Support context limit")
             token = self.db.reserve(str(index), role, paid.reservation(card, transport.maximum))
             data, call = self.db.dispatch(token, transport.exchange, body)

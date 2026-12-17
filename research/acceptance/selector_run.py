@@ -22,9 +22,12 @@ def profile(actor, simulator, grader, *, generation=2):
     if type(generation) is not int or generation < 2:
         raise ValueError("Invalid evaluation generation")
     agent = bridge.plan(actor, min(actor, 150000), native=True)
+    bound = 131072 if generation < 6 else 262144
+    if generation >= 7:
+        bound = support_meter.FULL_PROMPT
     support = support_meter.plan(bridge.ROUTE, support_meter.ASSERTION_MODEL,
-                                 simulator, grader, min(simulator+grader, 500000),
-                                 simulator_bound=262144 if generation >= 6 else 131072)
+                                 simulator, grader, min(simulator+grader, 600000 if generation >= 7 else 500000),
+                                 simulator_bound=bound)
     options = dict(domain="banking_knowledge", agent="banking_harness", user="user_simulator",
                    seed=820231 + generation - 2, num_trials=4, max_concurrency=1, max_retries=0,
                    task_split_name=None, task_set_name=None, task_ids=None, num_tasks=None,
