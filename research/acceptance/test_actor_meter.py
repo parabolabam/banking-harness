@@ -446,3 +446,21 @@ class SelectorTests(unittest.TestCase):
         s.verify_answer('{"ids":[]}', {}, [[]], "unresolved")
         with self.assertRaises(ValueError):
             s.verify_answer('{"ids":[]}', {}, [[]], "invented")
+
+    def test_exact_renderer(self):
+        import selector_run as r
+        kb = Obj(get_all_documents=lambda:[Obj(title="One",content="First")])
+        def render(name,kb):
+            return "Rules\n" + "\n".join(f"## {d.title}\n\n{d.content}" for d in kb.get_all_documents())
+        policy = render("full_kb",kb)
+        r.check_render(kb,policy,render)
+        with self.assertRaises(ValueError):
+            r.check_render(kb,policy+"\nOnly on weekdays",render)
+
+    def test_reject_alternate_runtime(self):
+        import selector_run as r
+        record = {}
+        approval = r.hashlib.sha256(r.encode(record)).hexdigest()
+        with patch.object(r,"runtime",return_value=Obj()):
+            with self.assertRaises(ValueError):
+                r.execute(record,[],Path("."),Obj(),upstream=Path("."),internal=Path("."),approval=approval)

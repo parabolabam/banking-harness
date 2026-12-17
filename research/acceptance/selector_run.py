@@ -73,10 +73,20 @@ def knowledge(kb, policy):
     return docs, proof
 
 
+def check_render(kb,policy,render):
+    marker = SimpleNamespace(title="CHECK-BOUNDARY",content="END-OF-BLOCK")
+    template = render("full_kb",SimpleNamespace(get_all_documents=lambda:[marker]))
+    tag = "## CHECK-BOUNDARY\n\nEND-OF-BLOCK"
+    block = "\n\n---\n\n".join(f"## {d.title}\n\n{d.content}" for d in kb.get_all_documents())
+    if template.count(tag) != 1 or template.replace(tag,block) != policy:
+        raise ValueError("Policy does not match the full corpus")
+
+
 def seal(cfg, upstream, internal, framework):
     record = checkpoint(cfg, upstream, internal)
     kb = framework.get_knowledge_base()
     policy = framework.get_info_policy_override("full_kb", kb)
+    check_render(kb,policy,framework.get_info_policy_override)
     docs, record["knowledge"] = knowledge(kb, policy)
     record["runtime"] = git(upstream, "rev-parse", "HEAD^{tree}")
     return record, docs
@@ -85,16 +95,28 @@ def seal(cfg, upstream, internal, framework):
 def execute(record, docs, folder, framework, *, upstream, internal, approval):
     if hashlib.sha256(encode(record)).hexdigest() != approval:
         raise ValueError("Missing approval or changed manifest")
+    trusted = runtime(upstream)
+    if not vars(trusted) or vars(trusted) != vars(framework):
+        raise ValueError("Unexpected runtime")
+    framework = trusted
     expected, visible = seal(record["config"],upstream,internal,framework)
     if encode(expected) != encode(record) or encode(visible) != encode(docs):
         raise ValueError("The frozen configuration or corpus changed")
     if not os.getenv("OPENROUTER_API_KEY","").strip():
         raise ValueError("Missing provider key")
-    if folder.exists() or folder.resolve().is_relative_to(bridge.ROOT):
+    if (folder.exists() or folder.is_symlink() or folder.resolve().is_relative_to(bridge.ROOT)
+            or folder.parent.stat().st_mode & 0o077):
         raise ValueError("Private fresh evidence path required")
     if actor_meter.receipts.provider_receipts.credits() < record["config"]["remaining_microusd"]:
         raise ValueError("Insufficient account credit")
-    return _domain(record,docs,folder,framework)
+    previous = os.umask(0o077)
+    try:
+        claim = internal.parent/"official-banking-knowledge-v1.started"
+        with claim.open("xb") as stream:
+            stream.write(approval.encode())
+        return _domain(record,docs,folder,framework)
+    finally:
+        os.umask(previous)
 
 
 def _domain(record, docs, folder, framework):
@@ -119,6 +141,17 @@ def _domain(record, docs, folder, framework):
             results = framework.run_domain(config)
     report = runner.assess(expected,results.simulations,framework.is_successful)
     report.update(binding.report(results.simulations))
+    with (folder/"slots.json").open("xb") as out:
+        slots = []
+        for item in results.simulations:
+            task, seed, index, outcome = binding.slots[item.id]
+            if getattr(item,"seed",seed) != seed:
+                raise ValueError("Seed mismatch")
+            slots.append((index,task,item.trial,seed,item.id,outcome))
+        payload = json.dumps(sorted(slots)).encode()
+        if hashlib.sha256(payload).hexdigest() != report["slots_sha256"]:
+            raise ValueError("Slot digest mismatch")
+        out.write(payload)
     report["fingerprint"] = fp
     with (folder/"unverified.json").open("xb") as out:
         out.write(encode(report))
