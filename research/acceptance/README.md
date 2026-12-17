@@ -168,3 +168,14 @@ The price check requires the exact model version. The adapter requires zero temp
 The transport sets the default retry count to zero for the session and restores the previous value on exit.
 A synthetic request through the upstream text interface tests the route without a paid call.
 The price check does not prove that a live request will succeed.
+
+## Selector bridge
+
+The selector uses the original Go service and the expanded BM25 search at depth five.
+The upstream `full_kb` option supplies the visible corpus. This option requires no external embeddings.
+The bridge checks the policy and document hashes before each trial.
+It assigns local citation IDs and reserved `.invalid` URLs. It never fetches these URLs.
+
+Each user turn starts a separate query. The model sees the original prompt and search results.
+It cannot call upstream tools. The bridge rejects prior message history and unverified citations.
+This path cannot perform transactions. The synthetic checks do not establish official performance.

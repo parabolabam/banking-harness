@@ -262,7 +262,7 @@ if __name__ == "__main__":
         for model in json.loads(fetch("/models"))["data"]:
             if (model.get("architecture", {}).get("output_modalities") != ["text"]
                     or ":" in model["id"]
-                    or not {"tools", feature, "max_tokens"} <= set(model.get("supported_parameters", []))):
+                    or not {"tools", "reasoning", "max_tokens"} <= set(model.get("supported_parameters", []))):
                 continue
             prices = model["pricing"]
             if any(Decimal(prices.get(k, "-1")) <= 0 for k in ("prompt", "completion")):

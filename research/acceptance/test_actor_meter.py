@@ -255,3 +255,83 @@ class MeterTests(unittest.TestCase):
             self.assertEqual(len(meter.db.results()), index)
         self.assertEqual(meter.report(2), {"simulator": 6, "grader": 6})
         self.assertEqual(meter.report(2), {"simulator": 6, "grader": 6})
+
+
+class SelectorTests(unittest.TestCase):
+    def test_policy_bound_corpus(self):
+        import selector_bridge as s
+        docs = [dict(title="Hours", text="Open at noon.")]
+        policy = "Rules\n## Hours\n\nOpen at noon."
+        proof = s.freeze(docs, policy)
+        for changed in ("", "Rules", policy + " amended"):
+            with self.assertRaises(ValueError):
+                s.documents(docs, changed, proof)
+        with self.assertRaises(ValueError):
+            s.freeze(docs, "Rules")
+        with self.assertRaises(ValueError):
+            s.documents([dict(docs[0], text="Other")], policy, proof)
+
+    def test_real_selector_four_trials(self):
+        import selector_bridge as s
+        docs = [dict(title="Horario", text="La oficina abre a las nueve.")]
+        policy = "Rules\n## Horario\n\nLa oficina abre a las nueve."
+        frozen = s.freeze(docs, policy)
+        cfg = s.plan(100000, 50000)
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            account = m.openrouter.cumulative
+            self.enterContext(patch.object(account, "ACCOUNT", folder/"account.sqlite"))
+            account.initialize(0, 0, 900000, "a"*64)
+            self.enterContext(patch.object(m.openrouter, "snapshot", side_effect=lambda cards: [
+                {k: c[k] for k in ("id", "canonical_slug", "tag", "rates", "provider")} for c in cards]))
+            seen = []
+            def reply(body):
+                account.authorize()
+                account.capture(f"gen-{len(seen)+1:016d}")
+                request = json.loads(body)
+                seen.append(request)
+                item = dict(type="message", role="assistant", content=[
+                    dict(type="output_text", text=json.dumps(dict(ids=["doc-1"])))])
+                return json.dumps(dict(model=request["model"], output=[item],
+                    usage=dict(input_tokens=10, output_tokens=3, cost=0.0000025),
+                    openrouter_metadata=dict(attempt=1, requested=request["model"], is_byok=False,
+                        endpoints=dict(available=[dict(selected=True, model=request["model"],
+                                                       provider="OpenAI")])))).encode()
+            self.enterContext(patch.object(m.openrouter, "post", side_effect=reply))
+            with s.session(folder, "c"*64, cfg, docs, frozen) as actor:
+                for i in range(4):
+                    step = actor.begin(policy)
+                    fields = step(Obj(role="user", content="Horario oficina", tool_calls=None))
+                    self.assertEqual(fields["content"], docs[0]["text"] + " [doc-1]")
+                    self.assertNotIn("tool_calls", fields)
+                    actor.close_trial()
+                    with self.assertRaises(RuntimeError):
+                        step(Obj(role="user", content="stale", tool_calls=None))
+            self.assertEqual(actor.report(4), 12)
+            self.assertEqual(len(seen), 4)
+            for req in seen:
+                self.assertEqual(req["tools"], [])
+                self.assertEqual(req["instructions"], s.sources.PROMPT)
+                self.assertEqual(req["text"], s.sources.FORMAT)
+                self.assertEqual(req["reasoning"], {"effort":"low"})
+                self.assertEqual(len(req["input"]), 3)
+                self.assertEqual(json.loads(req["input"][1]["arguments"])["limit"], 5)
+
+    def test_complete_knowledge_block_and_bound(self):
+        import selector_bridge as s
+        docs = [dict(title="One", text="First")]
+        block = "## One\n\nFirst"
+        for policy in (block+"\n\n---\n\n## Two\n\nLast", "## Two\n\nLast\n\n---\n\n"+block):
+            with self.assertRaises(ValueError):
+                s.freeze(docs, policy)
+        self.assertEqual(s.plan(6144, 6144)["max_output_tokens"], 4096)
+        with self.assertRaises(ValueError):
+            s.plan(6143, 6143)
+
+    def test_answer_proof(self):
+        import selector_bridge as s
+        docs = {"one":dict(id="one", text="First"),"two":dict(id="two",text="Second")}
+        s.verify_answer('{"ids":["one"]}', docs, [["one"]], "First [one]")
+        for answer, key in (("unresolved","none"), ("Second [two]","two"), ("Other [one]","one")):
+            with self.assertRaises(ValueError):
+                s.verify_answer(json.dumps(dict(ids=[key])), docs, [["one"]], answer)

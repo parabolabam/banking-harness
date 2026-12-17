@@ -178,3 +178,9 @@ The independent review found a difference between the qualified actor and the te
 The actor selects passage IDs after one search. The adapter permits model tool requests and free text.
 A model name alone cannot establish equivalence. A tool name alone cannot establish its effects.
 Keep step 16.5 open. No official trial took place.
+
+## 20. Selector bridge (#26, #28, milestone 10)
+
+- [x] 20.1 Test four isolated Go trials with a synthetic policy and a mock provider.
+- [x] 20.2 Check document boundaries, the original request limit and the final citations.
+- [ ] 20.3 Check the upstream registration and all provider routes before the official freeze.
