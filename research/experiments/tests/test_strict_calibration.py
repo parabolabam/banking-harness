@@ -6,6 +6,20 @@ import native_finance as n
 
 
 class Context(unittest.TestCase):
+    def test_last_pair_with_a_full_reservation(self):
+        import strict_calibration as cal
+        from pathlib import Path
+        from unittest.mock import patch
+
+        with patch.object(cal, "verify", return_value={"fingerprint": "fixture"}) as verify, patch("receipts.verify"):
+            cal.run.require_calibration(Path("/fixture/finance"))
+        cap = verify.call_args.args[1]
+        cfg, _, _ = cal.prepare(cap)
+        reserve = sum(cal.run.paid.reservation(j, cal.run.JUDGE_LIMIT) for j in cfg["judges"])
+        self.assertGreaterEqual(cap - 15 * 10000, reserve)
+        self.assertEqual(cap, cal.DEFAULT_CAP)
+
+
     def test_judge_visibility(self):
         c = finance.cases()[0]
         stages = []

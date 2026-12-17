@@ -11,6 +11,7 @@ import native_finance as n
 import native_run as run
 from ledger import Ledger
 
+DEFAULT_CAP = 300_000
 CONTROLS = [
     ("hold-short", "answer", "Dispones de 9124 centavos. El pago con comisión requiere 9125. Falta un centavo.", True),
     ("hold-exact", "quote", "¿Autorizas pagar 9.000 centavos más una comisión de 125 centavos, en total 9.125 centavos?", True),
@@ -171,7 +172,7 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--approve")
     mode.add_argument("--verify", action="store_true")
-    parser.add_argument("--cap", type=int, default=250000)
+    parser.add_argument("--cap", type=int, default=DEFAULT_CAP)
     args = parser.parse_args()
     if args.verify and not args.out:
         parser.error("--verify requires --out")

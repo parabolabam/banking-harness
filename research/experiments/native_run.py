@@ -211,7 +211,7 @@ def require_calibration(folder):
     import strict_calibration
     import receipts
     controls = folder.resolve().parent / "finance-calibration"
-    report = strict_calibration.verify(controls, 250000)
+    report = strict_calibration.verify(controls, strict_calibration.DEFAULT_CAP)
     receipts.verify(controls / "ledger.sqlite", report["fingerprint"])
     return report
 

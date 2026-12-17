@@ -134,7 +134,7 @@ The local tests use synthetic accounts. The public repository contains no real a
 - [x] 15.1 Record a common Git revision and runtime for finance and knowledge.
 - [x] 15.2 Require a separate provider receipt check before promotion.
 - [x] 15.3 Verify all eleven ledgers and the four trials per case with synthetic fixtures.
-- [ ] 15.4 Confirm the live provider metadata format and the independent account statement.
+- [x] 15.4 Confirm the live provider metadata format and the independent account statement.
 - [ ] 15.5 Verify the complete internal result with fresh provider evidence before the official freeze.
 
 ## 16. Acceptance transport (#26, #28, milestone 10)
@@ -152,3 +152,4 @@ The fixtures contain no official tasks. The official execution gate remains clos
 - [x] 17.1 Register the independent blind-v2 cohort after a separate review. Keep both files outside Git.
 - [x] 17.2 Check the full unused financial calibration limit before the first request.
 - [x] 17.3 Reject an empty provider key before a charge enters the shared account.
+- [x] 17.4 Use the same cap for the financial controls and the independent replay. Preserve both full judge reservations.

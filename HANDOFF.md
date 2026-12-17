@@ -41,7 +41,9 @@ An interruption between those operations requires an independent account review.
 The account covers one local installation. It cannot track charges from another device or detect a rollback of both databases.
 
 The financial candidate requires a separate `finance-calibration` directory beside `finance`.
-The verifier checks 16 controls and 32 votes with the default cap of 250000 microUSD.
+The verifier checks 16 controls and 32 votes with the default cap of 300000 microUSD.
+This cap allows a full final pair reservation after 15 pairs at 10000 microUSD each.
+Keep each incomplete plan closed. Use a fresh fingerprint and a new directory for a new cap.
 The candidate uses one worker. Each judge receipt includes the hash of its input.
 The verifier reconstructs each input from the financial events. These checks do not authenticate the provider receipts.
 
