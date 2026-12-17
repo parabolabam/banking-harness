@@ -341,3 +341,13 @@ The v6 sample stopped after three complete trials. The provider receipts account
 An independent reviewer verified the automatic stop, charge totals and tier boundary.
 All 96 adapter tests, 13 router tests and 20 synthetic trials passed. The live price checks passed.
 Go tests, Go vet and strict OpenSpec validation passed. The local Docker database I/O error persists.
+
+## 35. Reviewed infrastructure failures (#26, #28, milestone 10)
+
+- [x] 35.1 Preserve the v6 archive after independent checks of the interruption and all charges.
+- [x] 35.2 Reject a complete sample, a duplicate claim or an unreviewed graded interruption.
+- [x] 35.3 Check the fresh seeds and all eight prior claims before the new evaluation.
+
+All 97 adapter tests, Go tests, Go vet and strict OpenSpec validation passed.
+The independent reviewer verified the archive checks. The local Docker database I/O error persists.
+The freeze records the first digest for the latest archive. It cannot detect an earlier replacement.

@@ -254,12 +254,13 @@ def _ungraded(root, number, prior):
     return fp
 
 
-ARCHIVES = {4: [1,1,0,387,388,388], 5: [5,4,4,383,388,384]}
+# Add a graded interruption only after independent infrastructure and receipt checks.
+ARCHIVES = {4: [1,1,0,387,388,388], 5: [5,4,4,383,388,384], 6: [4,3,3,384,388,385]}
 
 
 def interrupted(root, n, prior):
-    """Hash only the two approved archives. Keep grades outside the scorer."""
-    if n not in ARCHIVES:
+    """Hash the reviewed archives. Keep grades outside the scorer."""
+    if n not in ARCHIVES or prior["config"]["generation"] != n:
         raise ValueError("No archive authorization")
     counts = ARCHIVES[n]
     grades = [f"grade-{i}.json" for i in range(1, counts[1]+1)]
@@ -268,7 +269,7 @@ def interrupted(root, n, prior):
     marker = root/f"official-banking-knowledge-native-v{n}.started"
     fp = hashlib.sha256(encode(prior)).hexdigest()
     summary = json.loads((folder/"incomplete.json").read_bytes(), object_pairs_hook=runner._unique_object)
-    if (prior["config"]["generation"] != n or marker.is_symlink() or marker.read_text() != fp
+    if (marker.is_symlink() or marker.read_text() != fp
             or summary["fingerprint"] != fp or summary["complete"] is not False
             or summary["pass_4"] is not None or summary["total_simulations"] != counts[2]
             or [summary[k] for k in ("started","evaluations","completed","not_started","trials","infra_error_count")]

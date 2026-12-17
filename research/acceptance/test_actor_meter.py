@@ -821,3 +821,24 @@ class SelectorTests(unittest.TestCase):
             r.interrupted(root,5,prior)
         with self.assertRaises(ValueError):
             r.interrupted(root,6,prior)
+
+    def test_reviewed_v6_archive(self):
+        import selector_run as r
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        folder = root/"text-native-v6"/"attempt"
+        folder.mkdir(parents=True)
+        prior = dict(config={"generation":6},revision="fixture")
+        fp = r.hashlib.sha256(r.encode(prior)).hexdigest()
+        (root/"official-banking-knowledge-native-v6.started").write_text(fp)
+        summary = dict(fingerprint=fp,complete=False,started=4,completed=3,not_started=384,
+                       trials=388,evaluations=3,pass_4=None,total_simulations=3,infra_error_count=385)
+        path = folder/"incomplete.json"
+        path.write_bytes(r.encode(summary))
+        for name in [*m.LEDGERS.values(), *(f"grade-{i}.json" for i in range(1,4))]:
+            (folder/name).write_bytes(b"fixture")
+        self.assertEqual(len(r.interrupted(root,6,prior)["evidence"]),6)
+        path.write_bytes(r.encode(dict(summary,complete=True)))
+        with self.assertRaises(ValueError):
+            r.interrupted(root,6,prior)
+        with self.assertRaises(ValueError):
+            r.interrupted(root,7,prior)
