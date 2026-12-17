@@ -368,7 +368,7 @@ def _verify_grades(folder, costs, trials, local):
     with closing(sqlite3.connect(path.as_uri()+"?mode=ro", uri=True)) as db:
         records = db.execute("SELECT trial,result FROM calls WHERE result IS NOT NULL ORDER BY rowid").fetchall()
     totals = Counter()
-    zeros = 0
+    zeros = deterministic = 0
     for i, ((key, data), slot) in enumerate(zip(records, slots, strict=True), 1):
         index, task, trial, seed, simulation, outcome = slot
         result = json.loads(data, object_pairs_hook=_unique_object)
@@ -382,7 +382,16 @@ def _verify_grades(folder, costs, trials, local):
             raise ValueError("Grade identity or outcome mismatch")
         reason = result.get("local_zero")
         roles_seen = {c["role"] for c in result["calls"]}
-        if reason is None:
+        parts = result.get("components")
+        if parts is not None:
+            if (not isinstance(parts, dict) or not parts or reason is not None
+                    or stop not in {"agent_stop","user_stop"} or roles_seen != {"simulator"}
+                    or not set(parts) <= {"DB","ENV_ASSERTION","ACTION","COMMUNICATE"}
+                    or any(type(v) not in (int,float) or v not in (0,1) for v in parts.values())
+                    or math.prod(parts.values()) != reward):
+                raise ValueError("Inconsistent deterministic grade")
+            deterministic += 1
+        elif reason is None:
             if roles_seen != {"simulator", "grader"}:
                 raise ValueError("Missing paid grade")
         else:
@@ -392,6 +401,8 @@ def _verify_grades(folder, costs, trials, local):
             zeros += 1
         for call in result["calls"]:
             totals[call["role"]] += call["cost_microusd"]
+    if deterministic != costs.get("deterministic_trials", 0):
+        raise ValueError("Deterministic grade count mismatch")
     if zeros != local or any(totals[r] != costs["roles_microusd"][r] for r in ("simulator","grader")):
         raise ValueError("Support cost or local grade count mismatch")
 
@@ -404,13 +415,15 @@ def confirm_receipts(folder, fingerprint, costs, trials):
     if costs["total_microusd"] != sum(expected.values()):
         raise ValueError("Inconsistent role charges")
     local = costs.get("local_zero_trials", 0)
-    if type(local) is not int or not 0 <= local <= trials:
+    deterministic = costs.get("deterministic_trials", 0)
+    if (type(local) is not int or type(deterministic) is not int or min(local, deterministic) < 0
+            or local + deterministic > trials):
         raise ValueError("Invalid local grade count")
     _verify_grades(folder, costs, trials, local)
     proofs = {}
     for role, amount in expected.items():
         proof = actor_meter.verify_receipts(folder, fingerprint, role)
-        minimum = trials if role == "actor" else 2 * trials - local
+        minimum = trials if role == "actor" else 2 * trials - local - deterministic
         if (proof["spent_microusd"] != amount or proof["calls"] < minimum
                 or not re.fullmatch("[0-9a-f]{64}", proof["sha256"])
                 or proof["sha256"] in proofs.values()):

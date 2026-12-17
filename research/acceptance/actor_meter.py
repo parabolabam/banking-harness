@@ -51,7 +51,7 @@ def plan(route, total, trial):
                 sources={f.name: sha256(f.read_bytes()).hexdigest() for f in files})
 
 
-def audit(db, trials, plans, limits, marker, *, local_zeros=None):
+def audit(db, trials, plans, limits, marker, *, local_zeros=None, components=None):
     """Replay each serial reservation and receipt in one SQLite snapshot."""
     if type(trials) is not int or trials < 1:
         raise ValueError("Invalid trial count")
@@ -80,9 +80,10 @@ def audit(db, trials, plans, limits, marker, *, local_zeros=None):
             result = json.loads(row["result"], object_pairs_hook=openrouter.unique_object)
             calls = result["calls"]
             zero = (local_zeros or {}).get(index)
-            required = {"simulator"} if zero is not None else set(plans)
+            parts = (components or {}).get(index)
+            required = {"simulator"} if zero is not None or parts is not None else set(plans)
             if (role != marker or row["amount"] or row["actual"]
-                    or result.get("local_zero") != zero
+                    or result.get("local_zero") != zero or result.get("components") != parts
                     or {r for r, _ in charges} != required
                     or len(calls) != len(charges)
                     or type(result.get("cost")) is not int or result["cost"] != sum(c for _, c in charges)):

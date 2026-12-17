@@ -289,3 +289,15 @@ The local Docker database reported an I/O error. No earlier plan can resume.
 The v3 failure preceded evaluation. The original error does not establish its exact cause.
 The pinned runtime completed four synthetic trials and 44 simulated calls. All 86 adapter tests passed.
 Go tests, Go vet and strict OpenSpec validation passed. Local Docker reported a database I/O error.
+
+## 30. Deterministic settlement (#26, #28, milestone 10)
+
+- [x] 30.1 Preserve the private grade and stop automatic recovery after the v4 interruption.
+- [x] 30.2 Check the declared criteria and the original component scores at trial close and report time.
+- [x] 30.3 Require the simulator receipt and verify local grades against the ledger.
+
+The v4 attempt produced one grade before the support meter rejected settlement. The claim remains closed.
+The independent reviewer verified the stop and the grade record. No complete official score exists.
+The synthetic museum reproduced the settlement failure with a deterministic criterion.
+All 91 adapter tests and 20 synthetic runtime trials completed. Independent checks rejected five attempts to alter evidence.
+Go tests, Go vet and strict OpenSpec validation passed. Local Docker reported a database I/O error.

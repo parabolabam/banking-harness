@@ -87,6 +87,7 @@ class Meter:
     def __init__(self, folder, fingerprint, cfg):
         self.folder = folder
         self.local_zeros = {}
+        self.components = {}
         self.grades = {}
         self.cfg = validate(cfg)
         self.lock = threading.Lock()
@@ -113,16 +114,20 @@ class Meter:
             os.fsync(out.fileno())
         self.grades[index] = sha256(raw).hexdigest()
 
-    def close_trial(self, *, local_zero=None):
+    def close_trial(self, *, local_zero=None, components=None):
         with self.lock:
             if self.db.pending():
                 raise BudgetPause("Unresolved support charges")
-            self._finish(local_zero)
+            self._finish(local_zero, components)
 
-    def _finish(self, local_zero=None):
+    def _finish(self, local_zero=None, components=None):
         if not self.active:
             return
         expected = set(ROLES)
+        if components is not None:
+            if not components or local_zero is not None or self.index not in self.grades:
+                raise ValueError("Missing or conflicting deterministic grade")
+            expected = {"simulator"}
         if local_zero is not None:
             if local_zero not in {"max_steps", "too_many_errors", "context_window_exceeded"}:
                 raise ValueError("Unexpected local grade")
@@ -134,6 +139,9 @@ class Meter:
         if cost != sum(c["cost_microusd"] for c in self.calls):
             raise ValueError("Support charge mismatch")
         result = dict(cost=cost, calls=self.calls)
+        if components is not None:
+            self.components[self.index] = components
+            result["components"] = components
         if self.index in self.grades:
             result["grade_sha256"] = self.grades[self.index]
         if local_zero is not None:
@@ -208,4 +216,4 @@ class Meter:
                 self._finish()
                 self.closed = True
             return audit(self.db, trials, {r: self.cfg[r] for r in ROLES}, self.cfg["limits"], "grader",
-                         local_zeros=self.local_zeros)
+                         local_zeros=self.local_zeros, components=self.components)

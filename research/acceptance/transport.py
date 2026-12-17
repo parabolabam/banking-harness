@@ -26,6 +26,31 @@ def _outcome(simulation, grade):
     return json.dumps([reward, simulation.termination_reason], allow_nan=False)
 
 
+def _basis(task):
+    return json.dumps(getattr(getattr(task, "evaluation_criteria", None), "reward_basis", None),
+                      allow_nan=False)
+
+
+def _grade_signature(grade):
+    return json.dumps([getattr(grade, "reward_basis", None), getattr(grade, "reward_breakdown", None),
+                       bool(getattr(grade, "nl_assertions", None))],
+                      sort_keys=True, allow_nan=False)
+
+
+def local_components(task, grade):
+    """Require exact agreement between the declared criteria and the evaluator."""
+    declared = getattr(getattr(task, "evaluation_criteria", None), "reward_basis", None)
+    actual = getattr(grade, "reward_basis", None)
+    parts = getattr(grade, "reward_breakdown", None)
+    if (getattr(grade, "nl_assertions", None) or not declared or actual != declared or len(declared) != len(set(declared))
+            or not isinstance(parts, dict) or set(parts) != set(declared)
+            or not set(parts) <= {"DB","ENV_ASSERTION","ACTION","COMMUNICATE"}
+            or any(type(v) not in (int,float) or v not in (0,1) for v in parts.values())
+            or type(grade.reward) not in (int,float) or math.prod(parts.values()) != grade.reward):
+        raise ValueError("Unverified deterministic grade")
+    return dict(parts)
+
+
 class _Binding:
     def __init__(self, actor, meter, config, tasks):
         _config(config)
@@ -40,6 +65,8 @@ class _Binding:
         self.failed = self.closed = self.graded = False
         self.slots = {}
         self.evaluations = 0
+        self.declarations = {}
+        self.signatures = {}
         self.seeds = set()
         self.lock = threading.Lock()
 
@@ -64,16 +91,20 @@ class _Binding:
             self.seed = seed
             self.owner, self.task = threading.current_thread(), task
             self.graded = False
+            self.declared = _basis(task)
             self.index = len(self.slots) + 1
             result = function(config, task, **kwargs)
             self._check()
             if (not self.graded or self.actor.index != self.index or self.meter.index != self.index
                     or not isinstance(result.id, str) or not result.id.strip() or result.id in self.slots
                     or result.task_id != task.id or result.id != self.graded_id
+                    or _basis(task) != self.declared
+                    or _grade_signature(result.reward_info) != self.signatures[result.id]
                     or _outcome(result, result.reward_info) != self.outcome):
                 raise ValueError("Incomplete trial or mismatched simulation")
             self.actor.close_trial()
-            self.meter.close_trial(local_zero=self.local_zero)
+            self.meter.close_trial(local_zero=self.local_zero, components=self.components)
+            self.declarations[result.id] = (task, self.declared)
             self.slots[result.id] = (task.id, seed, self.index, self.outcome)
             return result
         except BaseException:
@@ -102,11 +133,19 @@ class _Binding:
             if self.graded:
                 self.outcome = _outcome(simulation, result)
                 self.meter.save_grade(self.index, self.task.id, self.seed, simulation.id, self.outcome)
-                self.local_zero = None
+                if self.declared != _basis(self.task):
+                    raise ValueError("Changed task criteria")
+                self.signatures[simulation.id] = _grade_signature(result)
+                self.local_zero = self.components = None
                 if (result.reward == 0 and getattr(result, "reward_basis", False) is None
+                        and getattr(result, "reward_breakdown", None) is None
+                        and not getattr(result, "nl_assertions", None)
                         and simulation.termination_reason in {"max_steps", "too_many_errors", "context_window_exceeded"}
                         and not any(c["role"] == "grader" for c in self.meter.calls)):
                     self.local_zero = simulation.termination_reason
+                elif (simulation.termination_reason in {"user_stop","agent_stop"}
+                      and not any(c["role"] == "grader" for c in self.meter.calls)):
+                    self.components = local_components(self.task, result)
             return result
         except BaseException:
             self.failed = True
@@ -132,7 +171,9 @@ class _Binding:
         mapping = []
         for result in simulations:
             task, seed, index, outcome = self.slots[result.id]
-            if _outcome(result, result.reward_info) != outcome:
+            original, declared = self.declarations[result.id]
+            if (_basis(original) != declared or _grade_signature(result.reward_info) != self.signatures[result.id]
+                    or _outcome(result, result.reward_info) != outcome):
                 raise ValueError("The original trial outcome changed")
             if task != result.task_id or type(result.trial) is not int or result.trial not in range(4):
                 raise ValueError("Wrong trial identity")
@@ -142,7 +183,8 @@ class _Binding:
         costs = dict(actor=self.actor.report(count), **self.meter.report(count))
         digest = hashlib.sha256(json.dumps(sorted(mapping)).encode()).hexdigest()
         return dict(roles_microusd=costs, total_microusd=sum(costs.values()), slots_sha256=digest,
-                    local_zero_trials=len(self.meter.local_zeros))
+                    local_zero_trials=len(self.meter.local_zeros),
+                    deterministic_trials=len(self.meter.components))
 
 
 @contextmanager

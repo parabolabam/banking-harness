@@ -53,9 +53,11 @@ def exercise(root):
     def environment(**kwargs):
         return Environment(DOMAIN, POLICY, tools=ToolKitBase(Museum()), user_tools=Visitor(Museum()))
 
+    deterministic = "--deterministic" in sys.argv
+    criteria = dict(communicate_info=["purple"],reward_basis=[RewardType.COMMUNICATE]) if deterministic else dict(
+        nl_assertions=[ASSERTION],reward_basis=[RewardType.NL_ASSERTION])
     task = Task(id="museum-door", user_scenario=UserScenario(instructions=QUESTION),
-                evaluation_criteria=EvaluationCriteria(actions=[], nl_assertions=[ASSERTION],
-                                                       reward_basis=[RewardType.NL_ASSERTION]))
+                evaluation_criteria=EvaluationCriteria(actions=[], **criteria))
     registry.register_domain(environment, DOMAIN)
     registry.register_tasks(lambda task_split_name=None: [task], DOMAIN)
     profile = selector_run.profile(500000, 500000, 500000, generation=4)
@@ -138,6 +140,9 @@ def exercise(root):
         expected = dict(simulator=8, actor=4, grader=0) if limited else dict(simulator=12, actor=4, grader=4)
         if turns:
             expected = dict(simulator=24,actor=16,grader=4)
+        if deterministic:
+            expected["grader"] = 0
+            assert costs["deterministic_trials"] == 4
         assert seeds == set(selector_run.seeds(options["seed"]))
         assert len(seeds) == 4 and roles == Counter(expected)
         assert costs["roles_microusd"] == {k: v * 3 for k, v in expected.items()}

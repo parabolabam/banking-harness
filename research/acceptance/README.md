@@ -267,7 +267,14 @@ LITELLM_LOCAL_MODEL_COST_MAP=True LITELLM_TELEMETRY=False python -B check_tau_ru
 The transport writes a private grade file before either meter closes a trial.
 The support ledger includes its SHA-256 digest.
 The receipt audit checks the trial identity, the decision and the costs for each role.
-It requires a paid grader receipt for normal completion.
+If the evaluator uses a model, the audit requires the grader receipt.
+The pinned evaluator can also use only deterministic criteria.
+The transport checks the original criteria, each component and the final reward.
+The receipt audit checks the product of the components against the private grade record.
+An NL assertion cannot qualify for this exception.
+
+Use `check_tau_runtime.py "$UPSTREAM" --deterministic` to test the local criterion.
+Add `--abstain` to verify a deterministic failure.
 
 For a premature stop, the pinned evaluator can return zero without a paid grader call.
 The adapter accepts this path only for `max_steps`, `too_many_errors` or `context_window_exceeded`.

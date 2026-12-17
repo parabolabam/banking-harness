@@ -115,6 +115,40 @@ class TransportTests(unittest.TestCase):
             slots.append((index,task,row.trial,seed,row.id,outcome))
         (self.root/"slots.json").write_bytes(json.dumps(sorted(slots)).encode())
 
+    def test_local_grade_rejects_nl_evidence(self):
+        self.task.evaluation_criteria = Obj(reward_basis=["ACTION"])
+        self.simulation.evaluate_simulation = lambda **kw: Obj(
+            reward=1,reward_basis=["ACTION"],reward_breakdown={"ACTION":1},nl_assertions=["fixture"])
+        with self.assertRaises(ValueError), self.session():
+            self.batch.run_single_task(self.config,self.task,seed=1)
+
+    def test_early_zero_rejects_nl_breakdown(self):
+        def changed(simulation, **kwargs):
+            simulation.termination_reason = "max_steps"
+            return Obj(reward=0,reward_basis=None,reward_breakdown={"NL_ASSERTION":0})
+        self.simulation.evaluate_simulation = changed
+        with self.assertRaises(ValueError), self.session():
+            self.batch.run_single_task(self.config,self.task,seed=1)
+
+    def test_declared_basis_cannot_change_in_evaluator(self):
+        self.task.evaluation_criteria = Obj(reward_basis=["NL_ASSERTION"])
+        def changed(task, **kwargs):
+            task.evaluation_criteria.reward_basis[:] = ["ACTION"]
+            return Obj(reward=1,reward_basis=["ACTION"],reward_breakdown={"ACTION":1})
+        self.simulation.evaluate_simulation = changed
+        with self.assertRaises(ValueError), self.session():
+            self.batch.run_single_task(self.config,self.task,seed=1)
+
+    def test_reject_changed_basis_at_report(self):
+        self.task.evaluation_criteria = Obj(reward_basis=["ACTION"])
+        self.simulation.evaluate_simulation = lambda **kw: Obj(
+            reward=1,reward_basis=["ACTION"],reward_breakdown={"ACTION":1})
+        with self.session() as binding:
+            results = self.run_four()
+        results[0].reward_info.reward_basis[:] = ["NL_ASSERTION"]
+        with self.assertRaises(ValueError):
+            binding.report(results)
+
     def test_premature_zero_has_no_paid_grader(self):
         def grade(simulation, **kwargs):
             simulation.termination_reason = "max_steps"
@@ -372,3 +406,15 @@ class ChatTests(unittest.TestCase):
             fetch.return_value=json.dumps(reply).encode()
             with self.assertRaises(ValueError):
                 meter.send(1,"simulator",[dict(role="user",content="Time?")],seed=7,tools=tools)
+
+    def test_local_basis_cannot_replace_required_provider(self):
+        for requested,actual,parts in [
+                (["NL_ASSERTION"], ["NL_ASSERTION"], {"NL_ASSERTION":1}),
+                (["ACTION"], ["DB"], {"DB":1}),
+                (["ACTION"], ["ACTION"], {"ACTION":0}),
+                (["DB"], ["DB"], {"DB":True}),
+                (["COMMUNICATE"], ["COMMUNICATE"], {})]:
+            task = Obj(evaluation_criteria=Obj(reward_basis=requested))
+            grade = Obj(reward=1, reward_basis=actual, reward_breakdown=parts)
+            with self.assertRaises(ValueError):
+                transport.local_components(task,grade)
