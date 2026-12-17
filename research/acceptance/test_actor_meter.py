@@ -789,10 +789,35 @@ class SelectorTests(unittest.TestCase):
             (folder/name).write_bytes(b"fixture")
         with self.assertRaises(ValueError):
             r._ungraded(root,4,prior)
-        proof = r.interrupted_v4(root,prior)
+        proof = r.interrupted(root,4,prior)
         self.assertEqual(proof["record"],fp)
         grade.write_bytes(b"changed")
-        self.assertNotEqual(proof,r.interrupted_v4(root,prior))
+        self.assertNotEqual(proof,r.interrupted(root,4,prior))
         (folder/"grade-2.json").touch()
         with self.assertRaises(ValueError):
-            r.interrupted_v4(root,prior)
+            r.interrupted(root,4,prior)
+
+    def test_four_archived_grades_never_allow_automatic_recovery(self):
+        import selector_run as r
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        folder = root/"text-native-v5"/"attempt"
+        folder.mkdir(parents=True)
+        prior = dict(config={"generation":5}, revision="fixture")
+        fp = r.hashlib.sha256(r.encode(prior)).hexdigest()
+        (root/"official-banking-knowledge-native-v5.started").write_text(fp)
+        summary = dict(fingerprint=fp,complete=False,started=5,completed=4,not_started=383,
+                       trials=388,evaluations=4,pass_4=None,total_simulations=4,infra_error_count=384)
+        (folder/"incomplete.json").write_bytes(r.encode(summary))
+        for name in [*m.LEDGERS.values(), *(f"grade-{i}.json" for i in range(1,5))]:
+            (folder/name).write_bytes(b"fixture")
+        with self.assertRaises(ValueError):
+            r._ungraded(root,5,prior)
+        proof = r.interrupted(root,5,prior)
+        self.assertEqual(len(proof["evidence"]),7)
+        (folder/"grade-4.json").write_bytes(b"changed")
+        self.assertNotEqual(proof,r.interrupted(root,5,prior))
+        (folder/"grade-5.json").touch()
+        with self.assertRaises(ValueError):
+            r.interrupted(root,5,prior)
+        with self.assertRaises(ValueError):
+            r.interrupted(root,6,prior)

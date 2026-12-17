@@ -96,10 +96,12 @@ def seal(cfg, upstream, internal, framework):
     docs, record["knowledge"] = knowledge(kb, policy)
     record["runtime"] = git(upstream, "rev-parse", "HEAD^{tree}")
     record["trial_seeds"] = seeds(cfg["options"]["seed"])
-    if cfg["generation"] >= 5:
-        path = internal.parent/"text-native-v4"/"record.json"
+    for n in ARCHIVES:
+        if n >= cfg["generation"]:
+            continue
+        path = internal.parent/f"text-native-v{n}"/"record.json"
         prior = json.loads(path.read_bytes(), object_pairs_hook=runner._unique_object)
-        record["archived_v4"] = interrupted_v4(internal.parent, prior)
+        record[f"archived_v{n}"] = interrupted(internal.parent, n, prior)
     record["prior_attempts"] = recovery_chain(internal.parent, record)
     return record, docs
 
@@ -249,25 +251,32 @@ def _ungraded(root, number, prior):
     return fp
 
 
-def interrupted_v4(root, prior):
-    """Bind the separately authorized v4 archive without reading its grade into the scorer."""
-    base = root/"text-native-v4"
+ARCHIVES = {4: [1,1,0,387,388,388], 5: [5,4,4,383,388,384]}
+
+
+def interrupted(root, n, prior):
+    """Hash only the two approved archives. Keep grades outside the scorer."""
+    if n not in ARCHIVES:
+        raise ValueError("No archive authorization")
+    counts = ARCHIVES[n]
+    grades = [f"grade-{i}.json" for i in range(1, counts[1]+1)]
+    base = root/f"text-native-v{n}"
     folder = base/"attempt"
-    marker = root/"official-banking-knowledge-native-v4.started"
+    marker = root/f"official-banking-knowledge-native-v{n}.started"
     fp = hashlib.sha256(encode(prior)).hexdigest()
     summary = json.loads((folder/"incomplete.json").read_bytes(), object_pairs_hook=runner._unique_object)
-    if (prior["config"]["generation"] != 4 or marker.is_symlink() or marker.read_text() != fp
+    if (prior["config"]["generation"] != n or marker.is_symlink() or marker.read_text() != fp
             or summary["fingerprint"] != fp or summary["complete"] is not False
-            or summary["pass_4"] is not None or summary["total_simulations"] != 0
+            or summary["pass_4"] is not None or summary["total_simulations"] != counts[2]
             or [summary[k] for k in ("started","evaluations","completed","not_started","trials","infra_error_count")]
-            != [1,1,0,387,388,388] or list(folder.glob("grade-*")) != [folder/"grade-1.json"]
+            != counts or sorted(p.name for p in folder.glob("grade-*")) != grades
             or (folder/"slots.json").exists() or (folder/"unverified.json").exists()):
-        raise ValueError("Unexpected v4 archive")
+        raise ValueError("Unexpected evaluation archive")
     evidence = {}
-    for name in ("grade-1.json","incomplete.json",*actor_meter.LEDGERS.values()):
+    for name in (*grades,"incomplete.json",*actor_meter.LEDGERS.values()):
         path = folder/name
         if path.is_symlink() or not path.is_file():
-            raise ValueError("Missing v4 evidence")
+            raise ValueError("Missing archive evidence")
         evidence[name] = runner.digest(path)
     return dict(record=fp, evidence=evidence)
 
@@ -290,14 +299,16 @@ def recovery_chain(root, record):
                 or any(prior["config"][k] != record["config"][k] for k in ("upstream","prompt","depth"))
                 or dict(record["config"]["options"],seed=options["seed"]) != options):
             raise ValueError("Changed evaluation chain")
-        if n == 4:
-            proof = interrupted_v4(root, prior)
-            if record.get("archived_v4") != proof:
+        for old in ARCHIVES:
+            key = f"archived_v{old}"
+            if old < n and prior.get(key) != record[key]:
+                raise ValueError("Changed evaluation archive")
+        if n in ARCHIVES:
+            proof = interrupted(root, n, prior)
+            if record.get(f"archived_v{n}") != proof:
                 raise ValueError("Changed archived grade or ledger")
             chain.append(proof["record"])
         else:
-            if n >= 5 and prior.get("archived_v4") != record["archived_v4"]:
-                raise ValueError("Changed evaluation archive")
             chain.append(_ungraded(root, n, prior))
         used.update(schedule)
     fresh = seeds(record["config"]["options"]["seed"])

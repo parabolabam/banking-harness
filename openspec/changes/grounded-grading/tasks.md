@@ -321,3 +321,12 @@ The v5 sample stopped after four complete trials. An independent reviewer confir
 The provider receipts account for all 136 calls. No official score exists. The gate blocks automatic recovery.
 All 93 adapter tests and 20 synthetic trials passed. Go tests, Go vet and strict OpenSpec validation passed.
 The local Docker database I/O error persists.
+
+## 33. Separate evaluation after v5 (#26, #28, milestone 10)
+
+- [x] 33.1 Preserve both approved archives and exclude all prior grades from the new sample.
+- [x] 33.2 Check the new seeds against seven prior claims.
+- [x] 33.3 Verify the automatic stop after any new grade with an independent reviewer.
+
+All 94 adapter tests, Go tests, Go vet and strict OpenSpec validation passed.
+The local Docker database I/O error persists. The simulator and actor retain the limits from section 32.
