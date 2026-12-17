@@ -506,3 +506,60 @@ class SelectorTests(unittest.TestCase):
                 self.assertEqual(actor.db.summary()["spent"],0)
                 self.assertFalse(actor.db.pending())
                 post.assert_not_called()
+
+    def test_reservation_does_not_change_evidence(self):
+        """Compare two offline reservations. Neither test can start a paid session."""
+        import selector_bridge as s
+        original = s.plan(150000, 100000)
+        expanded = m.plan(s.ROUTE, 150000, 100000)
+        for cfg, expected in ((original, 6144), (expanded, 18432)):
+            self.assertEqual(m.paid.reservation(cfg["models"][0], cfg["max_output_tokens"]), expected)
+
+        def reply(body):
+            model = json.loads(body)["model"]
+            item = dict(type="message", role="assistant", content=[
+                dict(type="output_text", text='{"ids":["doc-1"]}')])
+            return json.dumps(dict(model=model, status="completed", output=[item],
+                usage=dict(input_tokens=10, output_tokens=3, cost=0.0000025),
+                openrouter_metadata=dict(attempt=1, requested=model, is_byok=False,
+                    endpoints=dict(available=[dict(selected=True, model=model, provider="OpenAI")])))).encode()
+
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        post = self.enterContext(patch.object(m.openrouter, "post", side_effect=reply))
+        for size, allowed in ((900, (True, True)), (12000, (False, True)), (14000, (False, False))):
+            docs = [dict(title="Hours", text="Office hours. " + "word " * (size // 5) + str(n))
+                    for n in range(5)]
+            policy = "\n\n---\n\n".join("## " + d["title"] + "\n\n" + d["text"] for d in docs)
+            bodies = []
+            for index, cfg in enumerate((original, expanded)):
+                db = m.Ledger(root/f"{size}-{index}.sqlite", "f"*64, cfg["limits"])
+                actor = s.Actor(db, cfg, docs, s.freeze(docs, policy))
+
+                def capture(request, prepare=actor.prepare):
+                    prepare(request)
+                    bodies.append(json.dumps(request, ensure_ascii=False, allow_nan=False).encode())
+
+                before = post.call_count
+                with patch.object(actor, "prepare", side_effect=capture):
+                    try:
+                        step = actor.begin(policy)
+                        msg = Obj(role="user", content="office hours", tool_calls=None)
+                        if allowed[index]:
+                            self.assertEqual(step(msg)["content"], docs[0]["text"] + " [doc-1]")
+                            actor.close_trial()
+                            actor.closed = True
+                            self.assertEqual(actor.report(1), 3)
+                            self.assertEqual(post.call_args.args[0], bodies[-1])
+                        else:
+                            with self.assertRaisesRegex(m.BudgetPause, "input bound"):
+                                step(msg)
+                            self.assertEqual(db.summary()["spent"], 0)
+                            self.assertFalse(db.pending())
+                    finally:
+                        if actor.stack:
+                            actor.stack.close()
+                self.assertEqual(post.call_count - before, int(allowed[index]))
+            self.assertEqual(len(bodies), 2)
+            self.assertEqual(*bodies)
+            hits = json.loads(json.loads(bodies[0])["input"][-1]["output"])
+            self.assertCountEqual([d["text"] for d in docs], [h["text"] for h in hits])

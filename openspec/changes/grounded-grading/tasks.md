@@ -206,3 +206,11 @@ The first launch made zero model calls. The separate transport launch made one s
 Both launches recorded 388 infrastructure errors. No actor or grader request reached the provider.
 The synthetic test exposed a size limit. The original incident does not establish its cause.
 Keep both launch records closed. No official score exists.
+
+- [x] 22.4 Compare the complete request bytes at both reservation limits with independent documents.
+
+The local Go tests used a mock provider. Both limits produced identical requests with all five passages.
+The larger reservation accepted 61,977 bytes and rejected 71,977 bytes before dispatch.
+The reservations were 6,144 and 18,432 microUSD per request. The tests made no paid calls.
+All 68 adapter tests, Go tests, Go vet and strict OpenSpec validation passed.
+Local Docker reported a containerd database I/O error. The original plans remain closed.
