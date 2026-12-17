@@ -109,7 +109,7 @@ class _Binding:
     def completion(self, **kwargs):
         self._check()
         try:
-            if "seed" in kwargs and (type(kwargs["seed"]) is not int or kwargs["seed"] != self.seed):
+            if self.role == "simulator" and (type(kwargs.get("seed")) is not int or kwargs["seed"] != self.seed):
                 raise ValueError("Support seed differs from the trial")
             return complete(self.meter, self.index, self.role, **kwargs)
         except BaseException:

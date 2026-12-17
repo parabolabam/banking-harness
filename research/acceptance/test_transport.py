@@ -46,7 +46,8 @@ class TransportTests(unittest.TestCase):
 
     def generate(self, **kwargs):
         response = self.llm.completion(model=self.model["id"], messages=self.messages,
-                                       tools=None, tool_choice=None, num_retries=0)
+                                       tools=None, tool_choice=None, num_retries=0,
+                                       **({"seed": kwargs["seed"]} if "seed" in kwargs else {}))
         self.assertEqual(response.choices[0].message.content, "example")
         self.assertGreater(self.llm.get_response_cost(response), 0)
         return response
@@ -57,7 +58,7 @@ class TransportTests(unittest.TestCase):
 
     def trial(self, config, task, *, seed):
         self.actor.index += 1
-        self.user.generate(call_name="user_simulator_response")
+        self.user.generate(call_name="user_simulator_response", seed=seed)
         result = Obj(id=f"run-{seed}", task_id=task.id, termination_reason="agent_stop")
         result.reward_info = self.simulation.evaluate_simulation(simulation=result, task=task)
         return result
@@ -147,13 +148,21 @@ class TransportTests(unittest.TestCase):
     def test_swapped_grader(self):
         def broken(config, task, *, seed):
             self.actor.index += 1
-            self.user.generate(call_name="user_simulator_response")
+            self.user.generate(call_name="user_simulator_response", seed=seed)
             return self.simulation.evaluate_simulation(task=Obj(id="other"), simulation=Obj(task_id=task.id))
         self.batch.run_single_task = broken
         with self.assertRaises(ValueError):
             with self.session():
                 self.batch.run_single_task(self.config, self.task, seed=2)
         self.assertEqual(self.post.call_count, 1)
+
+    def test_missing_seed_never_reaches_provider(self):
+        def unseeded(**kwargs):
+            return self.llm.completion(model=self.model["id"], messages=self.messages)
+        self.user.generate = unseeded
+        with self.session(), self.assertRaises(ValueError):
+            self.batch.run_single_task(self.config, self.task, seed=2)
+        self.post.assert_not_called()
 
     def test_wrong_seed_never_reaches_provider(self):
         def seeded(**kwargs):

@@ -167,3 +167,14 @@ The independent replay confirmed 50/50 internal Pass⁴, 200 trials, zero unreso
 Both fresh cohorts passed all 48 trials. The official domain has no result.
 
 - [x] 18.6 Compare the private protocol 2 report with a separate offline replay before the acceptance preflight.
+
+## 19. Text transport (#26, #28, milestone 10)
+
+- [x] 19.1 Check the pinned assertion model and zero temperature with a synthetic request.
+- [x] 19.2 Disable automatic retries for the session. Restore the previous value on exit.
+- [x] 19.3 Reject a missing or incorrect simulator seed before a provider call.
+
+The independent review found a difference between the qualified actor and the text adapter.
+The actor selects passage IDs after one search. The adapter permits model tool requests and free text.
+A model name alone cannot establish equivalence. A tool name alone cannot establish its effects.
+Keep step 16.5 open. No official trial took place.
