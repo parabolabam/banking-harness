@@ -30,8 +30,11 @@ def fetch(path, body=None):
     if body is not None:
         if path != "/responses":
             raise ValueError("Invalid inference path")
+        key = os.environ.get("OPENROUTER_API_KEY", "").strip()
+        if not key:
+            raise BudgetPause("Missing OPENROUTER_API_KEY")
         cumulative.authorize()
-        headers.update({"Authorization": "Bearer " + os.environ["OPENROUTER_API_KEY"],
+        headers.update({"Authorization": "Bearer " + key,
                         "Content-Type": "application/json", "X-OpenRouter-Metadata": "enabled"})
     request = Request(BASE + path, data=body, headers=headers)
     limit = (4 if body else 16) << 20

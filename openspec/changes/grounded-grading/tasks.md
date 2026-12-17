@@ -109,7 +109,7 @@ Both 238-test Python runs passed. Go tests, vet, simulator tests, local positive
 - [x] 13.1 Add ten synthetic control pairs and verify both votes for each answer.
 - [x] 13.2 Replay the expanded search and check each citation and actor charge.
 - [x] 13.3 Add hash checks and one local claim per sealed cohort.
-- [ ] 13.4 Recover the independent cohort or register a new version after an independent review.
+- [x] 13.4 Recover the independent cohort or register a new version after an independent review.
 - [ ] 13.5 Reconcile all charges and verify the financial results before the knowledge trials.
 - [ ] 13.6 Require four passes per case and unanimous votes on every internal suite.
 - [x] 13.7 Test the simulator and grader meters with synthetic fixtures.
@@ -124,7 +124,7 @@ The recovery branch contains offline controls only. The live gates remain closed
 - [x] 14.2 Check the judge inputs, serial reservations and exact trial charges with synthetic fixtures.
 - [x] 14.3 Test a shared account across concurrent plans and retain the holds after an interruption.
 - [x] 14.4 Block the legacy acceptance commands until all roles have verified meters.
-- [ ] 14.5 Verify the provider statement and the available credit before account initialization.
+- [x] 14.5 Verify the provider statement and the available credit before account initialization.
 - [ ] 14.6 Verify the acceptance transport and each role against a separate account record.
 
 The local tests use synthetic accounts. The public repository contains no real account statement.
@@ -146,3 +146,9 @@ The local tests use synthetic accounts. The public repository contains no real a
 - [ ] 16.5 Verify the real transport interfaces, model options, tool effects and retrieval costs before any official execution.
 
 The fixtures contain no official tasks. The official execution gate remains closed.
+
+## 17. Private preflight (#26, #28, milestone 10)
+
+- [x] 17.1 Register the independent blind-v2 cohort after a separate review. Keep both files outside Git.
+- [x] 17.2 Check the full unused financial calibration limit before the first request.
+- [x] 17.3 Reject an empty provider key before a charge enters the shared account.

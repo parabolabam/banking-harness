@@ -9,7 +9,9 @@ NU = dict(version="nu-recovery", count=6,
           cases="3c7f46dbadf11d74bb61c74c960493d2569e32c4903df35797b17b108457b5a6",
           docs="7851a067a170935359707101b9d835278ac78e5d51e6eef6455659d7b867bc6e")
 # An independent reviewer must register the version, count and both SHA-256 values.
-BLIND = None
+BLIND = dict(version="blind-v2", count=6,
+             cases="36b1603ab1842e69606ae12c8f0471afb1ec619341ce7b312c7d74d0cc08ab16",
+             docs="67541bffa011518080b7987a0ee457b15e0bd5a94f70d57408c139e5cbc58b19")
 
 
 def registration(stage):

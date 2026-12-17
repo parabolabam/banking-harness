@@ -73,9 +73,10 @@ class Replay(unittest.TestCase):
                 provider=card["provider"], tag=card["tag"], resolved_model=card["canonical_slug"],
                 input_tokens=100, output_tokens=20, cost_usd="0.00001", cost_microusd=10)
 
-        with patch.object(cal.run.openrouter, "check_prices"), redirect_stdout(io.StringIO()), patch.object(
+        with patch.object(cal.run.openrouter, "check_prices") as prices, redirect_stdout(io.StringIO()), patch.object(
                 cal.run.openrouter.Meter, "exchange", autospec=True, side_effect=exchange):
             self.assertTrue(cal.calibrate(folder, fingerprint, cap)["passed"])
+        self.assertEqual(prices.call_args.kwargs["required"], cap)
         path = folder / "ledger.sqlite"
         original = path.read_bytes()
         with patch.object(cal, "Ledger", side_effect=AssertionError("mutable connection")):

@@ -20,7 +20,8 @@ Use the names `finance` and `calibration`. The knowledge review CLI uses `--cali
 A future approved development plan needs both `--plan` and `--out` to bind the evidence.
 The Plata regression suite follows development. Nu follows Plata. The independent cohort follows Nu.
 
-An independent reviewer must register the blind version, case count and file hashes in `sealed.py` before the freeze.
+An independent author supplied blind-v2. A separate reviewer approved six cases and 18 documents.
+The registry in `sealed.py` contains the version, case count and file hashes. The original blind-v1 remains unavailable.
 Keep `cases.json` and `docs.json` outside Git in `BANKING_BLIND_DIR`.
 The registry at `~/.banking-harness/claims` permits one complete attempt per case file on this account.
 The registry cannot prevent a reset or a second attempt on another host.

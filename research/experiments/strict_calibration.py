@@ -137,7 +137,7 @@ def calibrate(folder, approve, cap):
     if db.summary()["pending"] or db.summary()["spent"] != sum(r["cost"] for r in db.results().values()):
         raise ValueError("Review interrupted charges")
     meter = run.Meter(db, cfg)
-    run.openrouter.check_prices(cfg["judges"], account=db)
+    run.openrouter.check_prices(cfg["judges"], account=db, required=cap - db.summary()["spent"])
     reserve = sum(run.paid.reservation(j, run.JUDGE_LIMIT) for j in cfg["judges"])
     scores = []
     for i, (stage, facts, text, expected) in enumerate(controls):

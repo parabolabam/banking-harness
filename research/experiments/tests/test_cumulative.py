@@ -131,3 +131,12 @@ class CumulativeTests(unittest.TestCase):
             with self.assertRaises(BudgetPause):
                 openrouter.check_prices([], account=db, required=200)
             snapshot.assert_not_called()
+
+    def test_missing_key_does_not_consume_a_reservation(self):
+        import openrouter
+        with patch.dict("os.environ", OPENROUTER_API_KEY=""), patch("cumulative.authorize") as authorize, \
+                patch("openrouter.build_opener") as router:
+            with self.assertRaises(BudgetPause):
+                openrouter.post(b"{}")
+            authorize.assert_not_called()
+            router.assert_not_called()

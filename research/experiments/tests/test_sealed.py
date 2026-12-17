@@ -14,8 +14,16 @@ import sealed
 class SealedTests(unittest.TestCase):
     def test_order_and_absent_registration(self):
         self.assertEqual(run.VALIDATION["blind_gate"], "nu_gate")
-        with self.assertRaises(ValueError):
+        with patch.object(sealed, "BLIND", None), self.assertRaises(ValueError):
             run.cases("blind_gate")
+
+    def test_independent_registration_without_content_access(self):
+        record = sealed.registration("blind_gate")
+        self.assertEqual(record["version"], "blind-v2")
+        self.assertGreaterEqual(record["count"], 6)
+        for kind in ("cases", "docs"):
+            self.assertRegex(record[kind], r"^[0-9a-f]{64}$")
+            self.assertNotEqual(record[kind], sealed.NU[kind])
 
     def test_each_read_requires_a_matching_hash(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
