@@ -751,3 +751,20 @@ class SelectorTests(unittest.TestCase):
         (folder/"grade-1.json").touch()
         with self.assertRaises(ValueError):
             r.recovery_chain(root,new)
+
+    def test_nonanswer_preserves_the_frozen_controller_output(self):
+        import selector_bridge as s
+        actor = s.Actor(None, s.plan(100000,50000), [], {})
+        item = dict(role="assistant",type="message",content=[dict(type="output_text",text='{"ids":["doc-1"]}')])
+        refusal = dict(item,content=[dict(type="refusal",refusal="No answer")])
+        empty = dict(item,content=[dict(type="output_text",text="")])
+        for items in [[refusal], [empty], [dict(item,phase="commentary"),item]]:
+            raw=json.dumps(dict(status="completed",output=items)).encode()
+            with patch.object(m.openrouter.Meter,"_send",return_value=raw):
+                self.assertEqual(actor._send({}),raw)
+                self.assertEqual(actor.observed,s.sources.controller.parse(raw))
+                self.assertIn(actor.observed, ("","UNSURE"))
+        for items in [[dict(item,status="failed")], [dict(type="function_call")], []]:
+            raw=json.dumps(dict(status="completed",output=items)).encode()
+            with patch.object(m.openrouter.Meter,"_send",return_value=raw), self.assertRaises(ValueError):
+                actor._send({})

@@ -58,9 +58,10 @@ def exercise(root):
                                                        reward_basis=[RewardType.NL_ASSERTION]))
     registry.register_domain(environment, DOMAIN)
     registry.register_tasks(lambda task_split_name=None: [task], DOMAIN)
-    profile = selector_run.profile(500000, 500000, 500000, generation=3)
+    profile = selector_run.profile(500000, 500000, 500000, generation=4)
     limited = "--limit" in sys.argv
-    abstain = "--abstain" in sys.argv
+    turns = "--turns" in sys.argv
+    abstain = "--abstain" in sys.argv or turns
     options = dict(profile["options"], domain=DOMAIN)
     if limited:
         options["max_steps"] = 4
@@ -82,8 +83,8 @@ def exercise(root):
             roles["simulator"] += 1
             seeds.add(request["seed"])
             usage.update(prompt_tokens=10, completion_tokens=3)
-            phase = (roles["simulator"] - 1) % (2 if limited else 3) + 1
-            message = dict(role="assistant", content=user_simulator.STOP if phase == 3 else QUESTION)
+            phase = (roles["simulator"] - 1) % (6 if turns else 2 if limited else 3) + 1
+            message = dict(role="assistant", content=user_simulator.STOP if phase == (6 if turns else 3) else QUESTION)
             if phase == 1:
                 assert request["tools"][0]["function"]["name"] == "read_ticket"
                 call = dict(type="function", id="ticket", function=dict(name="read_ticket", arguments="{}"))
@@ -102,6 +103,15 @@ def exercise(root):
                 text = json.dumps(dict(results=[dict(expectedOutcome=ASSERTION, metExpectation=not abstain,
                                                      reasoning="No color." if abstain else "The reply says purple.")]))
             response["output"] = [dict(type="message", role="assistant", content=[dict(type="output_text", text=text)])]
+            if turns and model == profile["actor_meter"]["models"][0]["id"]:
+                item = response["output"][0]
+                stage = roles["actor"] % 4
+                if stage == 2:
+                    item["content"] = [dict(type="refusal",refusal="No answer")]
+                elif stage == 3:
+                    item["content"][0]["text"] = ""
+                elif stage == 0:
+                    response["output"].insert(0,dict(item,phase="commentary"))
         else:
             raise ValueError("Unexpected endpoint")
         return json.dumps(response).encode()
@@ -126,6 +136,8 @@ def exercise(root):
         assert report["pass_4"] == (0 if limited or abstain else 1)
         assert costs["local_zero_trials"] == (4 if limited else 0)
         expected = dict(simulator=8, actor=4, grader=0) if limited else dict(simulator=12, actor=4, grader=4)
+        if turns:
+            expected = dict(simulator=24,actor=16,grader=4)
         assert seeds == set(selector_run.seeds(options["seed"]))
         assert len(seeds) == 4 and roles == Counter(expected)
         assert costs["roles_microusd"] == {k: v * 3 for k, v in expected.items()}

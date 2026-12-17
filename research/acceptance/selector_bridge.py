@@ -100,7 +100,9 @@ class Actor(m.openrouter.Meter):
         self.closed = False
 
     def _send(self, request):
+        self.stage = "dispatch"
         raw = super()._send(request)
+        self.stage = "envelope"
         response = json.loads(raw, object_pairs_hook=m.openrouter.unique_object)
         if not isinstance(response, dict) or response.get("error") is not None:
             raise ValueError("Provider failure")
@@ -115,7 +117,23 @@ class Actor(m.openrouter.Meter):
             # The original controller discards partial text at the output limit.
             self.observed = "UNSURE"
         else:
-            self.observed = completion._text(raw).strip()
+            self.stage = "message"
+            try:
+                self.observed = completion._text(raw).strip()
+            except ValueError:
+                # Preserve an explicit nonanswer only when the frozen parser cannot select IDs.
+                messages = [item for item in items if item.get("type") == "message"]
+                if (response.get("status") != "completed" or response.get("incomplete_details") is not None
+                        or not messages or any(item.get("type") not in ("message","reasoning")
+                        or item.get("status","completed") != "completed" for item in items)
+                        or any(msg.get("role") != "assistant" or not isinstance(msg.get("content"),list)
+                               or any(not isinstance(part,dict) or part.get("type") not in ("output_text","refusal")
+                                      for part in msg["content"]) for msg in messages)):
+                    raise
+                self.observed = sources.controller.parse(raw)
+                if self.observed not in ("UNSURE", ""):
+                    raise
+        self.stage = "render"
         return raw
 
     def begin(self, policy):
@@ -140,6 +158,7 @@ class Actor(m.openrouter.Meter):
                 raise RuntimeError("Inactive actor")
             if message.role != "user" or message.tool_calls or not _text(message).strip():
                 raise ValueError("Expected a user question")
+            self.stage = "search"
             selector.selection = ""
             self.observed = None
             self.query = _text(message)
@@ -150,7 +169,7 @@ class Actor(m.openrouter.Meter):
                 if result["stop"] or len(self.calls) != before + 1 or result["search_limits"] != [sources.DEPTH]:
                     if self.error == "Request exceeds the text input bound":
                         raise m.BudgetPause("Selector request exceeds the text input bound")
-                    raise ValueError("Incomplete knowledge request")
+                    raise ValueError("Incomplete knowledge request at " + self.stage)
                 if self.observed is None:
                     raise ValueError("Missing provider selection")
                 abstained = verify_answer(selector.selection, selector.docs, result["searches"],

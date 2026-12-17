@@ -279,3 +279,13 @@ The Go tests, Go vet and strict OpenSpec validation passed. Local Docker reporte
 The independent review confirmed the v2 failure before evaluation. All 85 adapter tests passed.
 The pinned runtime completed 12 synthetic trials. Go tests, Go vet and strict OpenSpec validation passed.
 The local Docker database reported an I/O error. No earlier plan can resume.
+
+## 29. Multiple actor turns (#26, #28, milestone 10)
+
+- [x] 29.1 Preserve the original response when the frozen parser cannot select a source.
+- [x] 29.2 Test four turns per trial with independent text, refusal and empty reply fixtures.
+- [x] 29.3 Identify the adapter stage in errors without any conversation text.
+
+The v3 failure preceded evaluation. The original error does not establish its exact cause.
+The pinned runtime completed four synthetic trials and 44 simulated calls. All 86 adapter tests passed.
+Go tests, Go vet and strict OpenSpec validation passed. Local Docker reported a database I/O error.
