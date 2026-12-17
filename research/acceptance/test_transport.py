@@ -20,6 +20,18 @@ class TransportTests(unittest.TestCase):
         cfg = support_meter.plan(route, route, 500000, 500000, 200000)
         self.enterContext(patch.object(actor_meter.openrouter, "check_prices"))
         self.post = self.enterContext(patch.object(actor_meter.openrouter, "post", side_effect=self.reply))
+        def chat(path, data):
+            self.assertEqual(path, "/chat/completions")
+            request = json.loads(data)
+            self.assertIn("seed", request)
+            self.assertNotIn("input", request)
+            self.assertEqual(request["max_tokens"], 4096)
+            request["input"] = request.pop("messages")
+            reply = json.loads(self.post(json.dumps(request).encode()))
+            reply["usage"].update(prompt_tokens=10, completion_tokens=3)
+            reply["choices"] = [dict(index=0, finish_reason="stop", message=dict(role="assistant",content="example"))]
+            return json.dumps(reply).encode()
+        self.enterContext(patch.object(actor_meter.openrouter, "fetch", side_effect=chat))
         self.meter = support_meter.Meter(self.root, "a" * 64, cfg)
         self.model = cfg["simulator"]["models"][0]
         self.actor = Obj(index=0, close_trial=Mock(), report=Mock(return_value=12))
@@ -260,3 +272,24 @@ class TransportTests(unittest.TestCase):
             with patch.object(actor_meter, "verify_receipts", side_effect=[proofs[0], dict(proofs[1], **change)]):
                 with self.assertRaises(ValueError):
                     runner.confirm_receipts(self.root, "c"*64, expected, 4)
+
+class ChatTests(unittest.TestCase):
+    def test_single_seeded_request(self):
+        cfg = actor_meter.plan("openai/gpt-6-luna@low:openai",500000,200000)
+        card, = cfg["models"]
+        reply = dict(model=card["id"], choices=[dict(index=0, finish_reason="stop",
+            message=dict(role="assistant", content="Ready"))],
+            usage=dict(prompt_tokens=10, completion_tokens=3, cost=0.0000025),
+            openrouter_metadata=dict(attempt=1, requested=card["id"], is_byok=False,
+                endpoints=dict(available=[dict(selected=True, model=card["id"], provider=card["provider"])])))
+        with patch.object(actor_meter.openrouter, "fetch", return_value=json.dumps(reply).encode()) as fetch:
+            meter = support_meter.Chat(None,cfg)
+            meter.model = card
+            data, call = meter.exchange(b'{}')
+            fetch.assert_called_once_with("/chat/completions", b'{}')
+            self.assertEqual(call["cost_microusd"],3)
+            self.assertEqual(json.loads(data)["output"][0]["content"][0]["text"],"Ready")
+            for change in (dict(finish_reason="length"),dict(message=dict(role="assistant",content="x",tool_calls=[{}]))):
+                fetch.return_value=json.dumps(dict(reply,choices=[dict(reply["choices"][0],**change)])).encode()
+                with self.assertRaises(ValueError):
+                    meter.exchange(b'{}')

@@ -28,7 +28,7 @@ class NoRedirect(HTTPRedirectHandler):
 def fetch(path, body=None):
     headers = {"Accept": "application/json"}
     if body is not None:
-        if path != "/responses":
+        if path not in ("/responses", "/chat/completions"):
             raise ValueError("Invalid inference path")
         key = os.environ.get("OPENROUTER_API_KEY", "").strip()
         if not key:
@@ -228,6 +228,9 @@ class Meter(paid.Meter):
     def exchange(self, body):
         data = post(body)
         response = json.loads(data, parse_float=Decimal, object_pairs_hook=unique_object)
+        return normalize(data, self.model["id"]), self.charge_record(response)
+
+    def charge_record(self, response):
         meta = response["openrouter_metadata"]
         selected, = [e for e in meta["endpoints"]["available"] if e["selected"]]
         if (meta["is_byok"] is not False or meta["attempt"] != 1
@@ -248,7 +251,7 @@ class Meter(paid.Meter):
                     resolved_model=selected["model"],
                     input_tokens=usage["input_tokens"], output_tokens=usage["output_tokens"])
         call["cost_microusd"] = billed(self.model, call, self.maximum)
-        return normalize(data, self.model["id"]), call
+        return call
 
 
 if __name__ == "__main__":

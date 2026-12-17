@@ -53,6 +53,29 @@ def validate(cfg):
     return expected
 
 
+class Chat(openrouter.Meter):
+    """Use the chat endpoint for simulator requests with a trial seed."""
+
+    def exchange(self, body):
+        try:
+            data = openrouter.fetch("/chat/completions", body)
+        except openrouter.HTTPError as exc:
+            raise BudgetPause(f"Simulator HTTP {exc.code}. Reconcile usage.") from None
+        result = json.loads(data, parse_float=openrouter.Decimal, object_pairs_hook=openrouter.unique_object)
+        choice, = result["choices"]
+        message = choice["message"]
+        if (result.get("error") or choice.get("error") or choice.get("index") != 0
+                or choice.get("finish_reason") != "stop" or message.get("role") != "assistant"
+                or message.get("tool_calls") or message.get("function_call") or message.get("refusal")
+                or not isinstance(message.get("content"), str) or not message["content"].strip()):
+            raise ValueError("Expected a single complete simulator answer")
+        usage = result["usage"]
+        usage.update(input_tokens=usage["prompt_tokens"], output_tokens=usage["completion_tokens"])
+        call = self.charge_record(result)
+        item = dict(type="message", role="assistant", content=[dict(type="output_text", text=message["content"])])
+        return json.dumps(dict(status="completed", output=[item])).encode(), call
+
+
 class Meter:
     def __init__(self, folder, fingerprint, cfg):
         self.cfg = validate(cfg)
@@ -106,7 +129,8 @@ class Meter:
                 self.active = True
             elif not self.active or not self.calls or (role == "simulator" and self.calls[-1]["role"] == "grader"):
                 raise ValueError("Invalid support role order")
-            transport = openrouter.Meter(self.db, self.cfg[role])
+            engine = Chat if role == "simulator" and seed is not None else openrouter.Meter
+            transport = engine(self.db, self.cfg[role])
             card, = self.cfg[role]["models"]
             transport.model = card
             request = dict(model=card["id"], input=messages, store=False, service_tier="default",
@@ -119,7 +143,13 @@ class Meter:
             if seed is not None:
                 if type(seed) is not int or not 0 <= seed <= 2**31 - 1:
                     raise ValueError("Invalid support seed")
+                if role != "simulator":
+                    raise ValueError("Only the simulator accepts a seed")
                 request["seed"] = seed
+                request["messages"] = request.pop("input")
+                request["max_tokens"] = request.pop("max_output_tokens")
+                request.pop("store")
+                request.pop("service_tier")
             transport.prepare(request)
             body = json.dumps(request, ensure_ascii=False, allow_nan=False).encode()
             if len(body) > card["input_bound"] // 2:
