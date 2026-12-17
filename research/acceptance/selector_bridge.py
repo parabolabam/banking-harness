@@ -9,6 +9,7 @@ import tempfile
 import threading
 
 import actor_meter as m
+import completion
 from adapter import _text
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -42,17 +43,29 @@ def documents(docs, policy, proof):
     return [dict(d, id=f"doc-{i}", url=f"https://knowledge.invalid/doc-{i}") for i, d in enumerate(docs, 1)]
 
 
-def verify_answer(selection, docs, searches, answer):
+def verify_answer(selection, docs, searches, answer, *, observed=None):
     if len(searches) != 1 or len(searches[0]) > sources.DEPTH:
         raise ValueError("Expected one bounded search")
-    if answer == "unresolved" and json.loads(selection, object_pairs_hook=m.openrouter.unique_object) == {"ids":[]}:
-        return  # Preserve the original abstention for the official evaluator.
-    rendered = sources.render(selection, [docs[key] for key in searches[0]])
+    keys = searches[0]
+    if (any(not isinstance(k, str) or k not in docs for k in keys)
+            or len(set(keys)) != len(keys) or observed is not None and observed != selection):
+        raise ValueError("Changed selection or evidence")
+    passages = [docs[key] for key in keys]
+    try:
+        rendered = sources.render(selection, passages)
+    except (ValueError, TypeError, KeyError, AttributeError, RecursionError):
+        # The frozen selector emits only this literal when the original output cannot render.
+        if answer == "unresolved" and observed is not None:
+            return True
+        if answer == "unresolved" and json.loads(selection, object_pairs_hook=m.openrouter.unique_object) == {"ids":[]}:
+            return True
+        raise ValueError("Invalid source selection") from None
     ids = json.loads(selection)["ids"]
     # The generated corpus reserves doc-N. Source prose may contain other brackets.
     pattern = r"\[(doc-[0-9]+)\]" if all(re.fullmatch("doc-[0-9]+", k) for k in docs) else r"\[([^\[\]]+)\]"
     if answer != rendered or re.findall(pattern, answer) != ids:
         raise ValueError("The answer differs from its sources")
+    return False
 
 
 def plan(total, trial, *, native=False):
@@ -86,6 +99,25 @@ class Actor(m.openrouter.Meter):
         self.error = None
         self.closed = False
 
+    def _send(self, request):
+        raw = super()._send(request)
+        response = json.loads(raw, object_pairs_hook=m.openrouter.unique_object)
+        if not isinstance(response, dict) or response.get("error") is not None:
+            raise ValueError("Provider failure")
+        items = response.get("output")
+        if (not isinstance(items, list) or any(not isinstance(item, dict)
+                or any(item.get(field) is not None for field in
+                       ("error", "function_call", "tool_calls", "call_id", "arguments"))
+                for item in items)):
+            raise ValueError("Unexpected selector response")
+        if (response.get("status") == "incomplete"
+                and response.get("incomplete_details") == {"reason":"max_output_tokens"}):
+            # The original controller discards partial text at the output limit.
+            self.observed = "UNSURE"
+        else:
+            self.observed = completion._text(raw).strip()
+        return raw
+
     def begin(self, policy):
         if self.stack is not None or self.closed or self.error:
             raise RuntimeError("Expected a fresh serial trial")
@@ -109,6 +141,7 @@ class Actor(m.openrouter.Meter):
             if message.role != "user" or message.tool_calls or not _text(message).strip():
                 raise ValueError("Expected a user question")
             selector.selection = ""
+            self.observed = None
             self.query = _text(message)
             before = len(self.calls)
             self.active = True
@@ -118,8 +151,12 @@ class Actor(m.openrouter.Meter):
                     if self.error == "Request exceeds the text input bound":
                         raise m.BudgetPause("Selector request exceeds the text input bound")
                     raise ValueError("Incomplete knowledge request")
-                verify_answer(selector.selection, selector.docs, result["searches"], result["answer"])
+                if self.observed is None:
+                    raise ValueError("Missing provider selection")
+                abstained = verify_answer(selector.selection, selector.docs, result["searches"],
+                                          result["answer"], observed=self.observed)
                 call = self.calls[-1]
+                call["abstained"] = abstained
                 return dict(role="assistant", content=result["answer"], cost=float(call["cost_usd"]),
                             usage=dict(prompt_tokens=call["input_tokens"], completion_tokens=call["output_tokens"]))
             except BaseException:
@@ -127,6 +164,7 @@ class Actor(m.openrouter.Meter):
                 raise
             finally:
                 self.active = False
+                self.observed = None
         return step
 
     def close_trial(self):

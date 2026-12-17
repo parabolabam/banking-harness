@@ -292,7 +292,7 @@ class SelectorTests(unittest.TestCase):
                 seen.append(request)
                 item = dict(type="message", role="assistant", content=[
                     dict(type="output_text", text=json.dumps(dict(ids=["doc-1"])))])
-                return json.dumps(dict(model=request["model"], output=[item],
+                return json.dumps(dict(model=request["model"], status="completed", output=[item],
                     usage=dict(input_tokens=10, output_tokens=3, cost=0.0000025),
                     openrouter_metadata=dict(attempt=1, requested=request["model"], is_byok=False,
                         endpoints=dict(available=[dict(selected=True, model=request["model"],
@@ -677,3 +677,39 @@ class SelectorTests(unittest.TestCase):
             summary.write_bytes(r.encode(dict(fingerprint=fp, complete=True)))
             with self.assertRaises(ValueError):
                 r.closed_attempts(root,record)
+
+    def test_preserve_only_verified_selector_abstentions(self):
+        import selector_bridge as s
+        docs = {"doc-1":dict(id="doc-1",text="Purple.")}
+        hits = [["doc-1"]]
+        for text in ('invalid fixture', 'UNSURE', '', '{"ids":["doc-2"]}', '{"ids":[]}',
+                     '{"ids":["doc-1","doc-1"]}', '{"ids":false}', '{"ids":[],"ids":[]}'):
+            self.assertTrue(s.verify_answer(text, docs, hits, "unresolved", observed=text))
+            with self.assertRaises(ValueError):
+                s.verify_answer(text, docs, hits, "unresolved", observed="different")
+            with self.assertRaises(ValueError):
+                s.verify_answer(text, docs, hits, "Purple. [doc-1]", observed=text)
+        valid = '{"ids":["doc-1"]}'
+        with self.assertRaises(ValueError):
+            s.verify_answer(valid, docs, hits, "unresolved", observed=valid)
+        with self.assertRaises(ValueError):
+            s.verify_answer("bad", docs, [["doc-2"]], "unresolved", observed="bad")
+
+    def test_selector_rejects_incomplete_or_conflicting_envelopes(self):
+        import selector_bridge as s
+        actor = s.Actor(None, s.plan(100000,50000), [], {})
+        item = dict(role="assistant", type="message", content=[dict(type="output_text", text='{"ids":["doc-1"]}')])
+        complete = dict(status="completed", output=[item])
+        invalid = [dict(complete, output=[dict(item,**change)]) for change in
+                   (dict(status="failed"), dict(status="incomplete"), dict(phase="commentary"),
+                    dict(tool_calls=[{}]), dict(error={}), dict(function_call={}))]
+        invalid += [dict(complete, error={}), dict(complete, incomplete_details={}),
+                    dict(complete, status="incomplete", incomplete_details={"reason":"unknown"})]
+        for data in invalid:
+            with self.subTest(data=data), patch.object(m.openrouter.Meter,"_send",return_value=json.dumps(data).encode()):
+                with self.assertRaises(ValueError):
+                    actor._send({})
+        limit = dict(complete, status="incomplete", incomplete_details={"reason":"max_output_tokens"})
+        with patch.object(m.openrouter.Meter,"_send",return_value=json.dumps(limit).encode()):
+            actor._send({})
+            self.assertEqual(actor.observed, "UNSURE")

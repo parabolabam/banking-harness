@@ -60,6 +60,7 @@ def exercise(root):
     registry.register_tasks(lambda task_split_name=None: [task], DOMAIN)
     profile = selector_run.profile(500000, 500000, 500000)
     limited = "--limit" in sys.argv
+    abstain = "--abstain" in sys.argv
     options = dict(profile["options"], domain=DOMAIN)
     if limited:
         options["max_steps"] = 4
@@ -94,12 +95,12 @@ def exercise(root):
             if model == profile["actor_meter"]["models"][0]["id"]:
                 roles["actor"] += 1
                 assert FACT in request["input"][-1]["output"]
-                text = json.dumps({"ids": ["doc-1"]})
+                text = "invalid fixture" if abstain else json.dumps({"ids": ["doc-1"]})
             else:
                 roles["grader"] += 1
-                assert FACT + " [doc-1]" in request["input"][-1]["content"]
-                text = json.dumps(dict(results=[dict(expectedOutcome=ASSERTION, metExpectation=True,
-                                                     reasoning="The reply says purple.")]))
+                assert ("unresolved" if abstain else FACT + " [doc-1]") in request["input"][-1]["content"]
+                text = json.dumps(dict(results=[dict(expectedOutcome=ASSERTION, metExpectation=not abstain,
+                                                     reasoning="No color." if abstain else "The reply says purple.")]))
             response["output"] = [dict(type="message", role="assistant", content=[dict(type="output_text", text=text)])]
         else:
             raise ValueError("Unexpected endpoint")
@@ -120,8 +121,9 @@ def exercise(root):
                 results = run_domain(config)
         report = runner.native_report([task.id], results, agent_metrics)
         costs = binding.report(results.simulations)
-        assert report["passed_trials"] == (0 if limited else 4)
-        assert report["pass_4"] == (0 if limited else 1)
+        assert all(c["abstained"] is abstain for row in actor.db.results().values() for c in row["calls"])
+        assert report["passed_trials"] == (0 if limited or abstain else 4)
+        assert report["pass_4"] == (0 if limited or abstain else 1)
         assert costs["local_zero_trials"] == (4 if limited else 0)
         expected = dict(simulator=8, actor=4, grader=0) if limited else dict(simulator=12, actor=4, grader=4)
         assert len(seeds) == 4 and roles == Counter(expected)

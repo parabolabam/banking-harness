@@ -276,3 +276,15 @@ The trial counts as a failure. The adapter never substitutes a new grade.
 
 Use `check_tau_runtime.py "$UPSTREAM" --limit` for the synthetic step limit test.
 The native attempt at `f16adb9` remains closed. The new files cannot restore an earlier grade.
+
+## Selector abstentions
+
+The frozen selector can return the literal `unresolved` after a source selection error.
+The adapter checks the original provider response and repeats the source check.
+If the selector cannot render the observed selection, the adapter preserves only that literal.
+The evaluator decides the grade. The adapter records the abstention in the private call record.
+It rejects a changed selection, a changed answer, an unknown search hit or a provider error.
+
+Use `check_tau_runtime.py "$UPSTREAM" --abstain` to test this path with the synthetic museum.
+The fixture supplies invalid selection text and expects four failed trials with complete receipt records.
+The test cannot change any previous attempt.

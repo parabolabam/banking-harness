@@ -259,3 +259,13 @@ The independent review confirmed four distinct new seeds and a separate claim.
 All 82 adapter tests passed. The pinned runtime completed both synthetic tests with four trials each.
 Go tests, Go vet and strict OpenSpec validation passed. Local Docker reported a database I/O error.
 The new evaluation cannot resume any earlier plan or substitute an earlier grade.
+
+## 27. Selector abstentions (#26, #28, milestone 10)
+
+- [x] 27.1 Reproduce the JSON error with an independent synthetic selector response.
+- [x] 27.2 Preserve the exact abstention and reject altered evidence or provider errors.
+- [x] 27.3 Check the normal, abstention and step limit paths with the pinned generic runtime.
+
+The v2 attempt at c79baa0 stopped before evaluation. No grade exists. Keep the attempt closed.
+All 84 adapter tests passed. Each synthetic path completed four trials. No test used official cases.
+The Go tests, Go vet and strict OpenSpec validation passed. Local Docker reported a database I/O error.
