@@ -144,3 +144,19 @@ The separate ledgers require a provider receipt check before a final report.
 The synthetic checks cannot establish these live properties or the actual retrieval cost.
 The internal actor selects source IDs. The acceptance adapter sends tool requests.
 An independent review must establish compatibility between those protocols before the official freeze.
+
+## Protocol 2 preflight
+
+Use the private protocol 2 directory for `--internal`. It must contain `verified-report.json`.
+Use the exact output of the offline final replay. Set the file mode to 0600.
+
+- Set `BANKING_FROZEN_ACTOR` to the clean actor checkout at `2de2562`.
+- Set `BANKING_FROZEN_EVALUATOR` to the clean evaluator checkout at `d6e446c`.
+- Set `BANKING_ORIGINAL_RESULTS` to the original private evidence directory.
+- Set `BANKING_VERIFIER_PYTHON` to the absolute path of the original Python interpreter.
+
+The verifier starts an isolated process without provider credentials.
+It checks both revisions and requires an exact match with the saved report.
+The preflight checks 50 cases, 200 trials, all knowledge votes and the shared account limit.
+This check does not certify the official tool permissions or the equivalence of the actor and adapter.
+The execution gate stays closed.

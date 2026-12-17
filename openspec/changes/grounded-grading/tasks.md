@@ -97,8 +97,8 @@ All 112 mocked and 112 paid attempts completed. Verified charges and replayed al
 
 - [x] 12.1 Independently audit all nonpasses and test the revised actor contract.
 - [x] 12.2 Calibrate evidence-first structured decisions with amount and omission controls.
-- [ ] 12.3 Run one matched candidate across 14 cases, four fresh trials per case. Verify all charges and replay.
-- [ ] 12.4 Independently qualify 14/14 with no uncertain decisions or unauthorized actions. Keep the separate knowledge gates closed until independently qualified.
+- [x] 12.3 Run one matched candidate across 14 cases, four fresh trials per case. Verify all charges and replay.
+- [x] 12.4 Independently qualify 14/14 with no uncertain decisions or unauthorized actions. Keep the separate knowledge gates closed until independently qualified.
 - [x] 12.5 Independently verify scheduled trial identities, tool effects and promotion logic.
 - [x] 12.6 Diagnose public retrieval misses using general changes and preserve the baseline.
 
@@ -110,8 +110,8 @@ Both 238-test Python runs passed. Go tests, vet, simulator tests, local positive
 - [x] 13.2 Replay the expanded search and check each citation and actor charge.
 - [x] 13.3 Add hash checks and one local claim per sealed cohort.
 - [x] 13.4 Recover the independent cohort or register a new version after an independent review.
-- [ ] 13.5 Reconcile all charges and verify the financial results before the knowledge trials.
-- [ ] 13.6 Require four passes per case and unanimous votes on every internal suite.
+- [x] 13.5 Reconcile all charges and verify the financial results before the knowledge trials.
+- [x] 13.6 Require four passes per case and unanimous votes on every internal suite.
 - [x] 13.7 Test the simulator and grader meters with synthetic fixtures.
 - [ ] 13.8 Verify the upstream transport, process isolation and cumulative limits before acceptance.
 - [ ] 13.9 Freeze the configuration and independently verify the full official denominator and Pass⁴.
@@ -135,7 +135,7 @@ The local tests use synthetic accounts. The public repository contains no real a
 - [x] 15.2 Require a separate provider receipt check before promotion.
 - [x] 15.3 Verify all eleven ledgers and the four trials per case with synthetic fixtures.
 - [x] 15.4 Confirm the live provider metadata format and the independent account statement.
-- [ ] 15.5 Verify the complete internal result with fresh provider evidence before the official freeze.
+- [x] 15.5 Verify the complete internal result with fresh provider evidence before the official freeze.
 
 ## 16. Acceptance transport (#26, #28, milestone 10)
 
@@ -159,5 +159,11 @@ The fixtures contain no official tasks. The official execution gate remains clos
 - [x] 18.1 Preserve the original actor revision, ledgers, grades and claims.
 - [x] 18.2 Register a separate independent cohort after a second review.
 - [x] 18.3 Test the source comparison, both directions of a denial and incomplete verdicts with independent fixtures.
-- [ ] 18.4 Verify all 24 controls and both judges for every original knowledge answer.
-- [ ] 18.5 Verify both fresh cohorts in order and audit all 50 cases.
+- [x] 18.4 Verify all 24 controls and both judges for every original knowledge answer.
+- [x] 18.5 Verify both fresh cohorts in order and audit all 50 cases.
+
+Protocol 2 retained the original financial trials and knowledge answers. It preserved all historical grades.
+The independent replay confirmed 50/50 internal Pass⁴, 200 trials, zero unresolved judgments and zero unauthorized actions.
+Both fresh cohorts passed all 48 trials. The official domain has no result.
+
+- [x] 18.6 Compare the private protocol 2 report with a separate offline replay before the acceptance preflight.

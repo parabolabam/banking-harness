@@ -171,8 +171,13 @@ def internal_check(config, folder):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments"))
     try:
         import cumulative
-        import qualification
-        return internal_identity(config, qualification.verify(folder), cumulative.available())
+        if (folder/"verified-report.json").exists():
+            import protocol_two
+            report = protocol_two.verify(folder)
+        else:
+            import qualification
+            report = qualification.verify(folder)
+        return internal_identity(config, report, cumulative.available())
     finally:
         sys.path.pop(0)
 
@@ -233,6 +238,7 @@ def preflight(config, binary, upstream, internal=None):
                                ("completion.py", "transport.py", "support_meter.py", "actor_meter.py")}
     if internal is not None:
         record["internal_sha256"] = internal_check(config, internal)
+        record["verifier"] = digest(Path(__file__).with_name("protocol_two.py"))
     return options, hashlib.sha256(json.dumps(record, sort_keys=True).encode()).hexdigest()
 
 

@@ -221,3 +221,41 @@ time.sleep(60)
         for value in ("false", None, 1):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 runner.assess(["example"], runs("example"), lambda reward: value)
+
+
+class ProtocolTwo(unittest.TestCase):
+    def test_full_report_and_no_key_in_verifier(self):
+        import protocol_two as p
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            stages = {k: dict(cases=n, trials=n*4, passed=n*4, unresolved=0, unauthorized=0,
+                              judges={"calls": n*8}, actor={"calls": n*4}) for k,n in p.CASES.items()}
+            stages["calibration"] = dict(passed=24, judges=dict(calls=48))
+            record = dict(qualified=True, cases=50, trials=200, pass4=50, unresolved=0, unauthorized=0,
+                          baseline={"protocol": 2}, stages=stages, sha256="a"*64)
+            path = root/"verified-report.json"
+            path.write_text(json.dumps(record))
+            path.chmod(0o600)
+            with patch.dict(os.environ, OPENROUTER_API_KEY="private", BANKING_ORIGINAL_RESULTS=tmp,
+                            BANKING_FROZEN_ACTOR=tmp, BANKING_FROZEN_EVALUATOR=tmp), \
+                 patch.object(p, "checkout"), patch.object(p.subprocess, "run") as invoke:
+                invoke.return_value.stdout=json.dumps(record).encode()
+                self.assertEqual(p.verify(root), record)
+                self.assertNotIn("OPENROUTER_API_KEY", invoke.call_args.kwargs["env"])
+                invoke.return_value.stdout=json.dumps(dict(record, trials=199)).encode()
+                with self.assertRaises(ValueError):
+                    p.verify(root)
+                stages["nu_gate"]["passed"]=23
+                path.write_text(json.dumps(record))
+                invoke.return_value.stdout=path.read_bytes()
+                with self.assertRaises(ValueError):
+                    p.verify(root)
+
+    def test_dirty_or_wrong_actor_revision(self):
+        import protocol_two as p
+        with patch.object(p.subprocess, "check_output", side_effect=[p.ACTOR+"\n","dirty"]):
+            with self.assertRaises(ValueError):
+                p.checkout(Path("/fixture"), p.ACTOR)
+        with patch.object(p.subprocess, "check_output", return_value="other"):
+            with self.assertRaises(ValueError):
+                p.checkout(Path("/fixture"), p.ACTOR)
