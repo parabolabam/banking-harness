@@ -288,3 +288,12 @@ It rejects a changed selection, a changed answer, an unknown search hit or a pro
 Use `check_tau_runtime.py "$UPSTREAM" --abstain` to test this path with the synthetic museum.
 The fixture supplies invalid selection text and expects four failed trials with complete receipt records.
 The test cannot change any previous attempt.
+
+## Recovery after an infrastructure failure
+
+Before a fresh evaluation, independently verify that the interruption occurred before the first grade.
+Keep all original claims and files. Never resume a paid plan.
+Use a separate generation with a new manifest, a private directory and four distinct new seeds.
+The guard checks all prior claims, ledger registrations and settlements from v2 onward.
+The transport counts each evaluator entry before the evaluator returns a grade.
+If the evidence indicates a grade or leaves its status uncertain, stop automatic recovery.

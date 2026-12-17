@@ -39,6 +39,7 @@ class _Binding:
         self.owner = self.task = self.role = None
         self.failed = self.closed = self.graded = False
         self.slots = {}
+        self.evaluations = 0
         self.seeds = set()
         self.lock = threading.Lock()
 
@@ -92,6 +93,7 @@ class _Binding:
                 if kwargs["task"] is not self.task or simulation.task_id != self.task.id:
                     raise ValueError("Grade belongs to another task")
                 self.graded_id = simulation.id
+                self.evaluations += 1
             elif kwargs.get("call_name") != "user_simulator_response":
                 raise ValueError("Unexpected simulator call")
             self.role = role

@@ -269,3 +269,13 @@ The new evaluation cannot resume any earlier plan or substitute an earlier grade
 The v2 attempt at c79baa0 stopped before evaluation. No grade exists. Keep the attempt closed.
 All 84 adapter tests passed. Each synthetic path completed four trials. No test used official cases.
 The Go tests, Go vet and strict OpenSpec validation passed. Local Docker reported a database I/O error.
+
+## 28. Recovery after an infrastructure failure (#26, #28, milestone 10)
+
+- [x] 28.1 Check the prior claim, both ledgers and the absence of grades before a fresh evaluation.
+- [x] 28.2 Reject duplicate seeds, prior grades and incomplete evidence.
+- [x] 28.3 Confirm the new four-seed schedule with three independent synthetic paths.
+
+The independent review confirmed the v2 failure before evaluation. All 85 adapter tests passed.
+The pinned runtime completed 12 synthetic trials. Go tests, Go vet and strict OpenSpec validation passed.
+The local Docker database reported an I/O error. No earlier plan can resume.

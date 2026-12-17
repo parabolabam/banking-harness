@@ -713,3 +713,41 @@ class SelectorTests(unittest.TestCase):
         with patch.object(m.openrouter.Meter,"_send",return_value=json.dumps(limit).encode()):
             actor._send({})
             self.assertEqual(actor.observed, "UNSURE")
+
+    def test_recovery_requires_ungraded_infrastructure_failure(self):
+        import selector_run as r
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        account = m.openrouter.cumulative
+        self.enterContext(patch.object(account,"ACCOUNT",root/"account.sqlite"))
+        account.initialize(0,0,900000,"b"*64)
+        cfg = r.profile(100000,100000,500000)
+        prior = dict(config=cfg, runtime="tree", internal="proof", knowledge="fixture",
+                     revision="prior", prior_attempts=["a","b","c"],trial_seeds=r.seeds(820231))
+        folder = root/"text-native-v2"/"attempt"
+        folder.mkdir(parents=True)
+        raw = r.encode(prior)
+        fp = r.hashlib.sha256(raw).hexdigest()
+        (folder.parent/"record.json").write_bytes(raw)
+        (root/"official-banking-knowledge-native-v2.started").write_text(fp)
+        for role, file in m.LEDGERS.items():
+            ledger=m.Ledger(folder/file,m.ledger_fingerprint(fp,role),cfg[role+"_meter"]["limits"])
+            account.preflight(ledger)
+        info = dict(fingerprint=fp, complete=False, started=1, completed=0, not_started=387,
+                    trials=388, infra_error_count=388, total_simulations=0, pass_4=None)
+        path = folder/"incomplete.json"
+        new = dict(prior,config=r.profile(100000,100000,500000,generation=3),revision="next")
+        new["trial_seeds"]=r.seeds(new["config"]["options"]["seed"])
+        self.enterContext(patch.object(r,"closed_attempts",return_value=prior["prior_attempts"]))
+        for change in [dict(completed=1),dict(total_simulations=1),dict(pass_4=0),dict(evaluations=1)]:
+            path.write_bytes(r.encode(dict(info,**change)))
+            with self.assertRaises(ValueError):
+                r.recovery_chain(root,new)
+        path.write_bytes(r.encode(info))
+        new["prior_attempts"]=r.recovery_chain(root,new)
+        self.assertEqual(new["prior_attempts"],["a","b","c",fp])
+        r.claim_fresh(root,new)
+        with self.assertRaises(FileExistsError):
+            r.claim_fresh(root,new)
+        (folder/"grade-1.json").touch()
+        with self.assertRaises(ValueError):
+            r.recovery_chain(root,new)

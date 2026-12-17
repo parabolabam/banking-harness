@@ -58,7 +58,7 @@ def exercise(root):
                                                        reward_basis=[RewardType.NL_ASSERTION]))
     registry.register_domain(environment, DOMAIN)
     registry.register_tasks(lambda task_split_name=None: [task], DOMAIN)
-    profile = selector_run.profile(500000, 500000, 500000)
+    profile = selector_run.profile(500000, 500000, 500000, generation=3)
     limited = "--limit" in sys.argv
     abstain = "--abstain" in sys.argv
     options = dict(profile["options"], domain=DOMAIN)
@@ -126,6 +126,7 @@ def exercise(root):
         assert report["pass_4"] == (0 if limited or abstain else 1)
         assert costs["local_zero_trials"] == (4 if limited else 0)
         expected = dict(simulator=8, actor=4, grader=0) if limited else dict(simulator=12, actor=4, grader=4)
+        assert seeds == set(selector_run.seeds(options["seed"]))
         assert len(seeds) == 4 and roles == Counter(expected)
         assert costs["roles_microusd"] == {k: v * 3 for k, v in expected.items()}
         total = sum(expected.values()) * 3

@@ -18,17 +18,19 @@ import support_meter
 import transport
 
 
-def profile(actor, simulator, grader):
+def profile(actor, simulator, grader, *, generation=2):
+    if type(generation) is not int or generation < 2:
+        raise ValueError("Invalid evaluation generation")
     agent = bridge.plan(actor, min(actor, 150000), native=True)
     support = support_meter.plan(bridge.ROUTE, support_meter.ASSERTION_MODEL,
                                  simulator, grader, min(simulator+grader, 500000))
     options = dict(domain="banking_knowledge", agent="banking_harness", user="user_simulator",
-                   seed=820231, num_trials=4, max_concurrency=1, max_retries=0,
+                   seed=820231 + generation - 2, num_trials=4, max_concurrency=1, max_retries=0,
                    task_split_name=None, task_set_name=None, task_ids=None, num_tasks=None,
                    auto_review=False, auto_resume=False, retrieval_config="full_kb",
                    llm_agent=agent["models"][0]["id"], llm_args_agent={},
                    llm_user=support["simulator"]["models"][0]["id"], llm_args_user={"num_retries":0})
-    return dict(actor_meter=agent, support_meter=support, options=options,
+    return dict(actor_meter=agent, support_meter=support, options=options, generation=generation,
                 remaining_microusd=actor+simulator+grader, upstream=runner.PIN,
                 prompt=bridge.sources.PROMPT, depth=bridge.sources.DEPTH,
                 adapter={name:runner.digest(Path(__file__).with_name(name)) for name in (
@@ -41,7 +43,7 @@ def encode(data):
 
 def validate(cfg, available):
     roles = cfg["support_meter"]["limits"]["roles"]
-    expected = profile(cfg["actor_meter"]["limits"]["total"],roles["simulator"],roles["grader"])
+    expected = profile(cfg["actor_meter"]["limits"]["total"],roles["simulator"],roles["grader"],generation=cfg["generation"])
     if (encode(cfg) != encode(expected) or type(available) is not int
             or not cfg["remaining_microusd"] <= available <= support_meter.CAP):
         raise ValueError("Selector profile or budget mismatch")
@@ -92,8 +94,8 @@ def seal(cfg, upstream, internal, framework):
     check_render(kb,policy,framework.get_info_policy_override)
     docs, record["knowledge"] = knowledge(kb, policy)
     record["runtime"] = git(upstream, "rev-parse", "HEAD^{tree}")
-    record["prior_attempts"] = closed_attempts(internal.parent, record)
     record["trial_seeds"] = seeds(cfg["options"]["seed"])
+    record["prior_attempts"] = recovery_chain(internal.parent, record)
     return record, docs
 
 
@@ -208,10 +210,71 @@ def closed_attempts(root, record):
     return chain + [fingerprint]
 
 
+def _ungraded(root, number, prior):
+    """Check the summary, local ledgers and central account before a new sample."""
+    fp = hashlib.sha256(encode(prior)).hexdigest()
+    marker = root / f"official-banking-knowledge-native-v{number}.started"
+    folder = root / f"text-native-v{number}" / "attempt"
+    summary = json.loads((folder/"incomplete.json").read_bytes(), object_pairs_hook=runner._unique_object)
+    if (marker.is_symlink() or marker.read_text() != fp or summary["fingerprint"] != fp
+            or summary["complete"] is not False or summary["pass_4"] is not None
+            or summary.get("evaluations", 0 if number == 2 else None) != 0
+            or summary["total_simulations"] != 0 or summary["completed"] != 0
+            or summary["infra_error_count"] != 388 or summary["trials"] != 388
+            or summary["started"] + summary["not_started"] != 388
+            or any(folder.glob("grade-*")) or (folder/"unverified.json").exists()
+            or (folder/"slots.json").exists()):
+        raise ValueError("Prior evaluation or incomplete incident evidence")
+    cumulative = actor_meter.openrouter.cumulative
+    with cumulative._account() as account:
+        for role, name in actor_meter.LEDGERS.items():
+            key = actor_meter.ledger_fingerprint(fp, role)
+            path = (folder/name).resolve(strict=True)
+            with closing(sqlite3.connect(path.as_uri()+"?mode=ro", uri=True)) as db:
+                db.execute("BEGIN")
+                (spec,), = db.execute("SELECT spec FROM run WHERE id=1")
+                if (json.loads(spec) != [key, prior["config"][role+"_meter"]["limits"]]
+                        or account.execute("SELECT path,spec FROM plans WHERE fingerprint=?", (key,)).fetchall()
+                        != [(str(path),spec)]
+                        or account.execute("SELECT 1 FROM results WHERE fingerprint=?", (key,)).fetchone()
+                        or db.execute("SELECT 1 FROM calls WHERE role='grader' OR result IS NOT NULL "
+                                      "OR actual IS NULL OR reason IS NOT NULL LIMIT 1").fetchone()):
+                    raise ValueError("Prior grade, settlement gap or invalid registration")
+                cumulative._history(account, db, key, resume=True)
+    return fp
+
+
+def recovery_chain(root, record):
+    number = record["config"]["generation"]
+    if number == 2:
+        return closed_attempts(root, record)
+    used = set(seeds(1729))
+    for n in range(2, number):
+        path = root / f"text-native-v{n}" / "record.json"
+        prior = json.loads(path.read_bytes(), object_pairs_hook=runner._unique_object)
+        if n == 2:
+            chain = list(closed_attempts(root, prior))
+        options = prior["config"]["options"]
+        schedule = seeds(options["seed"])
+        if (prior["prior_attempts"] != chain or prior["trial_seeds"] != schedule
+                or prior["config"].get("generation",2) != n or used.intersection(schedule)
+                or any(prior[k] != record[k] for k in ("internal","knowledge","runtime"))
+                or any(prior["config"][k] != record["config"][k] for k in ("upstream","prompt","depth"))
+                or dict(record["config"]["options"],seed=options["seed"]) != options):
+            raise ValueError("Changed evaluation chain")
+        chain.append(_ungraded(root, n, prior))
+        used.update(schedule)
+    fresh = seeds(record["config"]["options"]["seed"])
+    if record["trial_seeds"] != fresh or len(set(fresh)) != 4 or used.intersection(fresh):
+        raise ValueError("Expected four fresh trial seeds")
+    return chain
+
+
 def claim_fresh(root, record):
-    if record["prior_attempts"] != closed_attempts(root, record):
+    if record["prior_attempts"] != recovery_chain(root, record):
         raise ValueError("Changed evaluation history")
-    with (root/"official-banking-knowledge-native-v2.started").open("xb") as stream:
+    number = record["config"]["generation"]
+    with (root/f"official-banking-knowledge-native-v{number}.started").open("xb") as stream:
         stream.write(hashlib.sha256(encode(record)).hexdigest().encode())
         stream.flush()
         os.fsync(stream.fileno())
@@ -266,7 +329,7 @@ def _domain(record, docs, folder, framework):
             results = framework.run_domain(config)
     report = runner.native_report(expected,results,framework)
     if not report["complete"]:
-        report.update(started=len(binding.seeds), completed=len(binding.slots),
+        report.update(started=len(binding.seeds), completed=len(binding.slots), evaluations=binding.evaluations,
                       not_started=report["trials"] - len(binding.seeds))
         with (folder/"incomplete.json").open("xb") as out:
             out.write(encode(dict(report, fingerprint=fp)))
