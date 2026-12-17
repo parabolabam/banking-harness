@@ -1,0 +1,166 @@
+"""Freeze a single selector profile. No task data enters the profile."""
+from types import SimpleNamespace
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+import actor_meter
+import protocol_two
+import runner
+import selector_bridge as bridge
+import support_meter
+import transport
+
+
+def profile(actor, simulator, grader):
+    agent = bridge.plan(actor, min(actor, 150000))
+    support = support_meter.plan(bridge.ROUTE, support_meter.ASSERTION_MODEL,
+                                 simulator, grader, min(simulator+grader, 500000))
+    options = dict(domain="banking_knowledge", agent="banking_harness", user="user_simulator",
+                   seed=1729, num_trials=4, max_concurrency=1, max_retries=0,
+                   task_split_name=None, task_set_name=None, task_ids=None, num_tasks=None,
+                   auto_review=False, auto_resume=False, retrieval_config="full_kb",
+                   llm_agent=agent["models"][0]["id"], llm_args_agent={},
+                   llm_user=support["simulator"]["models"][0]["id"], llm_args_user={"num_retries":0})
+    return dict(actor_meter=agent, support_meter=support, options=options,
+                remaining_microusd=actor+simulator+grader, upstream=runner.PIN,
+                prompt=bridge.sources.PROMPT, depth=bridge.sources.DEPTH,
+                adapter={name:runner.digest(Path(__file__).with_name(name)) for name in (
+                    "selector_run.py","runner.py","transport.py","completion.py","protocol_two.py","adapter.py")})
+
+
+def encode(data):
+    return json.dumps(data, sort_keys=True, allow_nan=False, separators=(",",":")).encode()
+
+
+def validate(cfg, available):
+    roles = cfg["support_meter"]["limits"]["roles"]
+    expected = profile(cfg["actor_meter"]["limits"]["total"],roles["simulator"],roles["grader"])
+    if (encode(cfg) != encode(expected) or type(available) is not int
+            or not cfg["remaining_microusd"] <= available <= support_meter.CAP):
+        raise ValueError("Selector profile or budget mismatch")
+
+
+def git(root, *args):
+    return subprocess.check_output(["git","-C",str(root),*args],text=True,timeout=90).strip()
+
+
+def checkpoint(cfg, upstream, internal):
+    validate(cfg, actor_meter.openrouter.cumulative.available())
+    protocol_two.checkout(upstream, runner.PIN)
+    head = git(bridge.ROOT, "rev-parse", "HEAD")
+    protocol_two.checkout(bridge.ROOT, head)
+    paths = ["core","protocols",*("research/experiments/"+name for name in (
+        "knowledge_sources.py","controller.py","local.py","grounding.py","public_bank.py","models.py",
+        "bridge.py","configs/plata.toml","configs/openrouter.toml","configs/openrouter.lock.json","paid.py"))]
+    if git(bridge.ROOT,"diff","--name-only",protocol_two.ACTOR,head,"--",*paths):
+        raise ValueError("Qualified source changed")
+    if not (internal/"verified-report.json").is_file():
+        raise ValueError("Protocol 2 required")
+    result = runner.internal_check(cfg,internal)
+    return dict(config=cfg,internal=result,revision=head,environment=runner.environment(),
+                go=subprocess.check_output(["go","version"],text=True,timeout=10).strip())
+
+
+def knowledge(kb, policy):
+    docs = [dict(title=d.title,text=d.content) for d in kb.get_all_documents()]
+    proof = bridge.freeze(docs,policy)
+    if len(json.dumps(bridge.documents(docs,policy,proof),ensure_ascii=False).encode()) > 4 << 20:
+        raise ValueError("Corpus exceeds the qualified Go limit")
+    return docs, proof
+
+
+def seal(cfg, upstream, internal, framework):
+    record = checkpoint(cfg, upstream, internal)
+    kb = framework.get_knowledge_base()
+    policy = framework.get_info_policy_override("full_kb", kb)
+    docs, record["knowledge"] = knowledge(kb, policy)
+    record["runtime"] = git(upstream, "rev-parse", "HEAD^{tree}")
+    return record, docs
+
+
+def execute(record, docs, folder, framework, *, upstream, internal, approval):
+    if hashlib.sha256(encode(record)).hexdigest() != approval:
+        raise ValueError("Missing approval or changed manifest")
+    expected, visible = seal(record["config"],upstream,internal,framework)
+    if encode(expected) != encode(record) or encode(visible) != encode(docs):
+        raise ValueError("The frozen configuration or corpus changed")
+    if not os.getenv("OPENROUTER_API_KEY","").strip():
+        raise ValueError("Missing provider key")
+    if folder.exists() or folder.resolve().is_relative_to(bridge.ROOT):
+        raise ValueError("Private fresh evidence path required")
+    if actor_meter.receipts.provider_receipts.credits() < record["config"]["remaining_microusd"]:
+        raise ValueError("Insufficient account credit")
+    return _domain(record,docs,folder,framework)
+
+
+def _domain(record, docs, folder, framework):
+    """Run one serial domain with the upstream simulator, evaluator and task loader."""
+    cfg = record["config"]
+    validate(cfg, actor_meter.openrouter.cumulative.available())
+    fp = hashlib.sha256(encode(record)).hexdigest()
+    config = framework.TextRunConfig(**cfg["options"],save_to="frozen-"+fp)
+    if any(getattr(config,k) != v for k,v in cfg["options"].items()):
+        raise ValueError("Changed upstream options")
+    expected = [t.id for t in framework.get_tasks(task_set_name=config.domain,task_split_name=None)]
+    if not expected or len(set(expected)) != len(expected):
+        raise ValueError("Invalid denominator")
+    runner.claim_run(framework.DATA_DIR/"simulations"/config.save_to)
+    with bridge.session(folder,fp,cfg["actor_meter"],docs,record["knowledge"]) as actor:
+        bridge.register(actor)
+        if framework.registry.get_agent_task_filter(config.agent) is not None:
+            raise ValueError("Filtered task set")
+        support = support_meter.Meter(folder,fp,cfg["support_meter"])
+        with transport.session(framework.batch,framework.simulation,framework.user_simulator,
+                               framework.llm_utils,actor,support,config,expected) as binding:
+            results = framework.run_domain(config)
+    report = runner.assess(expected,results.simulations,framework.is_successful)
+    report.update(binding.report(results.simulations))
+    report["fingerprint"] = fp
+    with (folder/"unverified.json").open("xb") as out:
+        out.write(encode(report))
+    return report
+
+
+def runtime(upstream):
+    """Load only the pinned installation. Use the public full corpus without embeddings."""
+    upstream = upstream.resolve(strict=True)
+    protocol_two.checkout(upstream,runner.PIN)
+    if (os.getenv("TAU2_DATA_DIR") or (upstream/".env").exists() or
+            upstream.is_relative_to(bridge.ROOT) or upstream.stat().st_mode & 0o077):
+        raise ValueError("Expected a private checkout without data overrides")
+    sys.path.insert(0,str(upstream/"src"))
+    import tau2
+    if Path(tau2.__file__).resolve().parent != upstream/"src/tau2":
+        raise ValueError("Unexpected runtime")
+    from tau2.data_model.simulation import TextRunConfig
+    from tau2.domains.banking_knowledge.environment import get_knowledge_base
+    from tau2.domains.banking_knowledge.retrieval import get_info_policy_override
+    from tau2.knowledge.embeddings_cache import get_unique_embedder_configs_for_retrieval_configs
+    from tau2.metrics.agent_metrics import is_successful
+    from tau2.registry import registry
+    from tau2.runner import batch, simulation, get_tasks, run_domain
+    from tau2.user import user_simulator
+    from tau2.utils import llm_utils
+    from tau2.utils.utils import DATA_DIR
+    if (DATA_DIR.resolve() != upstream/"data" or
+            get_unique_embedder_configs_for_retrieval_configs(["full_kb"],{})):
+        raise ValueError("External corpus or embedding service")
+    return SimpleNamespace(TextRunConfig=TextRunConfig, get_knowledge_base=get_knowledge_base,
+                           get_info_policy_override=get_info_policy_override, is_successful=is_successful,
+                           registry=registry, batch=batch, simulation=simulation, get_tasks=get_tasks,
+                           run_domain=run_domain, user_simulator=user_simulator, llm_utils=llm_utils,
+                           DATA_DIR=DATA_DIR)
+
+
+def certify_costs(folder, fp):
+    """Check provider receipts after the run. Never start or repeat a trial."""
+    report = json.loads((folder/"unverified.json").read_bytes(),object_pairs_hook=runner._unique_object)
+    if report["fingerprint"] != fp:
+        raise ValueError("Different run")
+    for role,file in actor_meter.LEDGERS.items():
+        actor_meter.receipts.refresh(folder/file,actor_meter.ledger_fingerprint(fp,role))
+    return runner.confirm_receipts(folder,fp,report,report["trials"])

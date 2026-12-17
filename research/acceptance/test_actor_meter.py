@@ -335,3 +335,114 @@ class SelectorTests(unittest.TestCase):
         for answer, key in (("unresolved","none"), ("Second [two]","two"), ("Other [one]","one")):
             with self.assertRaises(ValueError):
                 s.verify_answer(json.dumps(dict(ids=[key])), docs, [["one"]], answer)
+
+    def test_upstream_initial_greeting(self):
+        import selector_bridge as s
+        greeting = Obj(role="assistant", content="Hello", tool_calls=None)
+        s.check_history([greeting], greeting)
+        for bad in ([greeting,greeting], [Obj(role="assistant",content="Other",tool_calls=None)],
+                    [Obj(role="user",content="Hello",tool_calls=None)]):
+            with self.assertRaises(ValueError):
+                s.check_history(bad,greeting)
+
+    def test_frozen_selector_profile(self):
+        import selector_run as r
+        profile = r.profile(500000,500000,3000000)
+        self.assertEqual(profile["options"]["retrieval_config"], "full_kb")
+        self.assertEqual(profile["options"]["num_trials"], 4)
+        self.assertIsNone(profile["options"]["task_ids"])
+        self.assertEqual(profile["options"]["max_retries"], 0)
+        self.assertEqual(profile["options"]["max_concurrency"], 1)
+        self.assertEqual(profile["support_meter"]["grader"]["models"][0]["temperature"],0)
+        r.validate(profile, 4000000)
+        with self.assertRaises(ValueError):
+            r.validate(profile, 3999999)
+        for key, value in (("retrieval_config","bm25"), ("num_trials",1), ("task_ids",["a"]),
+                           ("max_retries",1), ("max_concurrency",2)):
+            with self.assertRaises(ValueError):
+                r.validate(dict(profile, options=dict(profile["options"], **{key:value})), 4000000)
+
+    def test_frozen_orchestration(self):
+        import selector_run as r
+        cfg = r.profile(100000,100000,500000)
+        docs = [dict(title="Oficina",text="Abre a las nueve.")]
+        policy = "## Oficina\n\nAbre a las nueve."
+        record = dict(config=cfg, knowledge=r.bridge.freeze(docs,policy))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            account = m.openrouter.cumulative
+            self.enterContext(patch.object(account,"ACCOUNT",root/"account.sqlite"))
+            account.initialize(0,0,900000,"a"*64)
+            self.enterContext(patch.object(m.openrouter,"snapshot",side_effect=lambda cards:[
+                {k:c[k] for k in ("id","canonical_slug","tag","rates","provider")} for c in cards]))
+            calls = []
+            def fetch(path, raw):
+                account.authorize()
+                account.capture(f"gen-{len(calls)+1:016d}")
+                q = json.loads(raw)
+                calls.append(path)
+                model = q["model"]
+                data = dict(model=model,status="completed",openrouter_metadata=dict(
+                    attempt=1,requested=model,is_byok=False,endpoints=dict(available=[
+                        dict(selected=True,model=model,provider="OpenAI")])))
+                if path == "/chat/completions":
+                    data.update(choices=[dict(index=0,message=dict(role="assistant",content="Oficina"),
+                                              finish_reason="stop")],
+                                usage=dict(prompt_tokens=10,completion_tokens=3,cost=0.0000025))
+                else:
+                    text = '{"ids":["doc-1"]}' if "tools" in q else "Yes"
+                    data.update(output=[dict(type="message",role="assistant",content=[
+                        dict(type="output_text",text=text)])],usage=dict(input_tokens=10,output_tokens=3,cost=0.0000025))
+                return json.dumps(data).encode()
+            self.enterContext(patch.object(m.openrouter,"fetch",side_effect=fetch))
+            task = Obj(id="fixture")
+            tools = Obj()
+            self.enterContext(patch.object(r.bridge,"register",side_effect=lambda actor:setattr(tools,"actor",actor)))
+            llm = Obj(completion=None,get_response_cost=None)
+            def user(**kwargs):
+                return llm.completion(model=cfg["options"]["llm_user"],messages=[dict(role="user",content="hello")],
+                                      seed=kwargs["seed"])
+            def grade(**kwargs):
+                llm.completion(model=r.support_meter.ASSERTION_MODEL,temperature=0,
+                               messages=[dict(role="user",content="grade")])
+                return Obj(reward=1)
+            def single(config,task,seed):
+                step = tools.actor.begin(policy)
+                query = fw.user_simulator.generate(call_name="user_simulator_response",seed=seed)
+                msg = step(Obj(role="user",content=query.choices[0].message.content,tool_calls=None))
+                self.assertEqual(msg["content"],"Abre a las nueve. [doc-1]")
+                row = Obj(id=str(seed),task_id=task.id,trial=seed,termination_reason="user_stop")
+                row.reward_info = fw.simulation.evaluate_simulation(task=task,simulation=row)
+                return row
+            fw = Obj(TextRunConfig=Obj,get_tasks=lambda **kwargs:[task],DATA_DIR=root,registry=Obj(
+                get_agent_task_filter=lambda name:None),llm_utils=llm,batch=Obj(run_single_task=single),
+                user_simulator=Obj(generate=user),simulation=Obj(evaluate_simulation=grade),
+                run_domain=lambda cfg:Obj(simulations=[fw.batch.run_single_task(cfg,task,seed=i) for i in range(4)]),
+                is_successful=lambda reward:reward==1)
+            result = r._domain(record,docs,root/"private",fw)
+            self.assertEqual((result["trials"],result["passed"],result["total_microusd"]),(4,1,36))
+            with self.assertRaises((FileExistsError,RuntimeError)):
+                r._domain(record,docs,root/"private",fw)
+            self.assertEqual(len(calls),12)
+
+    def test_policy_suffix_and_embedded_reference(self):
+        import selector_bridge as s
+        with self.assertRaises(ValueError):
+            s.freeze([dict(title="One",text="First")],"## One\n\nFirst except on Sunday")
+        with self.assertRaises(ValueError):
+            s.verify_answer('{"ids":["one"]}',{"one":dict(id="one",text="See [two]")},
+                            [["one"]],"See [two] [one]")
+
+    def test_unapproved_profile_cannot_claim(self):
+        import selector_run as r
+        with patch.object(r.runner,"claim_run") as claim:
+            with self.assertRaises(ValueError):
+                r.execute(dict(config=r.profile(100000,100000,500000)), [], Path("."), Obj(),
+                          upstream=Path("."),internal=Path("."),approval="")
+            claim.assert_not_called()
+
+    def test_declined_answer_has_no_claim(self):
+        import selector_bridge as s
+        s.verify_answer('{"ids":[]}', {}, [[]], "unresolved")
+        with self.assertRaises(ValueError):
+            s.verify_answer('{"ids":[]}', {}, [[]], "invented")

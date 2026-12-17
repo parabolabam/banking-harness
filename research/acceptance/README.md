@@ -179,3 +179,22 @@ It assigns local citation IDs and reserved `.invalid` URLs. It never fetches the
 Each user turn starts a separate query. The model sees the original prompt and search results.
 It cannot call upstream tools. The bridge rejects prior message history and unverified citations.
 This path cannot perform transactions. The synthetic checks do not establish official performance.
+
+## Frozen selector run
+
+The separate `selector_run` module uses the pinned text registry and the qualified actor.
+The old `runner.py --execute` command stays disabled. Use a clean private checkout and a private output directory.
+Use a dedicated process with file mode mask 077. Keep all framework logs private.
+
+1. Call `profile` with the three limits in microUSD for the actor, simulator and grader.
+2. Call `runtime` with the pinned upstream checkout.
+3. Call `seal` with the profile, checkout, internal evidence directory and runtime.
+4. Save the canonical record with `encode`. Keep the documents in private memory.
+5. Check the SHA-256 digest, the available balance and the independent review before the first trial.
+6. Call `execute` with the original record, documents, fresh output path, runtime and approved digest.
+7. After the final trial, call `certify_costs` and verify all scores independently.
+
+The selector accepts only the default assistant greeting or an empty history.
+A valid empty selection retains the original abstention. The upstream evaluator decides the outcome.
+A changed selection, citation or source blocks the run. The runner cannot resume an interrupted plan.
+A receipt check does not validate a score.

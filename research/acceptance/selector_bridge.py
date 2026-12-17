@@ -2,6 +2,7 @@
 from contextlib import contextmanager, ExitStack
 from hashlib import sha256
 import json
+import re
 from pathlib import Path
 import sys
 import tempfile
@@ -27,7 +28,8 @@ def freeze(docs, policy):
         raise ValueError("Expected public documents")
     visible = "\n\n---\n\n".join(f"## {d['title']}\n\n{d['text']}" for d in docs)
     prefix, _, suffix = policy.partition(visible)
-    if (policy.count(visible) != 1 or prefix.endswith("\n\n---\n\n")
+    if (policy.count(visible) != 1 or (prefix and not prefix.endswith("\n"))
+            or (suffix and not suffix.startswith("\n")) or prefix.endswith("\n\n---\n\n")
             or suffix.startswith("\n\n---\n\n## ")):
         raise ValueError("Expected one visible knowledge base")
     return dict(policy=sha256(policy.encode()).hexdigest(), count=len(docs),
@@ -43,7 +45,10 @@ def documents(docs, policy, proof):
 def verify_answer(selection, docs, searches, answer):
     if len(searches) != 1 or len(searches[0]) > sources.DEPTH:
         raise ValueError("Expected one bounded search")
-    if answer != sources.render(selection, [docs[key] for key in searches[0]]):
+    if answer == "unresolved" and json.loads(selection, object_pairs_hook=m.openrouter.unique_object) == {"ids":[]}:
+        return  # Preserve the original abstention for the official evaluator.
+    rendered = sources.render(selection, [docs[key] for key in searches[0]])
+    if answer != rendered or re.findall(r"\[([^\[\]]+)\]", answer) != json.loads(selection)["ids"]:
         raise ValueError("The answer differs from its sources")
 
 
@@ -152,10 +157,19 @@ def session(folder, fingerprint, cfg, docs, proof):
             actor.stack.close()
 
 
+def check_history(history, greeting):
+    if not history:
+        return
+    if (len(history) != 1 or history[0].role != "assistant" or history[0].tool_calls
+            or _text(history[0]) != greeting.content):
+        raise ValueError("Unexpected initial conversation")
+
+
 def register(actor):
     from tau2.agent.base_agent import HalfDuplexAgent
     from tau2.data_model.message import AssistantMessage
     from tau2.registry import registry
+    from tau2.orchestrator.orchestrator import DEFAULT_FIRST_AGENT_MESSAGE
 
     class SelectorAgent(HalfDuplexAgent):
         def __init__(self, tools, domain_policy, **kwargs):
@@ -163,7 +177,8 @@ def register(actor):
             self.step = None
 
         def get_init_state(self, message_history=None):
-            if message_history or self.step:
+            check_history(message_history, DEFAULT_FIRST_AGENT_MESSAGE)
+            if self.step:
                 raise ValueError("Expected a new selector conversation")
             self.step = actor.begin(self.domain_policy)
             return 0

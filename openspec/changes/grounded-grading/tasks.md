@@ -183,4 +183,8 @@ Keep step 16.5 open. No official trial took place.
 
 - [x] 20.1 Test four isolated Go trials with a synthetic policy and a mock provider.
 - [x] 20.2 Check document boundaries, the original request limit and the final citations.
-- [ ] 20.3 Check the upstream registration and all provider routes before the official freeze.
+
+- [x] 20.3 Check the registry, default greeting, live chat simulator, text grader and actor with independent fixtures.
+- [x] 20.4 Check the exact policy, corpus, answer, source revision, prices and budget before a run.
+- [x] 20.5 Test all four trial slots with three synthetic roles. Reject a second attempt.
+- [ ] 20.6 Verify the full frozen domain, every slot and all provider receipts independently.
