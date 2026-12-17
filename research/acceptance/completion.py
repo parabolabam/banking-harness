@@ -47,6 +47,14 @@ def _text(raw):
 
 
 def complete(meter, index, role, **kwargs):
+    if role == "grader":
+        card = meter.cfg[role]["models"][0]
+        if "upstream_id" in card:
+            temperature = kwargs.pop("temperature", None)
+            if (kwargs.get("model") != card["upstream_id"] or type(temperature) not in (int, float)
+                    or temperature != card["temperature"] or "seed" in kwargs):
+                raise ValueError("Unexpected grader model or options")
+            kwargs["model"] = card["id"]
     if (type(index) is not int or index < 1 or role not in ("simulator", "grader")
             or set(kwargs) - {"model", "messages", "tools", "tool_choice", "num_retries", "seed"}
             or kwargs.get("model") != meter.cfg[role]["models"][0]["id"]

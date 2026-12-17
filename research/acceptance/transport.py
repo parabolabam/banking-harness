@@ -151,6 +151,8 @@ def session(batch, simulation, user, llm, actor, meter, config, tasks):
         replace(batch, "run_single_task", lambda *a, **kw: binding.trial(single, *a, **kw))
         replace(simulation, "evaluate_simulation", lambda *a, **kw: binding.invoke("grader", evaluate, *a, **kw))
         replace(user, "generate", lambda *a, **kw: binding.invoke("simulator", generate, *a, **kw))
+        if hasattr(llm, "DEFAULT_MAX_RETRIES"):
+            replace(llm, "DEFAULT_MAX_RETRIES", 0)
         replace(llm, "completion", binding.completion)
         replace(llm, "get_response_cost", lambda response: response.cost_usd)
         try:

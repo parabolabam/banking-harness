@@ -11,6 +11,22 @@ ROLES = ("simulator", "grader")
 CAP = 25_000_000
 
 
+ASSERTION_MODEL = "gpt-4.1-2025-04-14"
+
+
+def _route(role, name, amount, trial):
+    if role != "grader" or name != ASSERTION_MODEL:
+        return route_plan(name, amount, trial)
+    card = dict(id="openai/gpt-4.1", canonical_slug="openai/"+name, upstream_id=name,
+                tag="openai", provider="OpenAI", variant=name, temperature=0.0,
+                input_bound=131072, input="2", output="8", cached="0.5", write="2",
+                rates=dict(prompt="2", completion="8", input_cache_read="0.5"))
+    maximum = 4096
+    if paid.reservation(card, maximum) > trial:
+        raise ValueError("Grader reservation exceeds the trial limit")
+    return dict(models=[card], max_output_tokens=maximum)
+
+
 def plan(simulator, grader, simulator_limit, grader_limit, trial):
     amounts = dict(simulator=simulator_limit, grader=grader_limit)
     routes = dict(simulator=simulator, grader=grader)
@@ -19,7 +35,7 @@ def plan(simulator, grader, simulator_limit, grader_limit, trial):
     total = sum(amounts.values())
     if not trial <= total <= CAP:
         raise ValueError("Invalid combined limit")
-    cards = {role: route_plan(routes[role], amounts[role], min(trial, amounts[role]))
+    cards = {role: _route(role, routes[role], amounts[role], min(trial, amounts[role]))
              for role in ROLES}
     minimum = sum(paid.reservation(c["models"][0], c["max_output_tokens"]) for c in cards.values())
     if trial < minimum:
@@ -94,7 +110,12 @@ class Meter:
             card, = self.cfg[role]["models"]
             transport.model = card
             request = dict(model=card["id"], input=messages, store=False, service_tier="default",
-                           reasoning={"effort": card["effort"]}, max_output_tokens=transport.maximum)
+                           reasoning={"effort": card.get("effort")}, max_output_tokens=transport.maximum)
+            if "upstream_id" in card:
+                request.pop("reasoning")
+                request["temperature"] = card["temperature"]
+                if seed is not None:
+                    raise ValueError("Unexpected grader seed")
             if seed is not None:
                 if type(seed) is not int or not 0 <= seed <= 2**31 - 1:
                     raise ValueError("Invalid support seed")

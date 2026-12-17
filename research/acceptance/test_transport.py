@@ -74,6 +74,27 @@ class TransportTests(unittest.TestCase):
             results.append(result)
         return results
 
+    def test_pinned_grader_no_implicit_retry(self):
+        route = "gpt-4.1-2025-04-14"
+        cfg = support_meter.plan(self.model["variant"], route, 500000, 500000, 400000)
+        meter = support_meter.Meter(self.root/"pinned", "b"*64, cfg)
+        self.llm.DEFAULT_MAX_RETRIES = 3
+        def grade(**kwargs):
+            self.model = cfg["grader"]["models"][0]
+            self.llm.completion(model=route, temperature=0.0, messages=self.messages,
+                                num_retries=self.llm.DEFAULT_MAX_RETRIES)
+            return Obj(reward=1)
+        self.simulation.evaluate_simulation = grade
+        with transport.session(self.batch, self.simulation, self.user, self.llm, self.actor,
+                               meter, self.config, [self.task.id]):
+            self.batch.run_single_task(self.config, self.task, seed=5)
+        self.assertEqual(self.llm.DEFAULT_MAX_RETRIES, 3)
+        request = json.loads(self.post.call_args.args[0])
+        self.assertEqual(request["temperature"], 0.0)
+        self.assertEqual(request["model"], "openai/gpt-4.1")
+        self.assertNotIn("reasoning", request)
+        self.assertEqual(self.post.call_count, 2)
+
     def test_full_trial_accounting(self):
         with self.session() as binding:
             results = self.run_four()

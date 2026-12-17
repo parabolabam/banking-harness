@@ -47,6 +47,15 @@ class CompletionTests(unittest.TestCase):
                 complete(self.meter, 1, "simulator", **{**self.request, **change})
         self.meter.send.assert_not_called()
 
+    def test_pinned_grader_rejects_option_changes_before_dispatch(self):
+        self.meter.cfg["grader"] = {"models": [dict(id="route", upstream_id="fixed", temperature=0)]}
+        request = dict(self.request, model="fixed", temperature=0.0)
+        for change in (dict(model="route"), dict(model="other"), dict(temperature=False),
+                       dict(temperature=None), dict(temperature=0.1), dict(seed=7), dict(num_retries=1)):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                complete(self.meter, 1, "grader", **(request | change))
+        self.meter.send.assert_not_called()
+
     def test_invalid_output(self):
         for change in (dict(status="incomplete"), dict(error={}), dict(output=[]),
                        dict(output=[self.message, self.message]), dict(output=[dict(type="function_call")]),

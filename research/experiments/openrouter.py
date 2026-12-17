@@ -88,8 +88,10 @@ def discover(card):
     if data["id"] != name or len(matches) != 1:
         raise ValueError("No unique route for " + name)
     endpoint = matches[0]
+    feature = "temperature" if (name == "openai/gpt-4.1" and
+                                card.get("upstream_id") == "gpt-4.1-2025-04-14") else "reasoning"
     if (endpoint["status"] != 0 or endpoint.get("service_tier") not in (None, "default")
-            or not {"tools", "reasoning", "max_tokens"} <= set(endpoint["supported_parameters"])):
+            or not {"tools", feature, "max_tokens"} <= set(endpoint["supported_parameters"])):
         raise ValueError("Unavailable or incompatible endpoint for " + name)
     prices = endpoint["pricing"]
     if (rate(prices.get("request", 0)) or rate(prices.get("internal_reasoning", 0)) > rate(prices["completion"])
@@ -260,7 +262,7 @@ if __name__ == "__main__":
         for model in json.loads(fetch("/models"))["data"]:
             if (model.get("architecture", {}).get("output_modalities") != ["text"]
                     or ":" in model["id"]
-                    or not {"tools", "reasoning", "max_tokens"} <= set(model.get("supported_parameters", []))):
+                    or not {"tools", feature, "max_tokens"} <= set(model.get("supported_parameters", []))):
                 continue
             prices = model["pricing"]
             if any(Decimal(prices.get(k, "-1")) <= 0 for k in ("prompt", "completion")):

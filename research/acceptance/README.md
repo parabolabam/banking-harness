@@ -160,3 +160,11 @@ It checks both revisions and requires an exact match with the saved report.
 The preflight checks 50 cases, 200 trials, all knowledge votes and the shared account limit.
 This check does not certify the official tool permissions or the equivalence of the actor and adapter.
 The execution gate stays closed.
+
+## Assertion model
+
+The text adapter maps `gpt-4.1-2025-04-14` to the OpenAI route on OpenRouter.
+The price check requires the exact model version. The adapter requires zero temperature and rejects a grader seed.
+The transport sets the default retry count to zero for the session and restores the previous value on exit.
+A synthetic request through the upstream text interface tests the route without a paid call.
+The price check does not prove that a live request will succeed.
