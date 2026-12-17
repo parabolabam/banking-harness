@@ -59,7 +59,11 @@ def exercise(root):
     registry.register_domain(environment, DOMAIN)
     registry.register_tasks(lambda task_split_name=None: [task], DOMAIN)
     profile = selector_run.profile(500000, 500000, 500000)
-    config = TextRunConfig(**dict(profile["options"], domain=DOMAIN), save_to="synthetic")
+    limited = "--limit" in sys.argv
+    options = dict(profile["options"], domain=DOMAIN)
+    if limited:
+        options["max_steps"] = 4
+    config = TextRunConfig(**options, save_to="synthetic")
     account = actor_meter.openrouter.cumulative
     roles = Counter()
     seeds = set()
@@ -77,8 +81,8 @@ def exercise(root):
             roles["simulator"] += 1
             seeds.add(request["seed"])
             usage.update(prompt_tokens=10, completion_tokens=3)
-            phase = roles["simulator"] % 3
-            message = dict(role="assistant", content=user_simulator.STOP if phase == 0 else QUESTION)
+            phase = (roles["simulator"] - 1) % (2 if limited else 3) + 1
+            message = dict(role="assistant", content=user_simulator.STOP if phase == 3 else QUESTION)
             if phase == 1:
                 assert request["tools"][0]["function"]["name"] == "read_ticket"
                 call = dict(type="function", id="ticket", function=dict(name="read_ticket", arguments="{}"))
@@ -116,11 +120,28 @@ def exercise(root):
                 results = run_domain(config)
         report = runner.native_report([task.id], results, agent_metrics)
         costs = binding.report(results.simulations)
-        assert report["passed_trials"] == 4 and report["pass_4"] == 1
-        assert len(seeds) == 4 and roles == dict(simulator=12, actor=4, grader=4)
-        assert costs["roles_microusd"] == {k: v * 3 for k, v in roles.items()}
-        assert 2_000_000 - account.available() == costs["total_microusd"] == 60
-        print(json.dumps(dict(synthetic=True, trials=4, calls=roles, fixture_microusd=60)))
+        assert report["passed_trials"] == (0 if limited else 4)
+        assert report["pass_4"] == (0 if limited else 1)
+        assert costs["local_zero_trials"] == (4 if limited else 0)
+        expected = dict(simulator=8, actor=4, grader=0) if limited else dict(simulator=12, actor=4, grader=4)
+        assert len(seeds) == 4 and roles == Counter(expected)
+        assert costs["roles_microusd"] == {k: v * 3 for k, v in expected.items()}
+        total = sum(expected.values()) * 3
+        assert 2_000_000 - account.available() == costs["total_microusd"] == total
+        slots = []
+        for item in results.simulations:
+            task_id, seed, index, outcome = binding.slots[item.id]
+            slots.append((index, task_id, item.trial, seed, item.id, outcome))
+        (folder/"slots.json").write_bytes(json.dumps(sorted(slots)).encode())
+        proofs = []
+        with account._account() as db:
+            for role, file in actor_meter.LEDGERS.items():
+                key = actor_meter.ledger_fingerprint(fingerprint, role)
+                proof, _ = actor_meter.receipts._snapshot(folder/file, key, db)
+                proofs.append(proof)
+        with patch.object(actor_meter, "verify_receipts", side_effect=proofs):
+            assert len(runner.confirm_receipts(folder, fingerprint, costs, 4)) == 2
+        print(json.dumps(dict(synthetic=True, trials=4, calls=roles, fixture_microusd=total)))
 
 
 if __name__ == "__main__":

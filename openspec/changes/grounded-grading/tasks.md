@@ -236,3 +236,15 @@ The four synthetic trials used 12 simulator calls, four actor calls and four gra
 Both meters matched the test account. All 79 adapter tests, Go tests, Go vet and strict OpenSpec validation passed.
 The local Docker database still reported an I/O error. The synthetic test made no external calls.
 The guard review found no previous actor or grader charges. Neither incident can resume.
+
+## 25. Grade records and receipt checks (#26, #28, milestone 10)
+
+- [x] 25.1 Preserve an evaluator decision before either meter closes the trial.
+- [x] 25.2 Test premature zero rewards with the pinned generic runtime and independent fixtures.
+- [x] 25.3 Verify the grade digest, trial identity and separate costs for each support role.
+
+The native attempt at f16adb9 reached evaluation once. The support meter rejected settlement.
+The adapter failed to retain a complete trial. No official score exists. Preserve the claim.
+The synthetic normal and step limit tests each used four trials. The early stops counted as failures.
+All 81 adapter tests, Go tests, Go vet and strict OpenSpec validation passed.
+The local Docker database reported an I/O error.

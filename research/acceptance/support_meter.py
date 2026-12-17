@@ -1,6 +1,7 @@
 """Serial simulator and grader transport for independent fixtures."""
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import threading
 
@@ -84,6 +85,9 @@ class Chat(openrouter.Meter):
 
 class Meter:
     def __init__(self, folder, fingerprint, cfg):
+        self.folder = folder
+        self.local_zeros = {}
+        self.grades = {}
         self.cfg = validate(cfg)
         self.lock = threading.Lock()
         self.index = 0
@@ -98,22 +102,44 @@ class Meter:
         openrouter.check_prices([self.cfg[r]["models"][0] for r in ROLES], account=self.db,
                                 required=self.cfg["limits"]["total"])
 
-    def close_trial(self):
+    def save_grade(self, index, task, seed, simulation, outcome):
+        """Preserve the original evaluator decision before either ledger closes."""
+        record = dict(index=index, task=task, seed=seed, simulation=simulation, outcome=json.loads(outcome))
+        path = self.folder / f"grade-{index}.json"
+        raw = json.dumps(record, allow_nan=False).encode()
+        with open(path, "xb", opener=lambda name, flags: os.open(name, flags, 0o600)) as out:
+            out.write(raw)
+            out.flush()
+            os.fsync(out.fileno())
+        self.grades[index] = sha256(raw).hexdigest()
+
+    def close_trial(self, *, local_zero=None):
         with self.lock:
             if self.db.pending():
                 raise BudgetPause("Unresolved support charges")
-            self._finish()
+            self._finish(local_zero)
 
-    def _finish(self):
+    def _finish(self, local_zero=None):
         if not self.active:
             return
-        if {c["role"] for c in self.calls} != set(ROLES):
+        expected = set(ROLES)
+        if local_zero is not None:
+            if local_zero not in {"max_steps", "too_many_errors", "context_window_exceeded"}:
+                raise ValueError("Unexpected local grade")
+            expected = {"simulator"}
+        if {c["role"] for c in self.calls} != expected:
             raise ValueError("Incomplete support charges")
         key = str(self.index)
         cost = self.db.trial_spend(key)
         if cost != sum(c["cost_microusd"] for c in self.calls):
             raise ValueError("Support charge mismatch")
-        self.db.finish(self.db.reserve(key, "grader", 0), 0, dict(cost=cost, calls=self.calls))
+        result = dict(cost=cost, calls=self.calls)
+        if self.index in self.grades:
+            result["grade_sha256"] = self.grades[self.index]
+        if local_zero is not None:
+            result["local_zero"] = local_zero
+            self.local_zeros[self.index] = local_zero
+        self.db.finish(self.db.reserve(key, "grader", 0), 0, result)
         self.active = False
         self.calls = []
 
@@ -181,4 +207,5 @@ class Meter:
             if not self.closed:
                 self._finish()
                 self.closed = True
-            return audit(self.db, trials, {r: self.cfg[r] for r in ROLES}, self.cfg["limits"], "grader")
+            return audit(self.db, trials, {r: self.cfg[r] for r in ROLES}, self.cfg["limits"], "grader",
+                         local_zeros=self.local_zeros)

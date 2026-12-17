@@ -261,3 +261,18 @@ The test uses a synthetic museum, a read-only simulator tool and a local provide
 ```sh
 LITELLM_LOCAL_MODEL_COST_MAP=True LITELLM_TELEMETRY=False python -B check_tau_runtime.py "$UPSTREAM"
 ```
+
+## Grade records and settlement
+
+The transport writes a private grade file before either meter closes a trial.
+The support ledger includes its SHA-256 digest.
+The receipt audit checks the trial identity, the decision and the costs for each role.
+It requires a paid grader receipt for normal completion.
+
+For a premature stop, the pinned evaluator can return zero without a paid grader call.
+The adapter accepts this path only for `max_steps`, `too_many_errors` or `context_window_exceeded`.
+It requires a zero reward, no reward basis and a simulator receipt.
+The trial counts as a failure. The adapter never substitutes a new grade.
+
+Use `check_tau_runtime.py "$UPSTREAM" --limit` for the synthetic step limit test.
+The native attempt at `f16adb9` remains closed. The new files cannot restore an earlier grade.

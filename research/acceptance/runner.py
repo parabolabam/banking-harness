@@ -356,6 +356,46 @@ def audit_trials(task_ids, simulations, is_successful, *, metrics=None, replay=F
                 terminations=dict(terminations))
 
 
+def _verify_grades(folder, costs, trials, local):
+    import actor_meter
+    import sqlite3
+    from contextlib import closing
+    raw = (folder/"slots.json").read_bytes()
+    slots = json.loads(raw)
+    if hashlib.sha256(raw).hexdigest() != costs["slots_sha256"] or len(slots) != trials:
+        raise ValueError("Trial record mismatch")
+    path = (folder/actor_meter.LEDGERS["support"]).resolve(strict=True)
+    with closing(sqlite3.connect(path.as_uri()+"?mode=ro", uri=True)) as db:
+        records = db.execute("SELECT trial,result FROM calls WHERE result IS NOT NULL ORDER BY rowid").fetchall()
+    totals = Counter()
+    zeros = 0
+    for i, ((key, data), slot) in enumerate(zip(records, slots, strict=True), 1):
+        index, task, trial, seed, simulation, outcome = slot
+        result = json.loads(data, object_pairs_hook=_unique_object)
+        grade = (folder/f"grade-{i}.json").read_bytes()
+        reward, stop = json.loads(outcome)
+        expected = dict(index=i, task=task, seed=seed, simulation=simulation, outcome=[reward,stop])
+        if (key != str(i) or index != i or type(trial) is not int or trial not in range(4)
+                or type(reward) not in (int,float) or not 0 <= reward <= 1
+                or hashlib.sha256(grade).hexdigest() != result.get("grade_sha256")
+                or grade != json.dumps(expected, allow_nan=False).encode()):
+            raise ValueError("Grade identity or outcome mismatch")
+        reason = result.get("local_zero")
+        roles_seen = {c["role"] for c in result["calls"]}
+        if reason is None:
+            if roles_seen != {"simulator", "grader"}:
+                raise ValueError("Missing paid grade")
+        else:
+            if (reason not in {"max_steps", "too_many_errors", "context_window_exceeded"}
+                    or roles_seen != {"simulator"} or reward != 0 or stop != reason):
+                raise ValueError("Invalid local grade evidence")
+            zeros += 1
+        for call in result["calls"]:
+            totals[call["role"]] += call["cost_microusd"]
+    if zeros != local or any(totals[r] != costs["roles_microusd"][r] for r in ("simulator","grader")):
+        raise ValueError("Support cost or local grade count mismatch")
+
+
 def confirm_receipts(folder, fingerprint, costs, trials):
     """Require independent provider checks for both private ledgers."""
     import actor_meter
@@ -363,10 +403,14 @@ def confirm_receipts(folder, fingerprint, costs, trials):
     expected = dict(actor=roles["actor"], support=roles["simulator"] + roles["grader"])
     if costs["total_microusd"] != sum(expected.values()):
         raise ValueError("Inconsistent role charges")
+    local = costs.get("local_zero_trials", 0)
+    if type(local) is not int or not 0 <= local <= trials:
+        raise ValueError("Invalid local grade count")
+    _verify_grades(folder, costs, trials, local)
     proofs = {}
     for role, amount in expected.items():
         proof = actor_meter.verify_receipts(folder, fingerprint, role)
-        minimum = trials if role == "actor" else 2 * trials
+        minimum = trials if role == "actor" else 2 * trials - local
         if (proof["spent_microusd"] != amount or proof["calls"] < minimum
                 or not re.fullmatch("[0-9a-f]{64}", proof["sha256"])
                 or proof["sha256"] in proofs.values()):

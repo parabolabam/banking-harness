@@ -108,6 +108,49 @@ class TransportTests(unittest.TestCase):
         self.assertNotIn("reasoning", request)
         self.assertEqual(self.post.call_count, 2)
 
+    def save_slots(self, binding, results):
+        slots = []
+        for row in results:
+            task, seed, index, outcome = binding.slots[row.id]
+            slots.append((index,task,row.trial,seed,row.id,outcome))
+        (self.root/"slots.json").write_bytes(json.dumps(sorted(slots)).encode())
+
+    def test_premature_zero_has_no_paid_grader(self):
+        def grade(simulation, **kwargs):
+            simulation.termination_reason = "max_steps"
+            return Obj(reward=0., reward_basis=None)
+        self.simulation.evaluate_simulation = grade
+        with self.session() as binding:
+            results = self.run_four()
+        report = binding.report(results)
+        self.assertEqual(report["roles_microusd"], dict(actor=12, simulator=12, grader=0))
+        self.assertEqual(report["local_zero_trials"], 4)
+        self.assertEqual(self.post.call_count, 4)
+        self.assertEqual(runner.audit_trials([self.task.id], results, bool)["passed"], 0)
+        self.assertEqual(json.loads((self.root/"grade-1.json").read_bytes())["outcome"], [0., "max_steps"])
+
+        self.save_slots(binding, results)
+        proofs = [dict(calls=4,spent_microusd=12,sha256=k*64) for k in "ab"]
+        with patch.object(actor_meter, "verify_receipts", side_effect=proofs):
+            self.assertEqual(len(runner.confirm_receipts(self.root, "a"*64, report, 4)), 2)
+        path = self.root/"grade-1.json"
+        self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        grade = json.loads(path.read_bytes())
+        for change in (dict(seed=99), dict(task="other"), dict(outcome=[False, "max_steps"]),
+                       dict(outcome=[1, "max_steps"])):
+            path.write_text(json.dumps(dict(grade, **change)))
+            with patch.object(actor_meter, "verify_receipts", side_effect=proofs), self.assertRaises(ValueError):
+                runner.confirm_receipts(self.root, "a"*64, report, 4)
+
+    def test_preserve_grade_on_missing_receipt(self):
+        self.simulation.evaluate_simulation = lambda **kw: Obj(reward=1)
+        with self.assertRaises(ValueError), self.session():
+            self.batch.run_single_task(self.config, self.task, seed=9)
+        grade = json.loads((self.root/"grade-1.json").read_bytes())
+        self.assertEqual(grade["outcome"], [1, "agent_stop"])
+        self.assertEqual(grade["seed"], 9)
+        self.assertEqual(self.post.call_count, 1)
+
     def test_full_trial_accounting(self):
         with self.session() as binding:
             results = self.run_four()
@@ -262,12 +305,23 @@ class TransportTests(unittest.TestCase):
             binding.report(results)
 
     def test_inconsistent_role_receipts(self):
-        costs = dict(actor=12, simulator=12, grader=12)
-        expected = dict(roles_microusd=costs, total_microusd=36)
+        with self.session() as binding:
+            results = self.run_four()
+        expected = binding.report(results)
+        self.save_slots(binding, results)
         proofs = [dict(calls=4, spent_microusd=12, sha256="a"*64),
                   dict(calls=8, spent_microusd=24, sha256="b"*64)]
         with patch.object(actor_meter, "verify_receipts", side_effect=proofs):
             self.assertEqual(len(runner.confirm_receipts(self.root, "c"*64, expected, 4)), 2)
+        split = dict(expected, roles_microusd=dict(actor=12,simulator=15,grader=9))
+        with patch.object(actor_meter, "verify_receipts", side_effect=proofs), self.assertRaises(ValueError):
+            runner.confirm_receipts(self.root, "c"*64, split, 4)
+        path = self.root/"grade-2.json"
+        grade = path.read_bytes()
+        path.write_text("{}")
+        with patch.object(actor_meter, "verify_receipts", side_effect=proofs), self.assertRaises(ValueError):
+            runner.confirm_receipts(self.root, "c"*64, expected, 4)
+        path.write_bytes(grade)
         for change in (dict(spent_microusd=23), dict(calls=7), dict(sha256="a"*64)):
             with patch.object(actor_meter, "verify_receipts", side_effect=[proofs[0], dict(proofs[1], **change)]):
                 with self.assertRaises(ValueError):

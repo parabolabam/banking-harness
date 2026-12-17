@@ -72,7 +72,7 @@ class _Binding:
                     or _outcome(result, result.reward_info) != self.outcome):
                 raise ValueError("Incomplete trial or mismatched simulation")
             self.actor.close_trial()
-            self.meter.close_trial()
+            self.meter.close_trial(local_zero=self.local_zero)
             self.slots[result.id] = (task.id, seed, self.index, self.outcome)
             return result
         except BaseException:
@@ -99,6 +99,12 @@ class _Binding:
             self.graded = role == "grader"
             if self.graded:
                 self.outcome = _outcome(simulation, result)
+                self.meter.save_grade(self.index, self.task.id, self.seed, simulation.id, self.outcome)
+                self.local_zero = None
+                if (result.reward == 0 and getattr(result, "reward_basis", False) is None
+                        and simulation.termination_reason in {"max_steps", "too_many_errors", "context_window_exceeded"}
+                        and not any(c["role"] == "grader" for c in self.meter.calls)):
+                    self.local_zero = simulation.termination_reason
             return result
         except BaseException:
             self.failed = True
@@ -133,7 +139,8 @@ class _Binding:
             raise ValueError("Duplicate trial")
         costs = dict(actor=self.actor.report(count), **self.meter.report(count))
         digest = hashlib.sha256(json.dumps(sorted(mapping)).encode()).hexdigest()
-        return dict(roles_microusd=costs, total_microusd=sum(costs.values()), slots_sha256=digest)
+        return dict(roles_microusd=costs, total_microusd=sum(costs.values()), slots_sha256=digest,
+                    local_zero_trials=len(self.meter.local_zeros))
 
 
 @contextmanager
