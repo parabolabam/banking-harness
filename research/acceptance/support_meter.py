@@ -28,7 +28,9 @@ def _route(role, name, amount, trial):
     return dict(models=[card], max_output_tokens=maximum)
 
 
-def plan(simulator, grader, simulator_limit, grader_limit, trial):
+def plan(simulator, grader, simulator_limit, grader_limit, trial, *, simulator_bound=131072):
+    if type(simulator_bound) is not int or simulator_bound not in (131072, 262144):
+        raise ValueError("Invalid simulator input bound")
     amounts = dict(simulator=simulator_limit, grader=grader_limit)
     routes = dict(simulator=simulator, grader=grader)
     if any(type(n) is not int or not 0 < n <= CAP for n in (*amounts.values(), trial)):
@@ -38,6 +40,10 @@ def plan(simulator, grader, simulator_limit, grader_limit, trial):
         raise ValueError("Invalid combined limit")
     cards = {role: _route(role, routes[role], amounts[role], min(trial, amounts[role]))
              for role in ROLES}
+    sim = cards["simulator"]
+    sim["models"][0]["input_bound"] = simulator_bound
+    if paid.reservation(sim["models"][0], sim["max_output_tokens"]) > simulator_limit:
+        raise ValueError("Simulator reservation exceeds the role limit")
     minimum = sum(paid.reservation(c["models"][0], c["max_output_tokens"]) for c in cards.values())
     if trial < minimum:
         raise ValueError("Trial cannot fund both roles")
@@ -48,7 +54,8 @@ def plan(simulator, grader, simulator_limit, grader_limit, trial):
 def validate(cfg):
     limits = cfg["limits"]
     expected = plan(*(cfg[r]["models"][0]["variant"] for r in ROLES),
-                    *(limits["roles"][r] for r in ROLES), limits["trial"])
+                    *(limits["roles"][r] for r in ROLES), limits["trial"],
+                    simulator_bound=cfg["simulator"]["models"][0]["input_bound"])
     if json.dumps(expected, sort_keys=True) != json.dumps(cfg, sort_keys=True):
         raise ValueError("Support plan drift")
     return expected

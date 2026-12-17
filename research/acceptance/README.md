@@ -304,3 +304,13 @@ Use a separate generation with a new manifest, a private directory and four dist
 The guard checks all prior claims, ledger registrations and settlements from v2 onward.
 The transport counts each evaluator entry before the evaluator returns a grade.
 If the evidence indicates a grade or leaves its status uncertain, stop automatic recovery.
+
+## Simulator request limit
+
+The v5 simulator stopped before dispatch when a request exceeded 65,536 bytes.
+Four trials had grades. The automatic recovery gate rejects this attempt.
+
+From generation 6, the simulator permits up to 131,072 bytes per request.
+The meter reserves 34,816 microUSD for 262,144 input tokens and 4,096 output tokens at the locked rates.
+The meter rejects an oversized request before it reserves funds. It preserves the full message history.
+The actor and grader limits stay the same. The new limit does not authorize a new sample.

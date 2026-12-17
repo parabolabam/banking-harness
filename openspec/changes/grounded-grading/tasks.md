@@ -310,3 +310,14 @@ Go tests, Go vet and strict OpenSpec validation passed. Local Docker reported a 
 
 All 92 adapter tests and 20 synthetic trials passed. Go tests, Go vet and strict OpenSpec validation passed.
 A local Docker database I/O error prevented the local container check.
+
+## 32. Simulator request limit (#26, #28, milestone 10)
+
+- [x] 32.1 Reproduce the request size stop with a synthetic museum message.
+- [x] 32.2 Increase the simulator reserve and reject insufficient funds before dispatch.
+- [x] 32.3 Verify the larger ticket with the pinned runtime and synthetic data.
+
+The v5 sample stopped after four complete trials. An independent reviewer confirmed the stop and the budget checks.
+The provider receipts account for all 136 calls. No official score exists. The gate blocks automatic recovery.
+All 93 adapter tests and 20 synthetic trials passed. Go tests, Go vet and strict OpenSpec validation passed.
+The local Docker database I/O error persists.

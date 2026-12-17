@@ -44,6 +44,24 @@ class TransportTests(unittest.TestCase):
         self.task = Obj(id="synthetic")
         self.messages = [dict(role="user", content="fixture")]
 
+    def test_long_simulator_history(self):
+        import selector_run
+        with self.assertRaisesRegex(ValueError, "Simulator reservation"):
+            selector_run.profile(500000, 34815, 500000, generation=6)
+        cfg = selector_run.profile(500000, 500000, 3000000, generation=6)["support_meter"]
+        self.messages = [dict(role="user", content="museum " * 12000)]
+        with self.assertRaisesRegex(actor_meter.BudgetPause, "Support context limit"):
+            self.meter.send(1, "simulator", self.messages, seed=1)
+        meter = support_meter.Meter(self.root/"long", "b"*64, cfg)
+        with patch.object(meter.db, "reserve", wraps=meter.db.reserve) as reserve:
+            meter.send(1, "simulator", self.messages, seed=1)
+            self.messages[0]["content"] = "é" * 65536
+            with self.assertRaisesRegex(actor_meter.BudgetPause, "Support context limit"):
+                meter.send(1, "simulator", self.messages, seed=1)
+            reserve.assert_called_once_with("1", "simulator", 34816)
+        self.assertEqual(self.post.call_count, 1)
+        self.assertEqual(cfg["grader"]["models"][0]["input_bound"], 131072)
+
     def reply(self, data):
         req = json.loads(data)
         self.assertEqual(req["input"], self.messages)
