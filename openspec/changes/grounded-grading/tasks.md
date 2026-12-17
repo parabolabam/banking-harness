@@ -363,3 +363,15 @@ All 1,951 calls have receipts. No v7 payment remains open. No full official scor
 The synthetic test reproduced the rejection with a mixed message. The exact field in the original response remains unknown.
 All 97 adapter tests and 20 synthetic runtime trials passed. Go tests, Go vet and strict OpenSpec validation passed.
 The local Docker database I/O error persists.
+
+## 37. Simulator diagnostics (#26, #28, milestone 10)
+
+- [x] 37.1 Identify each failed simulator response check without response text.
+- [x] 37.2 Check provider errors before access to optional fields.
+- [x] 37.3 Reconcile all v8 charges and verify the stop with an independent reviewer.
+
+The v8 sample completed two trials. The provider reported a normal stop on the last call.
+The original error cannot distinguish an adapter defect from an invalid simulator reply.
+All 44 receipts match the account. The gate blocks automatic recovery. No official score exists.
+All 97 adapter tests and 20 synthetic trials passed. Go tests, Go vet and strict OpenSpec validation passed.
+The local Docker database I/O error persists.

@@ -440,9 +440,29 @@ class ChatTests(unittest.TestCase):
             fetch.assert_called_once_with("/chat/completions", b'{}')
             self.assertEqual(call["cost_microusd"],3)
             self.assertEqual(json.loads(data)["output"][0]["content"][0]["text"],"Ready")
-            for change in (dict(finish_reason="length"),dict(message=dict(role="assistant",content="x",tool_calls=[{}]))):
+            for reason, change in (
+                ("provider error",dict(error="fixture")),
+                ("choice index",dict(index=1)),
+                ("finish reason",dict(finish_reason="length")),
+                ("finish reason",dict(message=dict(role="assistant",content="x",tool_calls=[{}]))),
+                ("role",dict(message=dict(role="user",content="fixture"))),
+                ("legacy call",dict(message=dict(role="assistant",function_call={"name":"fixture"}))),
+                ("refusal",dict(message=dict(role="assistant",refusal="fixture"))),
+                ("content type",dict(message=dict(role="assistant",content=["fixture"]))),
+                ("empty text",dict(message=dict(role="assistant",content="  "))),
+                ("missing text",dict(message=dict(role="assistant",content=None))),
+            ):
                 fetch.return_value=json.dumps(dict(reply,choices=[dict(reply["choices"][0],**change)])).encode()
-                with self.assertRaises(ValueError):
+                with self.assertRaisesRegex(ValueError, "^Simulator " + reason + "$"):
+                    meter.exchange(b'{}')
+            for response, reason in (
+                (dict(error="fixture"), "provider error"),
+                (dict(choices=[dict(error="fixture")]), "provider error"),
+                (dict(choices=[]), "choice envelope"),
+                (dict(choices=[dict(message=None)]), "message envelope"),
+            ):
+                fetch.return_value=json.dumps(response).encode()
+                with self.assertRaisesRegex(ValueError, "^Simulator " + reason + "$"):
                     meter.exchange(b'{}')
 
     def test_simulator_tool_chat(self):

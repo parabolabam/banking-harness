@@ -80,15 +80,36 @@ class Chat(openrouter.Meter):
         except openrouter.HTTPError as exc:
             raise BudgetPause(f"Simulator HTTP {exc.code}. Reconcile usage.") from None
         result = json.loads(data, parse_float=openrouter.Decimal, object_pairs_hook=openrouter.unique_object)
-        choice, = result["choices"]
-        message = choice["message"]
+        # Only static failure codes may enter the diagnostic trace.
+        if not isinstance(result, dict) or result.get("error"):
+            raise ValueError("Simulator provider error")
+        choices = result.get("choices")
+        if not isinstance(choices,list) or len(choices) != 1 or not isinstance(choices[0],dict):
+            raise ValueError("Simulator choice envelope")
+        choice = choices[0]
+        if choice.get("error"):
+            raise ValueError("Simulator provider error")
+        message = choice.get("message")
+        if not isinstance(message,dict):
+            raise ValueError("Simulator message envelope")
         calls = message.get("tool_calls")
-        if (result.get("error") or choice.get("error") or choice.get("index") != 0
-                or choice.get("finish_reason") != ("tool_calls" if calls else "stop") or message.get("role") != "assistant"
-                or message.get("function_call") or message.get("refusal")
-                or calls and message.get("content") is not None and not isinstance(message["content"], str)
-                or not calls and (not isinstance(message.get("content"), str) or not message["content"].strip())):
-            raise ValueError("Expected a single complete simulator answer")
+        if choice.get("index") != 0:
+            raise ValueError("Simulator choice index")
+        if choice.get("finish_reason") != ("tool_calls" if calls else "stop"):
+            raise ValueError("Simulator finish reason")
+        if message.get("role") != "assistant":
+            raise ValueError("Simulator role")
+        if message.get("function_call"):
+            raise ValueError("Simulator legacy call")
+        if message.get("refusal"):
+            raise ValueError("Simulator refusal")
+        content = message.get("content")
+        if content is not None and not isinstance(content, str):
+            raise ValueError("Simulator content type")
+        if not calls and content is None:
+            raise ValueError("Simulator missing text")
+        if not calls and not content.strip():
+            raise ValueError("Simulator empty text")
         usage = result["usage"]
         usage.update(input_tokens=usage["prompt_tokens"], output_tokens=usage["completion_tokens"])
         call = self.charge_record(result)
