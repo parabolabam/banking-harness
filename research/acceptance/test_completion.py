@@ -78,3 +78,39 @@ class CompletionTests(unittest.TestCase):
         self.meter.send.side_effect = lambda *args: b'{"status":"incomplete",' + self.send(*args)[1:]
         with self.assertRaises(ValueError):
             complete(self.meter, 1, "simulator", **self.request)
+
+    def test_simulator_tool_round_trip(self):
+        tool = dict(type="function", function=dict(name="clock", description="Time",
+                    parameters=dict(type="object",properties={})))
+        call = dict(type="function",id="call-1",function=dict(name="clock",arguments="{}"))
+        req = dict(self.request,seed=2,tools=[tool],tool_choice="auto")
+        self.meter.send.side_effect = lambda *a,**kw: (self.send(*a) and
+            json.dumps(dict(simulator_calls=[call])).encode())
+        reply = complete(self.meter,1,"simulator",**req)
+        self.assertEqual(reply.choices[0].message.tool_calls[0].function.name,"clock")
+        self.assertEqual(reply.choices[0].finish_reason,"tool_calls")
+        req["messages"] = [*self.messages,dict(role="assistant",content=None,tool_calls=[dict(call,name="clock")]),
+                           dict(role="tool",tool_call_id="call-1",content="noon")]
+        self.meter.send.side_effect = lambda *a,**kw:self.send(*a)
+        self.assertEqual(complete(self.meter,1,"simulator",**req).choices[0].message.content,"Yes")
+        self.assertNotIn("name",self.meter.send.call_args.args[2][-2]["tool_calls"][0])
+        for key,val in (("tool_call_id","wrong"),("role","assistant")):
+            bad = [*req["messages"][:-1], dict(req["messages"][-1],**{key:val})]
+            with self.assertRaises(ValueError):
+                complete(self.meter,1,"simulator",**dict(req,messages=bad))
+        self.assertEqual(self.meter.send.call_count,2)
+        self.meter.cfg["grader"] = self.meter.cfg["simulator"]
+        with self.assertRaises(ValueError):
+            complete(self.meter,1,"grader",**req)
+
+    def test_invalid_simulator_arguments_and_repeated_id(self):
+        from completion import simulator_history
+        tools = [dict(type="function",function=dict(name="clock",parameters=dict(
+            type="object",properties={},additionalProperties=False)))]
+        def pair(args):
+            call = dict(type="function",id="a",function=dict(name="clock",arguments=args))
+            return [dict(role="assistant",content=None,tool_calls=[call]),
+                    dict(role="tool",content="noon",tool_call_id="a")]
+        for history in [pair('{"x":1}'),pair("{}")*2]:
+            with self.assertRaises(ValueError):
+                simulator_history(history,tools)

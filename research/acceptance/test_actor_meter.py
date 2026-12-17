@@ -464,3 +464,31 @@ class SelectorTests(unittest.TestCase):
         with patch.object(r,"runtime",return_value=Obj()):
             with self.assertRaises(ValueError):
                 r.execute(record,[],Path("."),Obj(),upstream=Path("."),internal=Path("."),approval=approval)
+
+    def test_incident_requires_zero_activity(self):
+        import selector_run as r
+        with tempfile.TemporaryDirectory() as tmp:
+            base=Path(tmp)
+            cfg=r.profile(100000,100000,500000)
+            folder=base/"attempt"
+            folder.mkdir()
+            prior=dict(config=cfg,knowledge={"test":"a"},internal="a"*64,revision="first")
+            (base/"record.json").write_bytes(r.encode(prior))
+            claim=base/"claim"
+            fp=r.hashlib.sha256(r.encode(prior)).hexdigest()
+            claim.write_text(fp)
+            account=m.openrouter.cumulative
+            self.enterContext(patch.object(account,"ACCOUNT",base/"central.sqlite"))
+            account.initialize(0,0,900000,"b"*64)
+            for role,name in m.LEDGERS.items():
+                ledger=m.Ledger(folder/name,m.ledger_fingerprint(fp,role),cfg[role+"_meter"]["limits"])
+                account.preflight(ledger)
+            fresh=dict(prior,revision="next")
+            r.empty_incident(claim,base,fresh)
+            for changed in (prior,dict(fresh,internal="b"*64),dict(fresh,knowledge={}),
+                            dict(fresh,config=r.profile(100001,100000,500000))):
+                with self.assertRaises(ValueError):
+                    r.empty_incident(claim,base,changed)
+            ledger.reserve("1","simulator",1)
+            with self.assertRaises(ValueError):
+                r.empty_incident(claim,base,fresh)

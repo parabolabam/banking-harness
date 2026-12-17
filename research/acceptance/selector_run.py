@@ -1,6 +1,8 @@
 """Freeze a single selector profile. No task data enters the profile."""
 from types import SimpleNamespace
 import hashlib
+from contextlib import closing
+import sqlite3
 import json
 import os
 from pathlib import Path
@@ -92,7 +94,34 @@ def seal(cfg, upstream, internal, framework):
     return record, docs
 
 
-def execute(record, docs, folder, framework, *, upstream, internal, approval):
+def empty_incident(claim, base, record):
+    """Require two registered but completely unused meters and an unchanged candidate."""
+    fp = claim.read_text()
+    prior = json.loads((base/"record.json").read_bytes(),object_pairs_hook=runner._unique_object)
+    if hashlib.sha256(encode(prior)).hexdigest() != fp or prior["revision"] == record["revision"]:
+        raise ValueError("Expected a separate incident manifest")
+    with actor_meter.openrouter.cumulative._account() as account:
+        for role,name in actor_meter.LEDGERS.items():
+            key = actor_meter.ledger_fingerprint(fp,role)
+            path = (base/"attempt"/name).resolve(strict=True)
+            with closing(sqlite3.connect(path.as_uri()+"?mode=ro",uri=True)) as ledger:
+                (spec,), = ledger.execute("SELECT spec FROM run WHERE id=1")
+                if (json.loads(spec) != [key,prior["config"][role+"_meter"]["limits"]]
+                        or ledger.execute("SELECT 1 FROM calls LIMIT 1").fetchone()
+                        or account.execute("SELECT path,spec FROM plans WHERE fingerprint=?",(key,)).fetchall()
+                            != [(str(path),spec)]
+                        or any(account.execute(f"SELECT 1 FROM {table} WHERE fingerprint=?",(key,)).fetchone()
+                               for table in ("charges","results","attestations"))):
+                    raise ValueError("Prior meter has activity or lacks registration")
+    prior["revision"] = record["revision"]
+    for file in ("selector_run.py","completion.py"):
+        prior["config"]["adapter"][file] = record["config"]["adapter"][file]
+    prior["config"]["support_meter"]["source"] = record["config"]["support_meter"]["source"]
+    if encode(prior) != encode(record):
+        raise ValueError("Candidate, limits, corpus or environment changed")
+
+
+def execute(record, docs, folder, framework, *, upstream, internal, approval, incident=None):
     if hashlib.sha256(encode(record)).hexdigest() != approval:
         raise ValueError("Missing approval or changed manifest")
     trusted = runtime(upstream)
@@ -112,6 +141,9 @@ def execute(record, docs, folder, framework, *, upstream, internal, approval):
     previous = os.umask(0o077)
     try:
         claim = internal.parent/"official-banking-knowledge-v1.started"
+        if incident is not None:
+            empty_incident(claim,incident,record)
+            claim = claim.with_suffix(".transport.started")
         with claim.open("xb") as stream:
             stream.write(approval.encode())
         return _domain(record,docs,folder,framework)

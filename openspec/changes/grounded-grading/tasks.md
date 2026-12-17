@@ -188,3 +188,9 @@ Keep step 16.5 open. No official trial took place.
 - [x] 20.4 Check the exact policy, corpus, answer, source revision, prices and budget before a run.
 - [x] 20.5 Test all four trial slots with three synthetic roles. Reject a second attempt.
 - [ ] 20.6 Verify the full frozen domain, every slot and all provider receipts independently.
+
+## 21. Simulator interface (#26, #28, milestone 10)
+
+- [x] 21.1 Verify user tool requests and responses with an independent clock fixture.
+- [x] 21.2 Reject duplicate IDs, unknown tools and invalid parameters. Keep the actor isolated.
+- [x] 21.3 Require two empty registered ledgers for a separate transport plan after a startup incident.

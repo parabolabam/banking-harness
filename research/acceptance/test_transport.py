@@ -293,3 +293,28 @@ class ChatTests(unittest.TestCase):
                 fetch.return_value=json.dumps(dict(reply,choices=[dict(reply["choices"][0],**change)])).encode()
                 with self.assertRaises(ValueError):
                     meter.exchange(b'{}')
+
+    def test_simulator_tool_chat(self):
+        import completion
+        cfg = actor_meter.plan("openai/gpt-6-luna@low:openai",500000,200000)
+        card, = cfg["models"]
+        call = dict(type="function",id="clock-1",function=dict(name="clock",arguments="{}"))
+        tools = [dict(type="function",function=dict(name="clock",parameters=dict(type="object")))]
+        reply = dict(model=card["id"], choices=[dict(index=0, finish_reason="tool_calls",
+            message=dict(role="assistant", content=None,tool_calls=[call]))],
+            usage=dict(prompt_tokens=10,completion_tokens=3,cost=0.0000025),
+            openrouter_metadata=dict(attempt=1,requested=card["id"],is_byok=False,
+                endpoints=dict(available=[dict(selected=True,model=card["id"],provider=card["provider"])])))
+        with TemporaryDirectory() as tmp, patch.object(actor_meter.openrouter,"check_prices"), patch.object(
+                actor_meter.openrouter,"fetch",return_value=json.dumps(reply).encode()) as fetch:
+            meter = support_meter.Meter(Path(tmp),"d"*64,support_meter.plan(
+                card["variant"],support_meter.ASSERTION_MODEL,500000,500000,500000))
+            response = completion.complete(meter,1,"simulator",model=card["id"],seed=7,tools=tools,
+                tool_choice="auto",messages=[dict(role="user",content="Time?")])
+            self.assertEqual(response.choices[0].message.tool_calls[0].id,"clock-1")
+            self.assertEqual(json.loads(fetch.call_args.args[1])["tools"],tools)
+            self.assertEqual(meter.db.trial_spend("1"),3)
+            call["function"]["name"]="other"
+            fetch.return_value=json.dumps(reply).encode()
+            with self.assertRaises(ValueError):
+                meter.send(1,"simulator",[dict(role="user",content="Time?")],seed=7,tools=tools)

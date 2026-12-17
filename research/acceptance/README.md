@@ -198,3 +198,16 @@ The selector accepts only the default assistant greeting or an empty history.
 A valid empty selection retains the original abstention. The upstream evaluator decides the outcome.
 A changed selection, citation or source blocks the run. The runner cannot resume an interrupted plan.
 A receipt check does not validate a score.
+
+## Simulator tools and startup incidents
+
+Only the seeded user simulator can request its own tools. The pinned environment supplies the schemas.
+The simulator checks call IDs and arguments. The pinned environment executes the tools.
+The actor and the assertion model receive no simulator tools.
+The runtime uses the pinned JSON Schema validator for parameter checks.
+
+If a startup incident leaves both registered ledgers empty, preserve the original record and claim.
+A separate transport plan requires zero reservations, charges, results and attestations on both original ledgers.
+The guard compares the candidate, corpus, limits, runtime and internal evidence.
+It permits a separate source revision for the simulator interface. The new claim is exclusive.
+A paid attempt cannot use this path.

@@ -47,6 +47,12 @@ def _text(raw):
 
 
 def complete(meter, index, role, **kwargs):
+    tools = None
+    if role == "simulator" and kwargs.get("tool_choice") == "auto" and "seed" in kwargs:
+        tools = kwargs.pop("tools",None)
+        kwargs.pop("tool_choice")
+        if not tools:
+            raise ValueError("Missing simulator tools")
     if role == "grader":
         card = meter.cfg[role]["models"][0]
         if "upstream_id" in card:
@@ -65,7 +71,9 @@ def complete(meter, index, role, **kwargs):
     if not isinstance(messages, list) or not messages:
         raise ValueError("Expected text messages")
     clean = []
-    for message in messages:
+    if tools:
+        clean, names = simulator_history(messages,tools)
+    for message in ([] if tools else messages):
         if (not isinstance(message, dict) or message.get("role") not in ("system", "assistant", "user")
                 or not isinstance(message.get("content"), str)
                 or set(message) - {"role", "content", "tool_calls"}
@@ -77,7 +85,14 @@ def complete(meter, index, role, **kwargs):
         if type(kwargs["seed"]) is not int or not 0 <= kwargs["seed"] <= 2**31 - 1:
             raise ValueError("Invalid support seed")
         options["seed"] = kwargs["seed"]
-    text = _text(meter.send(index, role, clean, **options))
+    if tools:
+        options["tools"] = tools
+    raw = meter.send(index, role, clean, **options)
+    value = json.loads(raw,object_pairs_hook=_unique,parse_constant=_invalid) if tools else {}
+    calls = simulator_calls(value["simulator_calls"],names) if set(value)=={"simulator_calls"} else None
+    if calls and {c.id for c in calls} & {m["tool_call_id"] for m in clean if m["role"]=="tool"}:
+        raise ValueError("Reused simulator call ID")
+    text = None if calls else _text(raw)
     call = meter.calls[-1]
     cost = float(call["cost_usd"])
     if (call["role"] != role or not math.isfinite(cost) or cost <= 0
@@ -85,6 +100,73 @@ def complete(meter, index, role, **kwargs):
             or type(call["output_tokens"]) is not int or call["output_tokens"] < 0):
         raise ValueError("Invalid support receipt")
     usage = _Record(prompt_tokens=call["input_tokens"], completion_tokens=call["output_tokens"])
-    answer = _Record(role="assistant", content=text, tool_calls=None)
-    return _Record(model=kwargs["model"], choices=[_Record(message=answer, finish_reason="stop")],
+    answer = _Record(role="assistant", content=text, tool_calls=calls)
+    return _Record(model=kwargs["model"], choices=[_Record(message=answer, finish_reason="tool_calls" if calls else "stop")],
                    usage=usage, cost_usd=cost)
+
+
+def simulator_calls(calls, names):
+    if not isinstance(calls,list) or not calls or len(calls)>64:
+        raise ValueError("Expected simulator calls")
+    result = []
+    for item in calls:
+        fn = item["function"]
+        if (item["type"] != "function" or not isinstance(item["id"],str) or not item["id"]
+                or fn["name"] not in names or item.get("name",fn["name"]) != fn["name"]
+                or not isinstance(fn["arguments"],str)
+                or not isinstance(json.loads(fn["arguments"],object_pairs_hook=_unique,
+                                             parse_constant=_invalid),dict)):
+            raise ValueError("Invalid simulator tool request")
+        schema = names[fn["name"]]
+        args = json.loads(fn["arguments"])
+        if not set(args) <= set(schema.get("properties", {})):
+            raise ValueError("Unknown simulator argument")
+        if schema.get("properties") or set(schema) - {"type", "properties", "additionalProperties"}:
+            from jsonschema import Draft202012Validator
+            from referencing import Registry
+            if not Draft202012Validator(schema,registry=Registry()).is_valid(args):
+                raise ValueError("Invalid simulator arguments")
+        result.append(_Record(type="function",id=item["id"],
+                              function=_Record(name=fn["name"],arguments=fn["arguments"])))
+    if len({item.id for item in result}) != len(result):
+        raise ValueError("Repeated tool call ID")
+    return result
+
+
+def simulator_history(messages, tools):
+    if not isinstance(tools,list) or not tools or not isinstance(messages,list) or not messages:
+        raise ValueError("Missing simulator tools or messages")
+    names = {}
+    for tool in tools:
+        fn = tool["function"]
+        name = fn["name"]
+        if (tool["type"] != "function" or not isinstance(name,str) or not name.strip()
+                or name in names or not isinstance(fn["parameters"],dict)):
+            raise ValueError("Invalid simulator tool")
+        names[name] = fn["parameters"]
+    clean, pending, used = [], set(), set()
+    for item in messages:
+        role, content = item["role"], item["content"]
+        if pending:
+            if (role != "tool" or set(item) != {"role","content","tool_call_id"}
+                    or item["tool_call_id"] not in pending or not isinstance(content,str)):
+                raise ValueError("Invalid simulator tool result")
+            pending.remove(item["tool_call_id"])
+            clean.append(dict(item))
+        elif (role == "assistant" and item.get("tool_calls") and
+              set(item) == {"role","content","tool_calls"} and (content is None or isinstance(content,str))):
+            calls = simulator_calls(item["tool_calls"],names)
+            pending.update(call.id for call in calls)
+            if pending & used:
+                raise ValueError("Reused simulator call ID")
+            used.update(pending)
+            clean.append(dict(role=role,content=content,tool_calls=calls))
+        elif (role in ("system","user","assistant") and isinstance(content,str)
+              and (set(item) == {"role","content"} or role=="assistant" and
+                   set(item)=={"role","content","tool_calls"} and item["tool_calls"] is None)):
+            clean.append(dict(role=role,content=content))
+        else:
+            raise ValueError("Unsupported simulator message")
+    if pending:
+        raise ValueError("Missing simulator tool result")
+    return clean, names

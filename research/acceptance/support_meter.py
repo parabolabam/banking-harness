@@ -64,14 +64,20 @@ class Chat(openrouter.Meter):
         result = json.loads(data, parse_float=openrouter.Decimal, object_pairs_hook=openrouter.unique_object)
         choice, = result["choices"]
         message = choice["message"]
+        calls = message.get("tool_calls")
         if (result.get("error") or choice.get("error") or choice.get("index") != 0
-                or choice.get("finish_reason") != "stop" or message.get("role") != "assistant"
-                or message.get("tool_calls") or message.get("function_call") or message.get("refusal")
-                or not isinstance(message.get("content"), str) or not message["content"].strip()):
+                or choice.get("finish_reason") != ("tool_calls" if calls else "stop") or message.get("role") != "assistant"
+                or message.get("function_call") or message.get("refusal")
+                or calls and message.get("content") not in (None,"")
+                or not calls and (not isinstance(message.get("content"), str) or not message["content"].strip())):
             raise ValueError("Expected a single complete simulator answer")
         usage = result["usage"]
         usage.update(input_tokens=usage["prompt_tokens"], output_tokens=usage["completion_tokens"])
         call = self.charge_record(result)
+        if calls:
+            from completion import simulator_calls
+            names = {t["function"]["name"]:t["function"]["parameters"] for t in json.loads(body).get("tools",[])}
+            return json.dumps(dict(simulator_calls=simulator_calls(calls,names))).encode(), call
         item = dict(type="message", role="assistant", content=[dict(type="output_text", text=message["content"])])
         return json.dumps(dict(status="completed", output=[item])).encode(), call
 
@@ -111,13 +117,18 @@ class Meter:
         self.active = False
         self.calls = []
 
-    def send(self, index, role, messages, *, seed=None):
+    def send(self, index, role, messages, *, seed=None, tools=None):
         with self.lock:
             if self.closed or self.db.pending():
                 raise BudgetPause("Closed or interrupted support meter")
+            if tools is not None:
+                from completion import simulator_history
+                if role != "simulator" or seed is None:
+                    raise ValueError("Only a seeded simulator may use tools")
+                messages,_ = simulator_history(messages,tools)
             if (type(index) is not int or index <= 0 or index not in (self.index, self.index + 1)
                     or role not in ROLES or not isinstance(messages, list) or not messages
-                    or any(not isinstance(m, dict) or set(m) != {"role", "content"}
+                    or tools is None and any(not isinstance(m, dict) or set(m) != {"role", "content"}
                            or m["role"] not in ("user", "assistant", "system")
                            or not isinstance(m["content"], str) for m in messages)):
                 raise ValueError("Invalid support request")
@@ -145,6 +156,8 @@ class Meter:
                     raise ValueError("Invalid support seed")
                 if role != "simulator":
                     raise ValueError("Only the simulator accepts a seed")
+                if tools:
+                    request.update(tools=tools, tool_choice="auto")
                 request["seed"] = seed
                 request["messages"] = request.pop("input")
                 request["max_tokens"] = request.pop("max_output_tokens")
