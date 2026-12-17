@@ -152,3 +152,19 @@ The candidate SHALL pass every trial of every development case without unresolve
 #### Scenario: Contradictory knowledge evidence
 - **WHEN** a response matches required words while denying the claimed capability
 - **THEN** flag the contradiction for review and withhold credit. Require an observed search with the configured limit and citations to the retrieved evidence.
+
+### Requirement: Separate evidence review under protocol 2
+
+The evaluator SHALL preserve all prior grades, claims, answers and charges. It SHALL require all original cases and both independent cohorts.
+
+#### Scenario: A source prohibits an action
+- **WHEN** an exact required passage triggers the lexical denial check
+- **THEN** verify the original search, source bytes, coverage, restrictions and citations before semantic review. Require both judges to confirm the direction of the claim and its applicability.
+
+#### Scenario: A response changes a permission
+- **WHEN** a response adds or removes a denial, cites an unrelated passage or omits required evidence
+- **THEN** withhold credit. A judge cannot override these failures.
+
+#### Scenario: Ordered review
+- **WHEN** the evaluator checks a new stage
+- **THEN** require a complete proof for the previous stage. Preserve the frozen actor and all four trials per case. Refuse new calls on an existing attempt.

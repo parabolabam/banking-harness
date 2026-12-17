@@ -153,3 +153,11 @@ The fixtures contain no official tasks. The official execution gate remains clos
 - [x] 17.2 Check the full unused financial calibration limit before the first request.
 - [x] 17.3 Reject an empty provider key before a charge enters the shared account.
 - [x] 17.4 Use the same cap for the financial controls and the independent replay. Preserve both full judge reservations.
+
+## 18. Protocol 2 (#26, #28, milestone 10)
+
+- [x] 18.1 Preserve the original actor revision, ledgers, grades and claims.
+- [x] 18.2 Register a separate independent cohort after a second review.
+- [x] 18.3 Test the source comparison, both directions of a denial and incomplete verdicts with independent fixtures.
+- [ ] 18.4 Verify all 24 controls and both judges for every original knowledge answer.
+- [ ] 18.5 Verify both fresh cohorts in order and audit all 50 cases.

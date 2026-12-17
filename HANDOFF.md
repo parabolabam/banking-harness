@@ -78,3 +78,40 @@ The account also records a hash of each result before the local trial ends.
 A later receipt check cannot replace the first approved digest.
 Use the same judge concurrency for calibration and all knowledge suites.
 The sealed actor cap must cover the maximum cost of all four trials per case.
+
+## Protocol 2
+
+The original result stands. The separate evaluator tests whether a source restriction applies to the question.
+A literal quotation alone earns no credit. Both judges must agree on every answer.
+The tests include both false permissions and false prohibitions.
+
+Keep the actor checkout at `2de2562feec015a52b29b910cd0f63d494cc0765`.
+Use a separate clean checkout for the evaluator. Put the actor experiment directory first on PYTHONPATH.
+Run the evaluator from a neutral directory. Keep both evidence directories outside Git.
+Use the original absolute directory for OLD. Use a fresh private directory for NEW.
+
+1. Replay the financial controls and the 56 financial trials.
+2. Calibrate both judges on 24 controls.
+3. Check every original answer from development, Plata and Nu in that order.
+4. Run the independent validation-v2 cohort once.
+5. Run the separate blind-v2 cohort once.
+6. Verify all 50 cases and 200 trials before any official evaluation.
+
+The actor uses the original route, prompt, search depth, renderer, seed schedule and runtime.
+The evaluator preserves the original scores. It rejects missing, changed or unconfirmed results.
+Only exact required passages qualify for a separate semantic decision on a lexical denial.
+Any failed or uncertain vote stops the stage. Never repeat a model call to obtain a different verdict.
+Each fresh cohort has six cases and a separate claim. The two actor caps are 300000 microUSD each.
+The development judges have a cap of 1200000 microUSD. Each other judge stage has a cap of 850000 microUSD.
+The shared account enforces the cumulative cap. These limits grant no additional funds.
+
+```sh
+export PYTHONPATH="$ACTOR/research/experiments:$EVALUATOR/research/experiments"
+python -B -m requalification "$OLD" "$NEW" calibration
+```
+
+Use the exact plan digest with `--approve` for one new phase.
+Use the receipt digest request from that phase with `--fetch` for metadata only.
+The stages are `calibration`, `dev`, `plata_holdout`, `nu_gate`, `validation_v2` and `blind_gate`.
+Each fresh cohort requires separate approval for the actor and the judges.
+Run the final stage without either option for offline verification.
