@@ -301,3 +301,12 @@ The independent reviewer verified the stop and the grade record. No complete off
 The synthetic museum reproduced the settlement failure with a deterministic criterion.
 All 91 adapter tests and 20 synthetic runtime trials completed. Independent checks rejected five attempts to alter evidence.
 Go tests, Go vet and strict OpenSpec validation passed. Local Docker reported a database I/O error.
+
+## 31. Independent sample after v4 (#26, #28, milestone 10)
+
+- [x] 31.1 Bind the private v4 archive to the new manifest. Exclude all prior grades from the new sample.
+- [x] 31.2 Check the new seeds against all prior seeds. Reject a duplicate launch.
+- [x] 31.3 Verify the stop rule after a grade with an independent reviewer.
+
+All 92 adapter tests and 20 synthetic trials passed. Go tests, Go vet and strict OpenSpec validation passed.
+A local Docker database I/O error prevented the local container check.

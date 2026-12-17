@@ -60,7 +60,7 @@ def exercise(root):
                 evaluation_criteria=EvaluationCriteria(actions=[], **criteria))
     registry.register_domain(environment, DOMAIN)
     registry.register_tasks(lambda task_split_name=None: [task], DOMAIN)
-    profile = selector_run.profile(500000, 500000, 500000, generation=4)
+    profile = selector_run.profile(500000, 500000, 500000, generation=5)
     limited = "--limit" in sys.argv
     turns = "--turns" in sys.argv
     abstain = "--abstain" in sys.argv or turns

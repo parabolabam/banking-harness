@@ -768,3 +768,31 @@ class SelectorTests(unittest.TestCase):
             raw=json.dumps(dict(status="completed",output=items)).encode()
             with patch.object(m.openrouter.Meter,"_send",return_value=raw), self.assertRaises(ValueError):
                 actor._send({})
+
+    def test_separate_sample_preserves_the_interrupted_grade(self):
+        import selector_run as r
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        base = root/"text-native-v4"
+        folder = base/"attempt"
+        folder.mkdir(parents=True)
+        prior = dict(config={"generation":4}, revision="fixture")
+        raw = r.encode(prior)
+        fp = r.hashlib.sha256(raw).hexdigest()
+        (base/"record.json").write_bytes(raw)
+        (root/"official-banking-knowledge-native-v4.started").write_text(fp)
+        summary = dict(fingerprint=fp,complete=False,started=1,completed=0,not_started=387,
+                       trials=388,evaluations=1,pass_4=None,total_simulations=0,infra_error_count=388)
+        (folder/"incomplete.json").write_bytes(r.encode(summary))
+        grade = folder/"grade-1.json"
+        grade.write_bytes(b"fixture")
+        for name in m.LEDGERS.values():
+            (folder/name).write_bytes(b"fixture")
+        with self.assertRaises(ValueError):
+            r._ungraded(root,4,prior)
+        proof = r.interrupted_v4(root,prior)
+        self.assertEqual(proof["record"],fp)
+        grade.write_bytes(b"changed")
+        self.assertNotEqual(proof,r.interrupted_v4(root,prior))
+        (folder/"grade-2.json").touch()
+        with self.assertRaises(ValueError):
+            r.interrupted_v4(root,prior)
