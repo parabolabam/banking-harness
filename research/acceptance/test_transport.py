@@ -119,7 +119,7 @@ class TransportTests(unittest.TestCase):
         self.assertEqual(report["roles_microusd"], dict(actor=12, simulator=12, grader=12))
         self.assertEqual(report["total_microusd"], 36)
         self.assertNotIn("synthetic", json.dumps(report))
-        self.assertEqual(runner.assess([self.task.id], results, bool)["passed"], 1)
+        self.assertEqual(runner.audit_trials([self.task.id], results, bool)["passed"], 1)
         results[0].id = "substitute"
         with self.assertRaises(ValueError):
             binding.report(results)

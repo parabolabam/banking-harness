@@ -362,7 +362,13 @@ class SelectorTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 r.validate(dict(profile, options=dict(profile["options"], **{key:value})), 4000000)
 
+    def test_incomplete_orchestration(self):
+        self.orchestrate(interrupt=True)
+
     def test_frozen_orchestration(self):
+        self.orchestrate(interrupt=False)
+
+    def orchestrate(self, interrupt):
         import selector_run as r
         cfg = r.profile(100000,100000,500000)
         docs = [dict(title="Oficina",text="Abre a las nueve.")]
@@ -411,14 +417,40 @@ class SelectorTests(unittest.TestCase):
                 query = fw.user_simulator.generate(call_name="user_simulator_response",seed=seed)
                 msg = step(Obj(role="user",content=query.choices[0].message.content,tool_calls=None))
                 self.assertEqual(msg["content"],"Abre a las nueve. [doc-1]")
-                row = Obj(id=str(seed),task_id=task.id,trial=seed,termination_reason="user_stop")
+                row = Obj(id=str(seed),task_id=task.id,trial=seed,seed=seed,termination_reason="user_stop")
                 row.reward_info = fw.simulation.evaluate_simulation(task=task,simulation=row)
                 return row
             fw = Obj(TextRunConfig=Obj,get_tasks=lambda **kwargs:[task],DATA_DIR=root,registry=Obj(
                 get_agent_task_filter=lambda name:None),llm_utils=llm,batch=Obj(run_single_task=single),
                 user_simulator=Obj(generate=user),simulation=Obj(evaluate_simulation=grade),
                 run_domain=lambda cfg:Obj(simulations=[fw.batch.run_single_task(cfg,task,seed=i) for i in range(4)]),
+                compute_metrics=lambda results:Obj(total_tasks=1,total_simulations=4,infra_error_count=0,
+                    pass_hat_ks={1:1.,2:1.,3:1.,4:1.},avg_reward=1.),
                 is_successful=lambda reward:reward==1)
+            if interrupt:
+                def fail(config, task, seed):
+                    raise RuntimeError("Fixture outage")
+
+                def domain(config):
+                    rows = []
+                    for i in range(4):
+                        with self.assertRaises((RuntimeError, ValueError)):
+                            fw.batch.run_single_task(config,task,seed=i)
+                        rows.append(Obj(task_id=task.id, trial=i, seed=i, id=str(i),
+                                        termination_reason="infrastructure_error", reward_info=None))
+                    return Obj(simulations=rows)
+
+                fw.batch.run_single_task = fail
+                fw.run_domain = domain
+                fw.compute_metrics = lambda results: Obj(total_tasks=0, total_simulations=0,
+                    infra_error_count=4, pass_hat_ks={}, avg_reward=0.)
+                private = root/"private"
+                result = r._domain(record,docs,private,fw)
+                self.assertEqual((result["started"], result["completed"], result["not_started"]), (1,0,3))
+                self.assertIsNone(json.loads((private/"incomplete.json").read_bytes())["pass_4"])
+                self.assertFalse((private/"unverified.json").exists())
+                self.assertEqual(calls, [])
+                return
             result = r._domain(record,docs,root/"private",fw)
             self.assertEqual((result["trials"],result["passed"],result["total_microusd"]),(4,1,36))
             with self.assertRaises((FileExistsError,RuntimeError)):

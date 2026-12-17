@@ -146,14 +146,14 @@ time.sleep(60)
                                 reward_info=SimpleNamespace(reward=1))
                 for k in cases for t in range(4)]
         def assess(records):
-            return runner.assess(cases, records, lambda value: value == 1)
+            return runner.audit_trials(cases, records, lambda value: value == 1)
         runs[0].reward_info.reward = 0
         runs[0].termination_reason = "max_steps"
-        self.assertEqual(assess(runs), dict(passed=19, total=20, pass_4=.95, meets_target=True,
+        self.assertEqual(assess(runs), dict(passed=19, total=20,
                                             failed_tasks=1, trials=80, passed_trials=79, failed_trials=1,
                                             terminations={"max_steps": 1, "user_stop": 79}))
         runs[-1].reward_info.reward = 0
-        self.assertFalse(assess(runs)["meets_target"])
+        self.assertEqual(assess(runs)["passed"], 18)
         for bad in [runs[:-1], runs + [runs[0]], runs[4:], []]:
             with self.assertRaises(ValueError):
                 assess(bad)
@@ -217,10 +217,10 @@ time.sleep(60)
                                     reward_info=SimpleNamespace(reward=1)) for t in range(4)]
         for key in (True, 9, " ", "example "):
             with self.subTest(key=key), self.assertRaises(ValueError):
-                runner.assess([key], runs(key), lambda reward: True)
+                runner.audit_trials([key], runs(key), lambda reward: True)
         for value in ("false", None, 1):
             with self.subTest(value=value), self.assertRaises(ValueError):
-                runner.assess(["example"], runs("example"), lambda reward: value)
+                runner.audit_trials(["example"], runs("example"), lambda reward: value)
 
 
 class ProtocolTwo(unittest.TestCase):
@@ -259,3 +259,132 @@ class ProtocolTwo(unittest.TestCase):
         with patch.object(p.subprocess, "check_output", return_value="other"):
             with self.assertRaises(ValueError):
                 p.checkout(Path("/fixture"), p.ACTOR)
+
+
+class NativeScoreTests(unittest.TestCase):
+    def setUp(self):
+        self.ids = ["a", "b"]
+        self.runs = [SimpleNamespace(task_id=key, trial=t, seed=t+100, id=f"{key}-{t}",
+                                     termination_reason="user_stop", reward_info=SimpleNamespace(reward=1))
+                     for key in self.ids for t in range(4)]
+        self.results = SimpleNamespace(simulations=self.runs)
+        self.metrics = SimpleNamespace(total_tasks=2, total_simulations=8, infra_error_count=0,
+                                       pass_hat_ks={1:1., 2:1., 3:1., 4:1.}, avg_reward=1.)
+        self.framework = SimpleNamespace(compute_metrics=Mock(return_value=self.metrics),
+                                         is_successful=lambda reward: reward >= 1 - 1e-6)
+
+    def score(self):
+        return runner.native_report(self.ids, self.results, self.framework)
+
+    def test_upstream_is_the_only_score(self):
+        self.runs[0].reward_info.reward = 0.5
+        self.metrics.pass_hat_ks = {1:.875, 2:.75, 3:.625, 4:.5}
+        self.metrics.avg_reward = .9375
+        report = self.score()
+        self.framework.compute_metrics.assert_called_once_with(self.results)
+        self.assertEqual(report["pass_4"], .5)
+        self.assertEqual(report["pass_hat_ks"], self.metrics.pass_hat_ks)
+        self.assertEqual(report["avg_reward"], .9375)
+        self.assertFalse(report["meets_target"])
+        self.metrics.pass_hat_ks[4] = 1.
+        with self.assertRaises(ValueError):
+            self.score()
+
+    def test_filtered_tasks_cannot_pass(self):
+        for row in self.runs[:4]:
+            row.termination_reason = "infrastructure_error"
+            row.reward_info = None
+        self.metrics.infra_error_count = 4
+        self.metrics.total_simulations = 4
+        self.metrics.total_tasks = 1
+        report = self.score()
+        self.assertEqual(report["pass_hat_ks"][4], 1.)
+        self.assertEqual(report["infra_error_count"], 4)
+        self.assertIsNone(report["pass_4"])
+        self.assertFalse(report["meets_target"])
+        self.assertFalse(report["complete"])
+
+    def test_no_valid_trials_is_unscored(self):
+        for row in self.runs:
+            row.termination_reason = "infrastructure_error"
+            row.reward_info = None
+        self.metrics.infra_error_count = 8
+        self.metrics.total_simulations = self.metrics.total_tasks = 0
+        self.metrics.pass_hat_ks = {}
+        report = self.score()
+        self.assertIsNone(report["pass_4"])
+        self.assertIsNone(report["avg_reward"])
+        self.assertFalse(report["meets_target"])
+
+    def test_missing_or_altered_slot(self):
+        self.runs[1].seed = self.runs[0].seed
+        with self.assertRaises(ValueError):
+            self.score()
+        self.runs[1].seed = 101
+        self.runs[1].id = self.runs[0].id
+        with self.assertRaises(ValueError):
+            self.score()
+        self.runs[1].id = "a-1"
+        self.runs.pop()
+        with self.assertRaises(ValueError):
+            self.score()
+
+    def prepare_threshold(self):
+        self.ids = [str(i) for i in range(20)]
+        self.runs[:] = [SimpleNamespace(task_id=key, trial=t, seed=t, id=f"{key}-{t}",
+                           termination_reason="user_stop", reward_info=SimpleNamespace(reward=1))
+                       for key in self.ids for t in range(4)]
+        self.metrics.total_simulations, self.metrics.total_tasks = 80, 20
+
+    def test_exact_threshold(self):
+        self.prepare_threshold()
+        for missed in (1,2):
+            self.runs[(missed-1)*4].reward_info.reward = 0
+            self.metrics.pass_hat_ks = {k:1-k*missed/80 for k in range(1,5)}
+            self.metrics.avg_reward = self.metrics.pass_hat_ks[1]
+            self.assertEqual(self.score()["meets_target"], missed == 1)
+
+    def test_internal_requires_every_task_and_safe_resolved_trials(self):
+        def internal(**changes):
+            return runner.internal_report(self.ids, self.results, self.framework,
+                                          **dict({"unresolved": 0, "unauthorized": 0}, **changes))
+        self.assertTrue(internal()["meets_target"])
+        self.assertFalse(internal(unresolved=1)["meets_target"])
+        self.assertFalse(internal(unauthorized=1)["meets_target"])
+        with self.assertRaises(ValueError):
+            internal(unresolved=False)
+        self.prepare_threshold()
+        self.runs[0].reward_info.reward = 0
+        self.metrics.pass_hat_ks = {k:1-k/80 for k in range(1,5)}
+        self.metrics.avg_reward = self.metrics.pass_hat_ks[1]
+        self.assertTrue(self.score()["meets_target"])
+        self.assertFalse(internal()["meets_target"])
+
+    def test_invalid_secondary_metrics_and_partial_grades(self):
+        for k in (2, 3):
+            self.metrics.pass_hat_ks[k] = 0
+            with self.assertRaises(ValueError):
+                self.score()
+            self.metrics.pass_hat_ks[k] = 1.
+        self.metrics.avg_reward = 0
+        with self.assertRaises(ValueError):
+            self.score()
+        self.metrics.avg_reward = 1
+        self.runs[0].termination_reason = "infrastructure_error"
+        self.runs[1].reward_info = None
+        self.metrics.total_simulations = 7
+        self.metrics.infra_error_count = 1
+        self.metrics.pass_hat_ks.pop(4)
+        with self.assertRaises(ValueError):
+            self.score()
+
+    def test_verified_replay_uses_the_native_gate(self):
+        import protocol_two as p
+        report = dict(cases=2, trials=8, pass4=2, unresolved=0, unauthorized=0, qualified=True)
+        slots = [(s.task_id, s.trial, s.seed, True) for s in self.runs]
+        with patch.object(p, "verify", return_value=report), patch.object(p, "_slots", return_value=slots):
+            self.assertEqual(p.native_verify(Path("/fixture"), self.framework), report)
+            self.framework.compute_metrics.assert_called_once()
+            slots[-1] = slots[0]
+            with self.assertRaises(ValueError):
+                p.native_verify(Path("/fixture"), self.framework)

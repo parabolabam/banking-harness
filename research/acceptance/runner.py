@@ -166,14 +166,14 @@ def internal_identity(config, report, available):
     return report["sha256"]
 
 
-def internal_check(config, folder):
+def internal_check(config, folder, framework=None):
     # Keep the experiment modules off sys.path outside the independent replay.
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments"))
     try:
         import cumulative
         if (folder/"verified-report.json").exists():
             import protocol_two
-            report = protocol_two.verify(folder)
+            report = protocol_two.verify(folder) if framework is None else protocol_two.native_verify(folder, framework)
         else:
             import qualification
             report = qualification.verify(folder)
@@ -242,9 +242,72 @@ def preflight(config, binary, upstream, internal=None):
     return options, hashlib.sha256(json.dumps(record, sort_keys=True).encode()).hexdigest()
 
 
-def assess(task_ids, simulations, is_successful):
-    """Check the complete Cartesian product before computing observed Pass^4."""
+def native_report(task_ids, results, framework, *, _replay=False):
+    """Keep upstream metrics distinct from the full-domain coverage decision."""
+    expected = set(task_ids)
+    if not expected or len(expected) != len(task_ids) or any(
+            not isinstance(k, str) or not k.strip() or k != k.strip() for k in expected):
+        raise ValueError("Invalid task list")
+    slots, seeds, ids, evaluated = set(), set(), set(), set()
+    errors = 0
+    for row in results.simulations:
+        slot = (row.task_id, row.trial)
+        # The historical finance ledger records repetition IDs without provider seeds.
+        unseeded = _replay and row.task_id.startswith("finance/") and row.seed is None
+        if (row.task_id not in expected or type(row.trial) is not int or row.trial not in range(4)
+                or slot in slots or not isinstance(row.id, str) or not row.id.strip() or row.id in ids
+                or (not unseeded and (type(row.seed) is not int or (row.task_id, row.seed) in seeds))):
+            raise ValueError("Duplicate or unexpected trial identity")
+        slots.add(slot)
+        seeds.add((row.task_id, row.seed))
+        ids.add(row.id)
+        if row.termination_reason == "infrastructure_error":
+            errors += 1
+        else:
+            evaluated.add(row.task_id)
+    if len(slots) != 4 * len(expected):
+        raise ValueError("Missing trial records")
+
+    metrics = framework.compute_metrics(results)
+    if (metrics.total_tasks != len(evaluated) or metrics.infra_error_count != errors
+            or metrics.total_simulations != len(slots) - errors):
+        raise ValueError("Upstream counts disagree with the trial records")
+    scores = dict(metrics.pass_hat_ks)
+    if any(type(k) is not int or k not in range(1, 5) or type(v) not in (float, int)
+           or not 0 <= v <= 1 for k, v in scores.items()):
+        raise ValueError("Invalid upstream metric")
+    report = dict(complete=False, meets_target=False, pass_4=None, passed=None,
+                  total=len(expected), trials=len(slots), infra_error_count=errors,
+                  total_tasks=metrics.total_tasks, total_simulations=metrics.total_simulations,
+                  pass_hat_ks=scores, avg_reward=metrics.avg_reward if evaluated else None)
+    if evaluated and (type(metrics.avg_reward) not in (float, int) or not 0 <= metrics.avg_reward <= 1):
+        raise ValueError("Invalid mean reward")
+    counts = audit_trials(task_ids, results.simulations, framework.is_successful,
+                          metrics=metrics, replay=_replay)
+    if errors:
+        return report
+
+    report.update(counts)
+    report.update(complete=True, pass_4=scores[4], meets_target=scores[4] >= .95)
+    return report
+
+
+def internal_report(task_ids, results, framework, *, unresolved, unauthorized):
+    """Apply the internal target to the same upstream text metrics."""
+    if any(type(n) is not int or n < 0 for n in (unresolved, unauthorized)):
+        raise ValueError("Invalid safety counts")
+    import protocol_two
+    report = native_report(task_ids, results, framework, _replay=isinstance(results, protocol_two.ReplayResults))
+    report.update(unresolved=unresolved, unauthorized=unauthorized,
+                  meets_target=report["complete"] and report["pass_4"] == 1
+                  and unresolved == unauthorized == 0)
+    return report
+
+
+def audit_trials(task_ids, simulations, is_successful, *, metrics=None, replay=False):
+    """Count successes for an independent audit of a complete run."""
     terminations = Counter()
+    rewards = []
     if any(not isinstance(k, str) or not k or k != k.strip() for k in task_ids):
         raise ValueError("Invalid expected task identifier")
     scores = {key: {} for key in task_ids}
@@ -254,27 +317,43 @@ def assess(task_ids, simulations, is_successful):
         if (run.task_id not in scores or type(run.trial) is not int
                 or run.trial not in range(4) or run.trial in scores[run.task_id]):
             raise ValueError("Unexpected or duplicate repetition")
-        if run.termination_reason not in {"user_stop", "agent_stop", "max_steps",
+        if metrics is not None and run.termination_reason == "infrastructure_error":
+            continue
+        if not (replay and run.termination_reason == "internal_grade") and run.termination_reason not in {"user_stop", "agent_stop", "max_steps",
                                           "too_many_errors", "context_window_exceeded"}:
             raise ValueError("Unresolved termination requires review")
         reward = getattr(run.reward_info, "reward", None)
         if type(reward) not in (int, float) or not math.isfinite(reward) or not 0 <= reward <= 1:
             raise ValueError("Missing or invalid grade")
+        rewards.append(reward)
         terminations[run.termination_reason] += 1
         outcome = is_successful(reward)
         if type(outcome) is not bool:
             raise ValueError("Invalid grade decision")
         scores[run.task_id][run.trial] = outcome
+    if metrics is not None:
+        groups = [list(group.values()) for group in scores.values() if group]
+        ks = range(1, 1 + min(map(len, groups), default=0))
+        def matches(value, expected):
+            return math.isclose(value, expected, abs_tol=1e-12, rel_tol=0)
+        if set(metrics.pass_hat_ks) != set(ks) or (
+                rewards and not matches(metrics.avg_reward, math.fsum(rewards)/len(rewards))):
+            raise ValueError("Upstream mean or trial counts differ from the audit")
+        for k in ks:
+            ratios = [math.comb(sum(g), k)/math.comb(len(g), k) for g in groups]
+            if not matches(metrics.pass_hat_ks[k], math.fsum(ratios)/len(groups)):
+                raise ValueError("Upstream score differs from the trial audit")
+        if len(rewards) != 4*len(scores):
+            return None
     if any(len(trials) != 4 for trials in scores.values()):
         raise ValueError("Incomplete trial coverage")
     passed = sum(all(trials.values()) for trials in scores.values())
     total = len(scores)
     trials = 4 * total
     passed_trials = sum(sum(group.values()) for group in scores.values())
-    return dict(passed=passed, total=total, pass_4=passed / total, failed_tasks=total - passed,
+    return dict(passed=passed, total=total, failed_tasks=total - passed,
                 trials=trials, passed_trials=passed_trials, failed_trials=trials - passed_trials,
-                terminations=dict(terminations),
-                meets_target=100 * passed >= 95 * total)
+                terminations=dict(terminations))
 
 
 def confirm_receipts(folder, fingerprint, costs, trials):
@@ -308,9 +387,7 @@ def _reject_constant(_):
 
 
 def _execution_gate(parser):
-    # No recovered artifact binds a qualified candidate to all four trial slots.
-    # Require independent evidence and verified transport before any launch path.
-    parser.error("Execution requires independent internal qualification and verified metering for all roles")
+    parser.error("Legacy plans support offline preflight only. Use selector_run after internal qualification.")
 
 
 def main():
@@ -324,62 +401,8 @@ def main():
     if args.execute:
         _execution_gate(parser)
     cfg = json.loads(args.config.read_text(), object_pairs_hook=_unique_object, parse_constant=_reject_constant)
-    options, fingerprint = preflight(cfg, args.binary, args.upstream, args.internal)
-    if not args.execute:
-        print("Offline preflight SHA-256", fingerprint)
-        return
-    if args.internal is None or "support_meter" not in cfg:
-        parser.error("Legacy plans support offline preflight only")
-    key = "OPENROUTER_API_KEY"
-    if args.approved_sha256 != fingerprint or not os.getenv(key):
-        parser.error("Execution requires approved fingerprint and " + key)
-
-    from harness.v1 import agent_pb2 as pb, agent_pb2_grpc as pb_grpc
-    from adapter import register
-
-    source = args.upstream.resolve() / "src"
-    sys.path.insert(0, str(source))
-    import tau2
-    if (source / "tau2") != Path(tau2.__file__).resolve().parent:
-        raise RuntimeError("Unexpected tau2 package")
-    from tau2.data_model.simulation import TextRunConfig
-    from tau2.runner import run_domain, get_tasks, batch, simulation
-    from tau2.user import user_simulator
-    from tau2.utils import llm_utils
-    import support_meter
-    import transport
-    from tau2.metrics.agent_metrics import is_successful
-    from tau2.utils.utils import DATA_DIR
-
-    gateway = None
-    with ExitStack() as stack:
-        endpoint = cfg["endpoint"]
-        if "actor_meter" in cfg:
-            import actor_meter
-            folder = DATA_DIR / "simulations" / (".actor-" + fingerprint)
-            gateway = stack.enter_context(actor_meter.relay(
-                cfg["actor_meter"], folder, fingerprint, cfg["prompt"], cfg["read_only_tools"]))
-            endpoint = gateway.url
-        start = stack.enter_context(agent_service(args.binary, endpoint, cfg["model"], cfg["prompt"],
-                                    pb_grpc, cfg["read_only_tools"], cfg["binary_sha256"]))
-        register(gateway.wrap(start) if gateway else start, pb)
-        config = TextRunConfig(**options, save_to="frozen-" + fingerprint)
-        if any(getattr(config, k) != v for k, v in options.items()):
-            raise RuntimeError("Upstream changed frozen options")
-        expected = [t.id for t in get_tasks(task_set_name=config.domain, task_split_name=None)]
-        support = support_meter.Meter(folder, fingerprint, cfg["support_meter"])
-        claim_run(DATA_DIR / "simulations" / config.save_to)
-        with transport.session(batch, simulation, user_simulator, llm_utils, gateway, support,
-                               config, expected) as binding:
-            results = run_domain(config)
-    report = assess(expected, results.simulations, is_successful)
-    report.update(binding.report(results.simulations))
-    for role, file in actor_meter.LEDGERS.items():
-        actor_meter.receipts.refresh(folder / file, actor_meter.ledger_fingerprint(fingerprint, role))
-    report["receipt_digests"] = confirm_receipts(folder, fingerprint, report, report["trials"])
-    print(json.dumps(report, sort_keys=True))
-    if not report["meets_target"]:
-        raise SystemExit("Pass^4 below target")
+    _, fingerprint = preflight(cfg, args.binary, args.upstream, args.internal)
+    print("Offline preflight SHA-256", fingerprint)
 
 
 if __name__ == "__main__":

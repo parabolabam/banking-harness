@@ -50,7 +50,7 @@ def git(root, *args):
     return subprocess.check_output(["git","-C",str(root),*args],text=True,timeout=90).strip()
 
 
-def checkpoint(cfg, upstream, internal):
+def checkpoint(cfg, upstream, internal, framework):
     validate(cfg, actor_meter.openrouter.cumulative.available())
     protocol_two.checkout(upstream, runner.PIN)
     head = git(bridge.ROOT, "rev-parse", "HEAD")
@@ -62,7 +62,7 @@ def checkpoint(cfg, upstream, internal):
         raise ValueError("Qualified source changed")
     if not (internal/"verified-report.json").is_file():
         raise ValueError("Protocol 2 required")
-    result = runner.internal_check(cfg,internal)
+    result = runner.internal_check(cfg,internal,framework)
     return dict(config=cfg,internal=result,revision=head,environment=runner.environment(),
                 go=subprocess.check_output(["go","version"],text=True,timeout=10).strip())
 
@@ -85,7 +85,7 @@ def check_render(kb,policy,render):
 
 
 def seal(cfg, upstream, internal, framework):
-    record = checkpoint(cfg, upstream, internal)
+    record = checkpoint(cfg, upstream, internal, framework)
     kb = framework.get_knowledge_base()
     policy = framework.get_info_policy_override("full_kb", kb)
     check_render(kb,policy,framework.get_info_policy_override)
@@ -171,7 +171,13 @@ def _domain(record, docs, folder, framework):
         with transport.session(framework.batch,framework.simulation,framework.user_simulator,
                                framework.llm_utils,actor,support,config,expected) as binding:
             results = framework.run_domain(config)
-    report = runner.assess(expected,results.simulations,framework.is_successful)
+    report = runner.native_report(expected,results,framework)
+    if not report["complete"]:
+        report.update(started=len(binding.seeds), completed=len(binding.slots),
+                      not_started=report["trials"] - len(binding.seeds))
+        with (folder/"incomplete.json").open("xb") as out:
+            out.write(encode(dict(report, fingerprint=fp)))
+        return report
     report.update(binding.report(results.simulations))
     with (folder/"slots.json").open("xb") as out:
         slots = []
@@ -205,7 +211,7 @@ def runtime(upstream):
     from tau2.domains.banking_knowledge.environment import get_knowledge_base
     from tau2.domains.banking_knowledge.retrieval import get_info_policy_override
     from tau2.knowledge.embeddings_cache import get_unique_embedder_configs_for_retrieval_configs
-    from tau2.metrics.agent_metrics import is_successful
+    from tau2.metrics.agent_metrics import compute_metrics, is_successful
     from tau2.registry import registry
     from tau2.runner import batch, simulation, get_tasks, run_domain
     from tau2.user import user_simulator
@@ -216,7 +222,7 @@ def runtime(upstream):
         raise ValueError("External corpus or embedding service")
     return SimpleNamespace(TextRunConfig=TextRunConfig, get_knowledge_base=get_knowledge_base,
                            get_info_policy_override=get_info_policy_override, is_successful=is_successful,
-                           registry=registry, batch=batch, simulation=simulation, get_tasks=get_tasks,
+                           compute_metrics=compute_metrics, registry=registry, batch=batch, simulation=simulation, get_tasks=get_tasks,
                            run_domain=run_domain, user_simulator=user_simulator, llm_utils=llm_utils,
                            DATA_DIR=DATA_DIR)
 

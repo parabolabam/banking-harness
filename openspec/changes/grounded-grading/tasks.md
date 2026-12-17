@@ -214,3 +214,14 @@ The larger reservation accepted 61,977 bytes and rejected 71,977 bytes before di
 The reservations were 6,144 and 18,432 microUSD per request. The tests made no paid calls.
 All 68 adapter tests, Go tests, Go vet and strict OpenSpec validation passed.
 Local Docker reported a containerd database I/O error. The original plans remain closed.
+
+## 23. Native text metrics (#26, #28, milestone 10)
+
+- [x] 23.1 Use the pinned τ²-bench metrics for the internal replay and the official adapter.
+- [x] 23.2 Check the mean reward, all four scores, trial identities and complete coverage.
+- [x] 23.3 Test partial results, threshold boundaries and the internal safety rules with independent fixtures.
+
+The internal replay passed 50 of 50 cases across 200 trials with no unresolved judgments or unauthorized actions.
+The 56 finance records lack provider seeds. The audit checked their repetition IDs.
+All 77 adapter tests and three native metric tests passed. The Go tests, Go vet and strict OpenSpec validation passed.
+Local Docker reported a containerd database I/O error. No new provider calls or official runs took place.

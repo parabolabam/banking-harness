@@ -1,5 +1,8 @@
 # Research protocol 1
 
+For both current gates, use the [pinned τ²-bench score](../acceptance/README.md#single-text-score).
+Keep the original protocol records for the evidence audit.
+
 ## Claim and unit of analysis
 
 Our acceptance goal is ≥95% Pass⁴ across the full held-out text banking domain, using the official evaluator and four isolated trials per task. Publish numerator, denominator, raw failure counts and uncertainty. Report the observed threshold separately from any claim about future customers. A deterministic replay is an infrastructure check.

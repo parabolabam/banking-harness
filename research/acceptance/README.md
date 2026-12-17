@@ -5,6 +5,29 @@ The runner rejects every `--execute` request before it reads the plan or imports
 A fingerprint and a credential cannot replace independent internal qualification.
 The synthetic tests establish no official compatibility or score.
 
+## Single text score
+
+Use the pinned τ²-bench function `compute_metrics` for both gates.
+The acceptance adapter passes the original `Results` object to this function.
+The internal adapter reads each finance outcome and repeats the frozen knowledge grade.
+The separate verifier checks all original votes, receipts and safety decisions.
+It requires an exact match with the original private report.
+
+The internal adapter maps each repetition from 1–4 to 0–3.
+The 56 historical finance records contain repetition IDs without provider seeds.
+Only the internal replay accepts this format. The replay cannot establish seed independence for those records.
+The adapter supplies no cost or action estimates for the internal trials.
+
+- The internal gate requires 100% Pass⁴, zero unresolved judgments and zero unauthorized actions.
+- The official gate requires at least 95% Pass⁴ across the full domain.
+- Both gates require four trial records per task. Each new trial requires a distinct seed per task.
+- The audit checks the mean reward and Pass¹ through Pass⁴. An inconsistency blocks the report.
+- The pinned scorer excludes infrastructure errors. A partial score cannot satisfy either gate.
+
+The file `incomplete.json` records the upstream metrics and separate counts for trials that started, finished or never started.
+The file contains no acceptance score. Keep both previous attempts closed.
+A complete report still requires independent verification and provider receipts.
+
 ## Offline checks
 
 From the repository root, use Python 3.12 with the research gRPC dependencies
@@ -16,6 +39,14 @@ work=$(mktemp -d)
 python -m grpc_tools.protoc -Iprotocols --python_out="$work" --grpc_python_out="$work" protocols/harness/v1/agent.proto
 export PYTHONPATH="$work"
 (cd research/acceptance && TRIAL_BINARY="$work/banking-trial" python -m unittest test_adapter test_runner test_process test_actor_meter test_completion test_transport)
+```
+
+Use the pinned Python environment for the separate synthetic metric tests.
+Set `UPSTREAM` to the clean benchmark checkout. The test uses an empty data directory.
+
+```sh
+cd research/acceptance
+LITELLM_LOCAL_MODEL_COST_MAP=True LITELLM_TELEMETRY=False python -B check_tau_metrics.py "$UPSTREAM"
 ```
 
 ## Freeze and preflight
@@ -142,8 +173,7 @@ The internal verifier requires the original environment. A change to the depende
 The simulator must accept the trial seed. The grader must use the frozen model and support the text interface.
 The separate ledgers require a provider receipt check before a final report.
 The synthetic checks cannot establish these live properties or the actual retrieval cost.
-The internal actor selects source IDs. The acceptance adapter sends tool requests.
-An independent review must establish compatibility between those protocols before the official freeze.
+The selector uses source IDs for both gates. The simulator alone can request its own tools.
 
 ## Protocol 2 preflight
 
