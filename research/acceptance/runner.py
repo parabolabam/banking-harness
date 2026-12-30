@@ -20,6 +20,8 @@ PIN = "fc0055dc4e0a316c3f83133267fbd6faaa770992"
 FIELDS = {"upstream_commit", "binary_sha256", "endpoint", "model", "prompt",
           "user_model", "retrieval_config", "seed", "tools", "harness",
           "max_concurrency", "budget_usd"}
+INHERITED = ("PATH", "SSL_CERT_FILE", "SSL_CERT_DIR", "HARNESS_API_KEY",
+             "HTTPS_PROXY", "https_proxy", "NO_PROXY", "no_proxy")
 
 
 def _address(proc, timeout=15):
@@ -86,8 +88,7 @@ def agent_service(binary: Path, endpoint, model, prompt, pb_grpc, effects, harne
         policy = config["instructions"]
         path.write_text(json.dumps(dict(config, harness=harness,
                                         instructions=prompt + "\n\n" + policy)))
-        env = {k: os.environ[k] for k in ("PATH", "SSL_CERT_FILE", "SSL_CERT_DIR",
-                                          "HARNESS_API_KEY") if k in os.environ}
+        env = {k: os.environ[k] for k in INHERITED if k in os.environ}
         env.update(TRIAL_CONFIG=str(path), HARNESS_ENDPOINT=endpoint, HARNESS_MODEL=model)
         executable = Path(directory) / "trial-service"
         with launch:
