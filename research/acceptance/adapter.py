@@ -53,26 +53,43 @@ def history_items(history):
     return items
 
 
+def _effect(tool):
+    """Read the declaration that tau2 itself uses to replay state changes."""
+    mutates = getattr(getattr(tool, "_func", None), "__mutates_state__", None)
+    return {True: "write", False: "read"}.get(mutates)
+
+
 class Bridge:
-    def __init__(self, tools, domain_policy, start_trial, pb, timeout=60):
+    def __init__(self, tools, domain_policy, start_trial, pb, budget, timeout=60):
         self.tools = []
+        self.effects = {}
         for tool in tools:
             schema = tool.openai_schema
             if schema["type"] != "function":
                 raise ValueError("Expected function schema")
             self.tools.append({k: schema["function"][k]
                                for k in ("name", "description", "parameters")})
+            self.effects[schema["function"]["name"]] = _effect(tool)
         self.instructions = domain_policy
         self.start_trial = start_trial
         self.pb = pb
+        self.budget = budget
         self.timeout = timeout
         self.rpc = None
+        self.yielded = set()
 
     def begin(self, history=None):
         if self.rpc is not None:
             raise RuntimeError("Use a fresh bridge per trial")
-        self.rpc = self.start_trial(dict(tools=self.tools, instructions=self.instructions,
-                                         history=history_items(history)))
+        self.budget.admit()
+        config = dict(tools=self.tools, effects=self.effects, instructions=self.instructions,
+                      history=history_items(history))
+        try:
+            self.rpc = self.start_trial(config)
+        except ValueError as error:
+            # Drift from the frozen plan affects every trial.
+            self.budget.abort(str(error))
+            raise
         return State()
 
     def step(self, message, state):
@@ -92,6 +109,7 @@ class Bridge:
             request.result.output = output
         elif message.role == "user" and not message.tool_calls:
             request.message = _text(message)
+            self.budget.charge_user(getattr(message, "cost", None))
         else:
             raise ValueError("Expected a user message")
         reply = self.rpc(request, timeout=self.timeout)
@@ -108,8 +126,11 @@ class Bridge:
             completion_tokens=usage.output_tokens - state.outputs,
             incomplete=unknown,
         ) if reply.HasField("usage") else {"incomplete": True}
-        fields = dict(role="assistant", usage=current, cost=(
-            cost - state.cost if cost is not None and state.cost is not None else None))
+        spent = cost - state.cost if cost is not None and state.cost is not None else None
+        # Charge before checking the outcome. A stopped turn was billed too.
+        self.budget.charge_agent(spent, max(0, usage.input_tokens - state.inputs),
+                                 max(0, usage.output_tokens - state.outputs))
+        fields = dict(role="assistant", usage=current, cost=spent)
         outcome = reply.WhichOneof("outcome")
         if outcome == "answer":
             return dict(fields, content=reply.answer), State(cid)
@@ -119,13 +140,17 @@ class Bridge:
             if not isinstance(args, dict) or not call.call_id or not any(
                     tool["name"] == call.name for tool in self.tools):
                 raise RuntimeError("Invalid tool request")
+            # The environment runs every yielded call. Never yield one twice.
+            if (eid, call.call_id) in self.yielded:
+                raise RuntimeError("Repeated tool request")
+            self.yielded.add((eid, call.call_id))
             action = dict(id=call.call_id, name=call.name, arguments=args)
             return dict(fields, tool_calls=[action]), State(
                 cid, eid, call.call_id, usage.input_tokens, usage.output_tokens, cost)
         raise RuntimeError(f"Harness stopped: {reply.stop.reason or 'missing outcome'}")
 
 
-def register(start_trial, pb, timeout=60):
+def register(start_trial, pb, budget, timeout=60):
     """Register in the runner process. start_trial(config) returns AgentStub.Step."""
     from tau2.agent.base_agent import HalfDuplexAgent
     from tau2.data_model.message import AssistantMessage
@@ -134,7 +159,7 @@ def register(start_trial, pb, timeout=60):
     class HarnessAgent(HalfDuplexAgent):
         def __init__(self, tools, domain_policy, **kwargs):
             super().__init__(tools, domain_policy)
-            self.bridge = Bridge(tools, domain_policy, start_trial, pb, timeout)
+            self.bridge = Bridge(tools, domain_policy, start_trial, pb, budget, timeout)
 
         def get_init_state(self, message_history=None):
             return self.bridge.begin(message_history)

@@ -6,8 +6,12 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"math"
+	"math/rand/v2"
 	"net/http"
+	"strconv"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 )
@@ -15,10 +19,24 @@ import (
 type Provider struct {
 	// Zero leaves the corresponding limit unset. Request size covers the
 	// serialized JSON body, including replay history, instructions and tools.
-	MaxOutputTokens                       int
-	MaxRequestBytes                       int
+	MaxOutputTokens int
+	MaxRequestBytes int
+	// MaxRetries repeats an identical request after a rate limit, a server
+	// error or a transport failure. Zero disables retries.
+	MaxRetries int
+	// MaxOutputRetries asks again after a malformed, empty or truncated reply.
+	// Nothing from such a reply was dispatched. Its usage still counts.
+	MaxOutputRetries int
+	// Tolerant accepts reply shapes common among open-weight providers. It
+	// replays reasoning without encrypted content. It keeps the first call of a
+	// batch that the registry cannot run and drops the rest from the transcript.
+	Tolerant bool
+	// ReasoningEffort is passed to the provider unchanged. Empty omits it.
+	ReasoningEffort                       string
 	Endpoint, APIKey, Model, Instructions string
 	Tools                                 []Tool
+
+	retryDelay time.Duration // First backoff step. Zero selects the default.
 }
 
 // Only the name, description and parameter schema reach the model.
@@ -31,7 +49,10 @@ type Tool struct {
 	Effects     Effect                                                  `json:"-"`
 	Handler     Handler                                                 `json:"-"`
 	Idempotency Idempotency                                             `json:"-"`
-	Parallel    bool                                                    `json:"-"`
+	// OwnerDeduplicates registers an external mutation. The caller that runs
+	// the tool promises to apply each execution and call ID at most once.
+	OwnerDeduplicates bool `json:"-"`
+	Parallel          bool `json:"-"`
 }
 
 type Tokens struct{ Input, Output int64 }
@@ -43,6 +64,10 @@ type Reply struct {
 	Answer string
 	Calls  []FunctionCall
 	Usage  *Tokens
+	// CachedInput is the part of Usage.Input served from the provider cache.
+	CachedInput int64
+	// UncertainCharge reports a failed attempt that the provider may have billed.
+	UncertainCharge bool
 }
 
 var (
@@ -52,10 +77,10 @@ var (
 	errOutput       = errors.New("invalid or unsupported responses output")
 )
 
-// Generate makes one request within the caller's execution deadline. Never
+// Generate obtains one reply within the caller's execution deadline. Never
 // propagate provider bodies, URLs or HTTP error details to callers.
 func (p Provider) Generate(ctx context.Context, input []json.RawMessage) (Reply, error) {
-	if p.MaxOutputTokens < 0 || p.MaxRequestBytes < 0 {
+	if p.MaxOutputTokens < 0 || p.MaxRequestBytes < 0 || p.MaxRetries < 0 || p.MaxOutputRetries < 0 {
 		return Reply{}, errRequest
 	}
 	type function struct {
@@ -80,6 +105,9 @@ func (p Provider) Generate(ctx context.Context, input []json.RawMessage) (Reply,
 	if p.MaxOutputTokens > 0 {
 		body["max_output_tokens"] = p.MaxOutputTokens
 	}
+	if p.ReasoningEffort != "" {
+		body["reasoning"] = map[string]string{"effort": p.ReasoningEffort}
+	}
 	payload, err := json.Marshal(body)
 	if err != nil {
 		return Reply{}, errRequest
@@ -87,9 +115,76 @@ func (p Provider) Generate(ctx context.Context, input []json.RawMessage) (Reply,
 	if p.MaxRequestBytes > 0 && len(payload) > p.MaxRequestBytes {
 		return Reply{}, ErrRequestLimit
 	}
+	var spent Reply // Usage of discarded attempts.
+	for retries, asks := 0, 0; ; {
+		reply, wait, err := p.send(ctx, payload, parallel)
+		spent.addUsage(reply)
+		again := false
+		if errors.Is(err, errOutput) {
+			again = asks < p.MaxOutputRetries
+			asks++
+		} else if wait >= 0 {
+			again = retries < p.MaxRetries
+			retries++
+		}
+		if !again || !pause(ctx, max(wait, p.backoff(retries+asks-1))) {
+			reply.Usage, reply.CachedInput, reply.UncertainCharge = spent.Usage, spent.CachedInput, spent.UncertainCharge
+			return reply, err
+		}
+	}
+}
+
+// addUsage accumulates the reported tokens of one attempt. A reply without
+// usage leaves the charge uncertain unless the provider rejected the request.
+func (r *Reply) addUsage(attempt Reply) {
+	r.UncertainCharge = r.UncertainCharge || attempt.UncertainCharge
+	if attempt.Usage == nil {
+		return
+	}
+	if r.Usage == nil {
+		r.Usage = new(Tokens)
+	}
+	if r.Usage.Input > math.MaxInt64-attempt.Usage.Input || r.Usage.Output > math.MaxInt64-attempt.Usage.Output {
+		r.UncertainCharge = true
+		return
+	}
+	r.Usage.Input += attempt.Usage.Input
+	r.Usage.Output += attempt.Usage.Output
+	r.CachedInput += attempt.CachedInput
+}
+
+// backoff doubles from one second up to 30 seconds with jitter.
+func (p Provider) backoff(attempt int) time.Duration {
+	step := p.retryDelay
+	if step == 0 {
+		step = time.Second
+	}
+	step = min(step<<min(attempt, 5), 30*time.Second)
+	return step/2 + rand.N(step/2+1)
+}
+
+// pause reports false if the deadline would pass before the wait ends.
+func pause(ctx context.Context, wait time.Duration) bool {
+	if deadline, ok := ctx.Deadline(); ok && time.Until(deadline) <= wait {
+		return false
+	}
+	timer := time.NewTimer(wait)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return false
+	case <-timer.C:
+		return true
+	}
+}
+
+// send makes one attempt. A negative wait marks a final outcome. Otherwise the
+// request can be repeated after at least that delay.
+func (p Provider) send(ctx context.Context, payload []byte, parallel bool) (Reply, time.Duration, error) {
+	const final = time.Duration(-1)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, p.Endpoint, bytes.NewReader(payload))
 	if err != nil {
-		return Reply{}, errRequest
+		return Reply{}, final, errRequest
 	}
 	req.Header.Set("Content-Type", "application/json")
 	if p.APIKey != "" {
@@ -99,17 +194,31 @@ func (p Provider) Generate(ctx context.Context, input []json.RawMessage) (Reply,
 	res, err := client.Do(req)
 	if err != nil {
 		if ctx.Err() != nil {
-			return Reply{}, ctx.Err()
+			return Reply{}, final, ctx.Err()
 		}
-		return Reply{}, errRequest
+		return Reply{UncertainCharge: true}, 0, errRequest
 	}
 	defer res.Body.Close()
 	const maxBody = 4 << 20
 	data, err := io.ReadAll(io.LimitReader(res.Body, maxBody+1))
-	if err != nil || len(data) > maxBody {
-		return Reply{}, errRequest
+	if len(data) > maxBody {
+		return Reply{}, final, errRequest
 	}
-	return decodeResponse(data, res.StatusCode == http.StatusOK, parallel)
+	if err != nil {
+		if ctx.Err() != nil {
+			return Reply{}, final, errRequest
+		}
+		return Reply{UncertainCharge: true}, 0, errRequest
+	}
+	reply, err := decodeResponse(data, res.StatusCode == http.StatusOK, parallel, p.Tolerant)
+	if res.StatusCode != http.StatusTooManyRequests && res.StatusCode < 500 {
+		reply.UncertainCharge = res.StatusCode == http.StatusOK && reply.Usage == nil
+		return reply, final, err
+	}
+	// The provider rejects 429 and 503 before inference. Others may be billed.
+	reply.UncertainCharge = reply.Usage == nil && res.StatusCode != http.StatusTooManyRequests && res.StatusCode != http.StatusServiceUnavailable
+	seconds, _ := strconv.Atoi(res.Header.Get("Retry-After"))
+	return reply, time.Duration(max(seconds, 0)) * time.Second, err
 }
 
 // Go's struct decoder silently accepts duplicate keys, including case
@@ -148,7 +257,7 @@ func invalidIDRune(r rune) bool {
 	return unicode.IsSpace(r) || unicode.IsControl(r) || r == utf8.RuneError
 }
 
-func decodeResponse(data []byte, success, parallel bool) (Reply, error) {
+func decodeResponse(data []byte, success, parallel, tolerant bool) (Reply, error) {
 	var envelope struct {
 		Status string
 		Output []json.RawMessage
@@ -166,14 +275,24 @@ func decodeResponse(data []byte, success, parallel bool) (Reply, error) {
 	}
 	if raw := envelope.Usage; raw != nil && string(raw) != "null" {
 		var u struct {
-			Input  *int64 `json:"input_tokens"`
-			Output *int64 `json:"output_tokens"`
+			Input   *int64          `json:"input_tokens"`
+			Output  *int64          `json:"output_tokens"`
+			Details json.RawMessage `json:"input_tokens_details"`
 		}
 		if !uniqueFields(raw) || json.Unmarshal(raw, &u) != nil {
 			return result, invalid
 		}
-		if u.Input != nil && u.Output != nil && *u.Input >= 0 && *u.Output >= 0 {
+		var details struct {
+			Cached int64 `json:"cached_tokens"`
+		}
+		if u.Details != nil && string(u.Details) != "null" &&
+			(!uniqueFields(u.Details) || json.Unmarshal(u.Details, &details) != nil) {
+			return result, invalid
+		}
+		if u.Input != nil && u.Output != nil && *u.Input >= 0 && *u.Output >= 0 &&
+			details.Cached >= 0 && details.Cached <= *u.Input {
 			result.Usage = &Tokens{*u.Input, *u.Output}
+			result.CachedInput = details.Cached
 		}
 	}
 	if !success {
@@ -189,6 +308,10 @@ func decodeResponse(data []byte, success, parallel bool) (Reply, error) {
 	// calls or replay items until every item has been checked.
 	var calls []FunctionCall
 	seen := make(map[string]bool)
+	last := len(envelope.Output) - 1
+	var tail struct{ Type string }
+	endsWithCall := json.Unmarshal(envelope.Output[last], &tail) == nil && tail.Type == "function_call"
+	items := make([]json.RawMessage, 0, len(envelope.Output))
 	for i, raw := range envelope.Output {
 		var item struct {
 			Type, Status, Role, Name, Arguments string
@@ -205,7 +328,7 @@ func decodeResponse(data []byte, success, parallel bool) (Reply, error) {
 		}
 		switch item.Type {
 		case "reasoning":
-			if len(calls) > 0 || i == len(envelope.Output)-1 || strings.TrimSpace(item.Encrypted) == "" || item.CallID != "" {
+			if len(calls) > 0 || i == last || (strings.TrimSpace(item.Encrypted) == "" && !tolerant) || item.CallID != "" {
 				return result, errOutput
 			}
 		case "function_call":
@@ -214,6 +337,9 @@ func decodeResponse(data []byte, success, parallel bool) (Reply, error) {
 				strings.TrimSpace(item.Name) == "" || strings.TrimSpace(item.Arguments) == "" {
 				return result, errOutput
 			}
+			if !parallel && len(calls) > 0 && tolerant {
+				continue
+			}
 			if seen[item.CallID] || (!parallel && len(calls) > 0) {
 				return result, errOutput
 			}
@@ -221,21 +347,25 @@ func decodeResponse(data []byte, success, parallel bool) (Reply, error) {
 			calls = append(calls, FunctionCall{item.CallID, item.Name, item.Arguments})
 		case "message":
 			// Intermediate messages are replayed intact and never returned as answers.
-			commentary := item.Phase != nil && *item.Phase == "commentary"
-			last := i == len(envelope.Output)-1
-			if len(calls) > 0 || commentary == last || item.Role != "assistant" ||
+			// Many providers omit the phase. Text before a call is commentary.
+			unmarked := item.Phase == nil && i < last && endsWithCall
+			commentary := unmarked || item.Phase != nil && *item.Phase == "commentary"
+			if len(calls) > 0 || commentary == (i == last) || item.Role != "assistant" ||
 				item.CallID != "" || item.Arguments != "" {
 				return result, errOutput
 			}
 			var answer strings.Builder
 			for _, content := range item.Content {
 				var part struct{ Type, Text string }
-				if !uniqueFields(content) || json.Unmarshal(content, &part) != nil || part.Type != "output_text" || part.Text == "" {
+				if !uniqueFields(content) || json.Unmarshal(content, &part) != nil || part.Type != "output_text" || (part.Text == "" && !unmarked) {
 					return result, errOutput
 				}
 				answer.WriteString(part.Text)
 			}
 			if strings.TrimSpace(answer.String()) == "" {
+				if unmarked {
+					continue // Blank text carries nothing and can fail on replay.
+				}
 				return result, errOutput
 			}
 			if !commentary {
@@ -244,8 +374,9 @@ func decodeResponse(data []byte, success, parallel bool) (Reply, error) {
 		default:
 			return result, errOutput
 		}
+		items = append(items, raw)
 	}
 	result.Calls = calls
-	result.Items = envelope.Output
+	result.Items = items
 	return result, nil
 }

@@ -18,7 +18,8 @@ from urllib.parse import urlsplit
 
 PIN = "fc0055dc4e0a316c3f83133267fbd6faaa770992"
 FIELDS = {"upstream_commit", "binary_sha256", "endpoint", "model", "prompt",
-          "user_model", "retrieval_config", "seed", "read_only_tools"}
+          "user_model", "retrieval_config", "seed", "tools", "harness",
+          "max_concurrency", "budget_usd"}
 
 
 def _address(proc, timeout=15):
@@ -51,52 +52,72 @@ def _stop(proc):
 
 
 @contextmanager
-def agent_service(binary: Path, endpoint, model, prompt, pb_grpc, read_only_tools,
-                  expected_digest=None):
-    """Each new trial retires the prior service. Only one worker may use this factory."""
+def agent_service(binary: Path, endpoint, model, prompt, pb_grpc, effects, harness,
+                  workers=1, expected_digest=None):
+    """Give each worker thread its own process. A new trial retires the prior one."""
     import grpc
 
-    allowed = _names(read_only_tools)
-    owner = None
+    _effects(effects)
+    active = {}
     lock = threading.Lock()
+    # A concurrent fork would inherit a writable executable and fail with ETXTBSY.
+    launch = threading.Lock()
     frozen_digest = expected_digest or digest(binary)
-    with ExitStack() as active:
-        def start_trial(config):
-            nonlocal owner
-            if _names([t["name"] for t in config["tools"]]) != allowed:
-                raise ValueError("Tool names differ from frozen read-only declarations")
-            current = threading.current_thread()
-            with lock:
-                if owner is not None and current is not owner and owner.is_alive():
-                    raise RuntimeError("Only one trial worker is supported")
-                owner = current
-            active.close()
-            directory = active.enter_context(tempfile.TemporaryDirectory())
-            path = Path(directory) / "trial.json"
-            policy = config["instructions"]
-            path.write_text(json.dumps(dict(config, read_only_tools=sorted(allowed),
-                                             instructions=prompt + "\n\n" + policy)))
-            env = {k: os.environ[k] for k in ("PATH", "SSL_CERT_FILE", "SSL_CERT_DIR",
-                                              "HARNESS_API_KEY") if k in os.environ}
-            env.update(TRIAL_CONFIG=str(path), HARNESS_ENDPOINT=endpoint, HARNESS_MODEL=model)
-            executable = Path(directory) / "trial-service"
+
+    def retire():
+        """Release this worker's slot and any slot left by a finished worker."""
+        current = threading.current_thread()
+        with lock:
+            stale = [active.pop(t) for t in list(active) if t is current or not t.is_alive()]
+            fresh = None
+            if len(active) < workers:
+                fresh = active[current] = ExitStack()
+        _close(stale)
+        if fresh is None:
+            raise RuntimeError("More trial workers than the frozen concurrency")
+        return fresh
+
+    def start_trial(config):
+        if config["effects"] != effects or {t["name"] for t in config["tools"]} != set(effects):
+            raise ValueError("Tools or effects differ from the frozen declarations")
+        stack = retire()
+        directory = stack.enter_context(tempfile.TemporaryDirectory())
+        path = Path(directory) / "trial.json"
+        policy = config["instructions"]
+        path.write_text(json.dumps(dict(config, harness=harness,
+                                        instructions=prompt + "\n\n" + policy)))
+        env = {k: os.environ[k] for k in ("PATH", "SSL_CERT_FILE", "SSL_CERT_DIR",
+                                          "HARNESS_API_KEY") if k in os.environ}
+        env.update(TRIAL_CONFIG=str(path), HARNESS_ENDPOINT=endpoint, HARNESS_MODEL=model)
+        executable = Path(directory) / "trial-service"
+        with launch:
             shutil.copyfile(binary, executable)
             if digest(executable) != frozen_digest:
                 raise ValueError("Binary mismatch at trial startup")
             executable.chmod(0o500)
-            proc = active.enter_context(subprocess.Popen(
+            proc = stack.enter_context(subprocess.Popen(
                 [str(executable)], env=env, cwd=directory, stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL, stderr=subprocess.PIPE))
-            active.callback(_stop, proc)
-            address = _address(proc)
-            # Drain without recording possible prompt or customer data.
-            threading.Thread(target=lambda: _drain(proc.stderr), daemon=True).start()
-            channel = active.enter_context(grpc.insecure_channel(
-                address, options=[("grpc.enable_http_proxy", 0)]))
-            grpc.channel_ready_future(channel).result(timeout=5)
-            return pb_grpc.AgentStub(channel).Step
+        stack.callback(_stop, proc)
+        address = _address(proc)
+        # Drain without recording possible prompt or customer data.
+        threading.Thread(target=lambda: _drain(proc.stderr), daemon=True).start()
+        channel = stack.enter_context(grpc.insecure_channel(
+            address, options=[("grpc.enable_http_proxy", 0)]))
+        grpc.channel_ready_future(channel).result(timeout=5)
+        return pb_grpc.AgentStub(channel).Step
 
+    try:
         yield start_trial
+    finally:
+        _close(active.values())
+
+
+def _close(stacks):
+    """Close every stack even if one of them fails."""
+    with ExitStack() as closing:
+        for stack in stacks:
+            closing.callback(stack.close)
 
 
 def _drain(pipe):
@@ -109,20 +130,42 @@ def digest(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def _names(names):
-    if not isinstance(names, list) or not names or any(
-            not isinstance(n, str) or not n.strip() or n.strip() != n or "*" in n for n in names):
-        raise ValueError("Expected explicit read-only tool names")
-    if len(names) != len(set(names)):
-        raise ValueError("Duplicate tool name")
-    return frozenset(names)
+def _effects(tools):
+    if not isinstance(tools, dict) or not tools or any(
+            not n.strip() or n.strip() != n or "*" in n or e not in ("read", "write")
+            for n, e in tools.items()):
+        raise ValueError("Expected explicit tool names mapped to read or write")
+
+
+def _number(value, minimum, kinds=(int,)):
+    return type(value) in kinds and math.isfinite(value) and value >= minimum
+
+
+def _harness(settings):
+    minimum = dict(timeout_seconds=1, max_iterations=1, max_tool_calls=1, max_output_tokens=1,
+                   max_tool_corrections=0, max_retries=0, max_output_retries=0)
+    if not isinstance(settings, dict) or set(settings) != {
+            *minimum, "tolerant", "reasoning_effort", "prices"}:
+        raise ValueError("Unexpected harness settings")
+    prices = settings["prices"]
+    if (any(not _number(settings[k], low) for k, low in minimum.items())
+            or type(settings["tolerant"]) is not bool
+            or not isinstance(settings["reasoning_effort"], str)
+            or not isinstance(prices, dict) or set(prices) != {"input", "cached_input", "output"}
+            or any(not _number(p, 0, (int, float)) for p in prices.values())
+            or prices["cached_input"] > prices["input"] or prices["output"] <= 0):
+        raise ValueError("Invalid harness settings")
 
 
 def preflight(config, binary, upstream):
     if set(config) != FIELDS or type(config["seed"]) is not int:
         raise ValueError("Unexpected frozen configuration")
-    _names(config["read_only_tools"])
-    strings = FIELDS - {"seed", "read_only_tools"}
+    _effects(config["tools"])
+    _harness(config["harness"])
+    if not _number(config["max_concurrency"], 1) or not _number(
+            config["budget_usd"], 0, (int, float)) or config["budget_usd"] == 0:
+        raise ValueError("Expected positive concurrency and budget")
+    strings = FIELDS - {"seed", "tools", "harness", "max_concurrency", "budget_usd"}
     if any(not isinstance(config[k], str) or not config[k].strip() for k in strings):
         raise ValueError("Missing frozen input")
     endpoint = urlsplit(config["endpoint"])
@@ -138,25 +181,35 @@ def preflight(config, binary, upstream):
             or git("status", "--porcelain", "--untracked-files=all")):
         raise ValueError("Expected clean upstream checkout at " + PIN)
     options = dict(domain="banking_knowledge", agent="banking_harness", user="user_simulator",
-                   num_trials=4, seed=config["seed"], max_concurrency=1,
+                   num_trials=4, seed=config["seed"], max_concurrency=config["max_concurrency"],
                    llm_agent=config["model"], llm_user=config["user_model"],
                    task_split_name=None, task_set_name=None, task_ids=None, num_tasks=None,
                    retrieval_config=config["retrieval_config"], max_retries=0,
                    auto_resume=False, auto_review=False)
     record = dict(config=config, options=options, runner=digest(Path(__file__)),
-                  adapter=digest(Path(__file__).with_name("adapter.py")))
+                  adapter=digest(Path(__file__).with_name("adapter.py")),
+                  budget=digest(Path(__file__).with_name("budget.py")))
     return options, hashlib.sha256(json.dumps(record, sort_keys=True).encode()).hexdigest()
 
 
 def assess(task_ids, simulations, is_successful):
-    """Check the complete Cartesian product before computing observed Pass^4."""
+    """Check the complete Cartesian product before computing observed Pass^4.
+
+    A trial that the harness or its provider failed counts as a failure. The
+    upstream metrics drop such trials, which would flatter an unreliable agent.
+    """
     scores = {key: {} for key in task_ids}
+    infrastructure = 0
     if not scores or len(scores) != len(task_ids) or any(not k for k in scores):
         raise ValueError("Invalid expected task set")
     for run in simulations:
         if (run.task_id not in scores or type(run.trial) is not int
                 or run.trial not in range(4) or run.trial in scores[run.task_id]):
             raise ValueError("Unexpected or duplicate repetition")
+        if run.termination_reason == "infrastructure_error":
+            scores[run.task_id][run.trial] = False
+            infrastructure += 1
+            continue
         if run.termination_reason not in {"user_stop", "agent_stop", "max_steps",
                                           "too_many_errors", "context_window_exceeded"}:
             raise ValueError("Unresolved termination requires review")
@@ -168,7 +221,9 @@ def assess(task_ids, simulations, is_successful):
         raise ValueError("Incomplete trial coverage")
     passed = sum(all(trials.values()) for trials in scores.values())
     total = len(scores)
+    successes = sum(sum(trials.values()) for trials in scores.values())
     return dict(passed=passed, total=total, pass_4=passed / total,
+                pass_1=successes / (4 * total), infrastructure_errors=infrastructure,
                 meets_target=100 * passed >= 95 * total)
 
 
@@ -198,10 +253,14 @@ def main():
     from tau2.utils.utils import DATA_DIR
     from harness.v1 import agent_pb2 as pb, agent_pb2_grpc as pb_grpc
     from adapter import register
+    from budget import Budget
 
+    budget = Budget(cfg["budget_usd"], cfg["harness"]["prices"])
     with agent_service(args.binary, cfg["endpoint"], cfg["model"], cfg["prompt"],
-                       pb_grpc, cfg["read_only_tools"], cfg["binary_sha256"]) as start:
-        register(start, pb)
+                       pb_grpc, cfg["tools"], cfg["harness"], cfg["max_concurrency"],
+                       cfg["binary_sha256"]) as start:
+        # The harness must report its own deadline before the RPC gives up.
+        register(start, pb, budget, cfg["harness"]["timeout_seconds"] + 30)
         config = TextRunConfig(**options, save_to="frozen-" + fingerprint)
         if any(getattr(config, k) != v for k, v in options.items()):
             raise RuntimeError("Upstream changed frozen options")
@@ -209,6 +268,9 @@ def main():
             raise RuntimeError("Refusing to rerun a prior acceptance plan")
         expected = [t.id for t in get_tasks(task_set_name=config.domain, task_split_name=None)]
         results = run_domain(config)
+    print(json.dumps(budget.report(), sort_keys=True))
+    if budget.reason:
+        raise SystemExit("No score. Run aborted: " + budget.reason)
     report = assess(expected, results.simulations, is_successful)
     print(json.dumps(report, sort_keys=True))
     if not report["meets_target"]:

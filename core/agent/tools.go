@@ -66,12 +66,14 @@ func register(tools []Tool) (map[string]registered, error) {
 		}
 		switch t.Effects {
 		case ReadOnly:
-			if t.Idempotency != nil || t.Parallel && t.Handler == nil {
+			if t.Idempotency != nil || t.OwnerDeduplicates || t.Parallel && t.Handler == nil {
 				return nil, fmt.Errorf("%s: unexpected idempotency or external parallelism", t.Name)
 			}
 		case Mutating:
-			if t.Handler == nil || t.Idempotency == nil || t.Parallel {
-				return nil, fmt.Errorf("%s: mutations require a serial local handler and idempotency", t.Name)
+			local := t.Handler != nil && t.Idempotency != nil && !t.OwnerDeduplicates
+			external := t.Handler == nil && t.Idempotency == nil && t.OwnerDeduplicates
+			if t.Parallel || !local && !external {
+				return nil, fmt.Errorf("%s: mutations require serial execution with a local idempotency wrapper or an external deduplication guarantee", t.Name)
 			}
 		default:
 			return nil, fmt.Errorf("%s: declare tool effects", t.Name)
@@ -96,17 +98,25 @@ func register(tools []Tool) (map[string]registered, error) {
 	return registry, nil
 }
 
-// Only schema errors on a single known read are eligible for feedback.
+// Only a single call that never left the harness is eligible for feedback:
+// an unknown name, or a schema error on a read or an external mutation.
 // Business rules, authorization and ambiguous batches fail closed.
 func (s *Server) prepareCalls(ctx context.Context, t *turn, calls []FunctionCall) string {
 	for i, call := range calls {
 		tool, ok := s.tools[call.Name]
-		if !ok || t.calls[call.CallID] {
+		if t.calls[call.CallID] {
+			return "invalid_tool"
+		}
+		correctable := len(calls) == 1 && t.corrections < s.cfg.MaxToolCorrections
+		if !ok {
+			if correctable {
+				return "unknown_tool"
+			}
 			return "invalid_tool"
 		}
 		args, err := jsonschema.UnmarshalJSON(strings.NewReader(call.Arguments))
 		if err != nil || !json.Valid([]byte(call.Arguments)) || tool.schema.Validate(args) != nil {
-			if len(calls) == 1 && tool.Effects == ReadOnly && t.corrections < s.cfg.MaxToolCorrections {
+			if correctable && (tool.Effects == ReadOnly || tool.OwnerDeduplicates) {
 				return "invalid_arguments"
 			}
 			return "invalid_tool"

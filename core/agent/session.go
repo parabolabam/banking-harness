@@ -18,7 +18,12 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-type Prices struct{ Input, Output float64 } // USD per million tokens
+// Prices are USD per million tokens. A nil CachedInput bills cached tokens
+// at the full input rate.
+type Prices struct {
+	Input, Output float64
+	CachedInput   *float64
+}
 
 type Config struct {
 	// InitialHistory is a complete transcript supplied by trusted startup code.
@@ -28,7 +33,7 @@ type Config struct {
 	ResolveContext                           Resolver
 	Provider                                 Provider
 	MaxSessions, MaxIterations, MaxToolCalls int
-	MaxToolCorrections                       int // Extra attempts to correct read-only arguments per turn. Zero disables feedback.
+	MaxToolCorrections                       int // Extra attempts to correct a rejected call per turn. Zero disables feedback.
 	IdleTimeout, Timeout                     time.Duration
 	Now                                      func() time.Time
 	Prices                                   *Prices
@@ -61,6 +66,7 @@ type turn struct {
 	corrections int
 	items       []json.RawMessage
 	tokens      Tokens
+	cached      int64
 	incomplete  bool
 }
 
@@ -91,6 +97,13 @@ func New(c Config) (*Server, error) {
 		if rates.Input < 0 || rates.Output < 0 || math.IsNaN(rates.Input+rates.Output) || math.IsInf(rates.Input+rates.Output, 0) {
 			return nil, errors.New("invalid prices")
 		}
+		if rates.CachedInput != nil {
+			cached := *rates.CachedInput
+			if !(cached >= 0 && cached <= rates.Input) {
+				return nil, errors.New("invalid cached input price")
+			}
+			rates.CachedInput = &cached
+		}
 		c.Prices = &rates
 	}
 	c.InitialHistory = append([]json.RawMessage(nil), c.InitialHistory...)
@@ -102,7 +115,7 @@ func New(c Config) (*Server, error) {
 		c.InitialHistory[i] = append(json.RawMessage(nil), item...)
 	}
 	p := &c.Provider
-	if c.MaxToolCorrections < 0 || p.MaxOutputTokens < 0 || p.MaxRequestBytes < 0 {
+	if c.MaxToolCorrections < 0 || p.MaxOutputTokens < 0 || p.MaxRequestBytes < 0 || p.MaxRetries < 0 || p.MaxOutputRetries < 0 {
 		return nil, errors.New("optional limits cannot be negative")
 	}
 	u, err := url.Parse(p.Endpoint)

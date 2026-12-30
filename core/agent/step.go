@@ -84,7 +84,7 @@ func (s *Server) advance(ctx context.Context, c *session, req *v1.StepRequest, o
 		if errors.Is(err, ErrRequestLimit) {
 			return "request_limit"
 		}
-		t.record(reply.Usage)
+		t.record(reply)
 		if err != nil {
 			return "provider_error"
 		}
@@ -101,11 +101,11 @@ func (s *Server) advance(ctx context.Context, c *session, req *v1.StepRequest, o
 			return "tool_limit"
 		}
 		reason := s.prepareCalls(ctx, t, reply.Calls)
-		if reason == "invalid_arguments" {
+		if reason == "invalid_arguments" || reason == "unknown_tool" {
 			id := reply.Calls[0].CallID
 			t.calls[id] = true
 			t.corrections++
-			t.items = append(t.items, toolResult(id, `{"error":"invalid_arguments"}`))
+			t.items = append(t.items, toolResult(id, `{"error":"`+reason+`"}`))
 			continue
 		}
 		if reason != "" {
@@ -129,28 +129,37 @@ func (s *Server) advance(ctx context.Context, c *session, req *v1.StepRequest, o
 	return "iteration_limit"
 }
 
-func (t *turn) record(u *Tokens) {
+func (t *turn) record(reply Reply) {
+	if reply.UncertainCharge {
+		t.incomplete = true
+	}
+	u := reply.Usage
 	if u == nil || u.Input < 0 || u.Output < 0 || t.tokens.Input > math.MaxInt64-u.Input || t.tokens.Output > math.MaxInt64-u.Output {
 		t.incomplete = true
 		return
 	}
 	t.tokens.Input += u.Input
 	t.tokens.Output += u.Output
+	t.cached += reply.CachedInput
 }
 
 func (t *turn) usage(prices *Prices) *v1.Usage {
 	u := &v1.Usage{InputTokens: t.tokens.Input, OutputTokens: t.tokens.Output, Incomplete: t.incomplete}
 	if !t.incomplete {
-		u.CostUsd = t.tokens.cost(prices)
+		u.CostUsd = t.tokens.cost(t.cached, prices)
 	}
 	return u
 }
 
-func (t Tokens) cost(prices *Prices) *float64 {
+func (t Tokens) cost(cached int64, prices *Prices) *float64 {
 	if prices == nil {
 		return nil
 	}
-	usd := (float64(t.Input)*prices.Input + float64(t.Output)*prices.Output) / 1e6
+	rate := prices.Input
+	if prices.CachedInput != nil {
+		rate = *prices.CachedInput
+	}
+	usd := (float64(t.Input-cached)*prices.Input + float64(cached)*rate + float64(t.Output)*prices.Output) / 1e6
 	if math.IsInf(usd, 0) {
 		return nil
 	}

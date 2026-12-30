@@ -67,7 +67,7 @@ func (s *Server) generate(ctx context.Context, input []json.RawMessage) (Reply, 
 	}
 	if u := reply.Usage; u != nil {
 		span.SetAttributes(attribute.String("langfuse.observation.usage_details", fmt.Sprintf(`{"input":%d,"output":%d}`, u.Input, u.Output)))
-		if cost := u.cost(s.cfg.Prices); cost != nil {
+		if cost := u.cost(reply.CachedInput, s.cfg.Prices); cost != nil {
 			data, _ := json.Marshal(map[string]float64{"total": *cost})
 			span.SetAttributes(attribute.String("langfuse.observation.cost_details", string(data)))
 		}
