@@ -74,7 +74,7 @@ def respond(body: dict) -> dict:
         if "search_knowledge" not in results:
             query = ("Función de la CLABE interbancaria" if "clabe" in goal
                      else "Aclaración de una transferencia SPEI")
-            return call("search_knowledge", query=query)
+            return call("search_knowledge", query=query, limit=None)
         hits = results["search_knowledge"]
         if hits:
             parts.append(f"{hits[0]['text']} [{hits[0]['id']}]")
