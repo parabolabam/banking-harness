@@ -26,8 +26,9 @@ def load(path):
     plan = json.loads(path.read_text())
     if set(plan) != FIELDS or not plan["candidates"]:
         raise ValueError("Unexpected plan fields")
-    for prices in [*plan["candidates"].values(), plan["user_prices"]]:
-        _harness(dict(plan["harness"], prices=prices))
+    for own in [*plan["candidates"].values(), dict(prices=plan["user_prices"])]:
+        # A candidate sets its prices and may override any other harness setting.
+        _harness({**plan["harness"], **own})
     if (not _number(plan["trials"], 1) or not _number(plan["max_concurrency"], 1)
             or not _number(plan["budget_usd"], 0.01, (int, float))):
         raise ValueError("Expected positive trials, concurrency and budget")
@@ -99,13 +100,13 @@ def main():
         retrieval_variant=plan["retrieval_config"], task=cases[0])
     effects = {t.name: _effect(t) for t in env.get_tools()}
     remaining, report = plan["budget_usd"], {}
-    for model, prices in plan["candidates"].items():
+    for model, own in plan["candidates"].items():
         if remaining <= 0:
             report[model] = "skipped: budget exhausted"
             continue
         registry._agent_factories.pop("banking_harness", None)
-        budget = Budget(remaining, prices)
-        harness = dict(plan["harness"], prices=prices)
+        harness = {**plan["harness"], **own}
+        budget = Budget(remaining, harness["prices"])
         started = time.monotonic()
         with agent_service(args.binary, plan["endpoint"], model, plan["prompt"], pb_grpc,
                            effects, harness, plan["max_concurrency"],

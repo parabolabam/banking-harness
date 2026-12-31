@@ -43,6 +43,7 @@ class Provider(BaseHTTPRequestHandler):
         self.client(payload)
 
     def agent(self, payload, text):
+        self.server.efforts.add((payload["model"], payload.get("reasoning", {}).get("effort")))
         task = next(t for t in tasks(TUNE) if t["id"] in text)
         steps = [a for a in task["evaluation_criteria"]["actions"]
                  if a["requestor"] == "assistant"]
@@ -79,10 +80,12 @@ class CompareTest(unittest.TestCase):
     def test_ranks_candidates(self):
         with ThreadingHTTPServer(("127.0.0.1", 0), Provider) as server, \
                 tempfile.TemporaryDirectory() as tmp:
+            server.efforts = set()
             threading.Thread(target=server.serve_forever, daemon=True).start()
             base = f"http://127.0.0.1:{server.server_port}/v1"
             plan = json.loads((HERE / "probe.json").read_text())
-            plan.update(endpoint=base + "/responses", candidates=dict(good=PRICES, idle=PRICES),
+            plan.update(endpoint=base + "/responses", candidates=dict(
+                good=dict(prices=PRICES, reasoning_effort="high"), idle=dict(prices=PRICES)),
                         user_model="openai/mock", user_args=dict(api_base=base, api_key="x"),
                         tasks=CASES, max_concurrency=2)
             path, out = Path(tmp) / "plan.json", Path(tmp) / "out"
@@ -100,6 +103,7 @@ class CompareTest(unittest.TestCase):
             report = json.loads((out / "summary.json").read_text())
         self.assertEqual((report["good"]["solved"], report["good"]["broken"]), (3, 0), report)
         self.assertEqual((report["idle"]["solved"], report["idle"]["broken"]), (0, 0), report)
+        self.assertEqual(server.efforts, {("good", "high"), ("idle", None)})
         self.assertGreater(report["good"]["agent_usd"], 0)
         self.assertGreater(report["good"]["user_usd"], 0)
 

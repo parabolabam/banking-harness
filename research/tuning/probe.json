@@ -1,8 +1,13 @@
 {
   "endpoint": "https://openrouter.ai/api/v1/responses",
   "candidates": {
-    "z-ai/glm-5.3-flash": {"input": 0.15, "cached_input": 0.03, "output": 0.5},
-    "openai/gpt-6-luna": {"input": 0.1, "cached_input": 0.01, "output": 0.5}
+    "z-ai/glm-5.3-flash": {
+      "prices": {"input": 0.15, "cached_input": 0.03, "output": 0.5}
+    },
+    "openai/gpt-6-luna": {
+      "prices": {"input": 0.1, "cached_input": 0.01, "output": 0.5},
+      "reasoning_effort": "high"
+    }
   },
   "prompt": "Follow the policy below. Use the tools to look up facts and to act. Never claim an action that no tool confirmed.",
   "user_model": "openrouter/openai/gpt-4.1",
@@ -19,7 +24,7 @@
     "max_tool_corrections": 5,
     "max_retries": 5,
     "max_output_retries": 1,
-    "max_output_tokens": 8192,
+    "max_output_tokens": 16384,
     "tolerant": true,
     "reasoning_effort": ""
   },
