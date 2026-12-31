@@ -75,7 +75,7 @@ func TestProviderRejectsAmbiguousCalls(t *testing.T) {
 		`"call_id":"two","content":[{"type":"output_text","text":"secret"}]`,
 	} {
 		data := []byte(`{"usage":{"input_tokens":2,"output_tokens":3},"output":[` + valid + `,{"type":"function_call","name":"echo","arguments":"{}",` + suffix + `}]}`)
-		got, err := decodeResponse(data, true, true)
+		got, err := decodeResponse(data, true, true, false)
 		if !errors.Is(err, errOutput) || len(got.Calls) != 0 || len(got.Items) != 0 || got.Usage == nil {
 			t.Errorf("did not safely reject %s", suffix)
 		}
@@ -93,13 +93,13 @@ func TestResponsePhases(t *testing.T) {
 		{preamble + "," + call, "", 1},
 		{preamble + "," + final, "Done", 0},
 	} {
-		got, err := decodeResponse([]byte(`{"output":[`+tc.output+`]}`), true, false)
+		got, err := decodeResponse([]byte(`{"output":[`+tc.output+`]}`), true, false, false)
 		if err != nil || got.Answer != tc.answer || len(got.Calls) != tc.calls || len(got.Items) != 2 || string(got.Items[0]) != preamble || string(got.Items[1]) != tc.output[len(preamble)+1:] {
 			t.Errorf("incorrect replay: %+v, %v", got, err)
 		}
 	}
 	for _, bad := range []string{preamble, final + "," + call, call + "," + preamble, preamble + "," + preamble, strings.Replace(final, "final_answer", "unknown", 1), strings.Replace(call, `"name"`, `"phase":"commentary","name"`, 1)} {
-		got, err := decodeResponse([]byte(`{"output":[`+bad+`]}`), true, true)
+		got, err := decodeResponse([]byte(`{"output":[`+bad+`]}`), true, true, false)
 		if !errors.Is(err, errOutput) || got.Answer != "" || len(got.Calls) != 0 || len(got.Items) != 0 {
 			t.Errorf("exposed bad phase %s", bad)
 		}
@@ -111,7 +111,7 @@ func TestNestedAmbiguousFields(t *testing.T) {
 	for _, duplicate := range []string{`"input_tokens":7`, `"OUTPUT_TOKENS":12`, `"input_token\u017f":9`, `"input_to\u212aens":2`} {
 		raw := strings.Replace(valid, `"input_tokens":2`, duplicate+`,"input_tokens":2`, 1)
 		for _, ok := range []bool{true, false} {
-			got, err := decodeResponse([]byte(raw), ok, false)
+			got, err := decodeResponse([]byte(raw), ok, false, false)
 			if err == nil || got.Usage != nil || len(got.Items) > 0 {
 				t.Errorf("trusted ambiguous usage %s", raw)
 			}
@@ -119,7 +119,7 @@ func TestNestedAmbiguousFields(t *testing.T) {
 	}
 	for _, duplicate := range []string{`"text":"first"`, `"Text":"other"`, `"t\u0065xt":"other"`, `"TYPE":"other"`} {
 		raw := strings.Replace(valid, `"text":"done"`, duplicate+`,"text":"done"`, 1)
-		got, err := decodeResponse([]byte(raw), true, false)
+		got, err := decodeResponse([]byte(raw), true, false, false)
 		if !errors.Is(err, errOutput) || got.Answer != "" || len(got.Items) > 0 || got.Usage == nil {
 			t.Errorf("incorrect result for %s", raw)
 		}

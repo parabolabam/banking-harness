@@ -217,14 +217,15 @@ func TestPrivateSchemaAndRegistration(t *testing.T) {
 
 func TestNestedOptionalFilters(t *testing.T) {
 	tool := echoTool()
-	tool.Parameters = json.RawMessage(`{"type":"object","required":["text"],"properties":{"text":{"type":"string"},"filters":{"type":"object","properties":{"product":{"enum":["loan","card"]}},"additionalProperties":false}},"additionalProperties":false}`)
+	tool.Parameters = json.RawMessage(`{"type":"object","required":["text","filters"],"properties":{"text":{"type":"string"},"filters":{"type":["object","null"],"required":["product"],"properties":{"product":{"type":"string","enum":["loan","card"]}},"additionalProperties":false}},"additionalProperties":false}`)
 	cfg := agent.Config{Provider: agent.Provider{Tools: []agent.Tool{tool}}}
 	valid := strings.Replace(pending, `hello\"`, `hello\",\"filters\":{\"product\":\"loan\"}`, 1)
 	if valid == pending {
 		t.Fatal("invalid fixture")
 	}
 	invalid := strings.Replace(valid, "loan", "unexpected", 1)
-	f := start(t, cfg, pending, answer, valid, answer, invalid)
+	omitted := strings.Replace(pending, `hello\"`, `hello\",\"filters\":null`, 1)
+	f := start(t, cfg, omitted, answer, valid, answer, invalid)
 	for range 2 {
 		if got := f.step(message("", "ok")); got.GetAnswer() != "done" {
 			t.Fatal(got)
@@ -238,7 +239,7 @@ func TestNestedOptionalFilters(t *testing.T) {
 func TestDispatchOnlyValidatedJSON(t *testing.T) {
 	tool := echoTool()
 	tool.Handler = nil
-	tool.Parameters = json.RawMessage(`{"type":"object","properties":{"filters":{"type":"object","additionalProperties":false}},"additionalProperties":false}`)
+	tool.Parameters = json.RawMessage(`{"type":"object","required":["filters"],"properties":{"filters":{"type":"object","additionalProperties":false}},"additionalProperties":false}`)
 	args := `{"filters":{"unvalidated":true},"filters":{}}`
 	call, _ := json.Marshal(map[string]string{"type": "function_call", "name": "echo", "call_id": "c", "arguments": args})
 	f := start(t, agent.Config{Provider: agent.Provider{Tools: []agent.Tool{tool}}}, string(call))

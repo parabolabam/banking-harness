@@ -50,13 +50,14 @@ class ActorTests(unittest.TestCase):
     def test_mixed_goals(self):
         item = self.next_item("¿Cuántos pesos tengo disponibles? También dime para qué sirve la CLABE.")
         self.call(item, "balance", {}, {"free": 19})
-        self.call(self.next_item(), "search_knowledge", {"query": "Función de la CLABE interbancaria"},
+        self.call(self.next_item(), "search_knowledge", {"query": "Función de la CLABE interbancaria", "limit": None},
                   [{"id": "abc", "text": "Primer resultado."}, {"id": "xyz", "text": "Segundo."}])
         self.assertEqual(self.text(self.next_item()), "Disponible: 19 pesos. Primer resultado. [abc]")
 
     def test_spei(self):
         self.call(self.next_item("¿Cómo reporto un SPEI pendiente?"), "search_knowledge",
-                  {"query": "Aclaración de una transferencia SPEI"}, [{"id": "a", "text": "Ejemplo."}])
+                  {"query": "Aclaración de una transferencia SPEI", "limit": None},
+                  [{"id": "a", "text": "Ejemplo."}])
         self.assertEqual(self.text(self.next_item()), "Ejemplo. [a]")
 
     def test_reject_ambiguous_disclosures_and_amount_changes(self):

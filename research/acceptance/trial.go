@@ -1,5 +1,5 @@
-// Trial process for a single serial evaluation. The environment owns all
-// approved reads. Never expose mutations as external read-only tools.
+// Trial process for a single serial evaluation. The environment owns every
+// tool. The adapter hands each yielded call to it at most once.
 package main
 
 import (
@@ -13,11 +13,32 @@ import (
 	"os/signal"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/parabolabam/banking-harness/core/agent"
 	v1 "github.com/parabolabam/banking-harness/core/api/v1"
 	"google.golang.org/grpc"
 )
+
+// settings are part of the frozen plan. Every limit is explicit.
+type settings struct {
+	TimeoutSeconds     int     `json:"timeout_seconds"`
+	MaxIterations      int     `json:"max_iterations"`
+	MaxToolCalls       int     `json:"max_tool_calls"`
+	MaxToolCorrections int     `json:"max_tool_corrections"`
+	MaxRetries         int     `json:"max_retries"`
+	MaxOutputRetries   int     `json:"max_output_retries"`
+	MaxOutputTokens    int     `json:"max_output_tokens"`
+	Tolerant           bool    `json:"tolerant"`
+	ReasoningEffort    string  `json:"reasoning_effort"`
+	Prices             *prices `json:"prices"`
+}
+
+type prices struct {
+	Input       float64 `json:"input"`
+	CachedInput float64 `json:"cached_input"`
+	Output      float64 `json:"output"`
+}
 
 func trial(path, endpoint, model, key string) (*agent.Server, error) {
 	file, err := os.Open(path)
@@ -29,35 +50,47 @@ func trial(path, endpoint, model, key string) (*agent.Server, error) {
 		Instructions string            `json:"instructions"`
 		History      []json.RawMessage `json:"history"`
 		Tools        []agent.Tool      `json:"tools"`
-		ReadOnly     []string          `json:"read_only_tools"`
+		Effects      map[string]string `json:"effects"`
+		Harness      *settings         `json:"harness"`
 	}
 	decoder := json.NewDecoder(file)
 	decoder.DisallowUnknownFields()
-	if decoder.Decode(&cfg) != nil || decoder.Decode(new(any)) != io.EOF || cfg.ReadOnly == nil || cfg.Tools == nil || strings.TrimSpace(cfg.Instructions) == "" {
+	if decoder.Decode(&cfg) != nil || decoder.Decode(new(any)) != io.EOF || cfg.Harness == nil || cfg.Harness.Prices == nil || cfg.Tools == nil || strings.TrimSpace(cfg.Instructions) == "" {
 		return nil, errors.New("invalid trial configuration")
 	}
-	// The approved plan supplies names independently from the tool schemas.
-	// Fail on drift in either direction, even if the model never calls a tool.
-	reviewed := make(map[string]bool)
-	for _, name := range cfg.ReadOnly {
-		if reviewed[name] || strings.TrimSpace(name) == "" {
-			return nil, errors.New("invalid read-only allowlist")
-		}
-		reviewed[name] = true
+	h := cfg.Harness
+	if h.TimeoutSeconds < 1 || h.MaxIterations < 1 || h.MaxToolCalls < 1 || h.MaxOutputTokens < 1 {
+		return nil, errors.New("trial limits must be explicit")
 	}
-	for i, tool := range cfg.Tools {
-		if !reviewed[tool.Name] {
+	// The approved plan supplies effects independently from the tool schemas.
+	// Fail on drift in either direction, even if the model never calls a tool.
+	for i := range cfg.Tools {
+		tool := &cfg.Tools[i]
+		switch cfg.Effects[tool.Name] {
+		case "read":
+			tool.Effects = agent.ReadOnly
+		case "write":
+			tool.Effects, tool.OwnerDeduplicates = agent.Mutating, true
+		default:
 			return nil, errors.New("unapproved tool")
 		}
-		cfg.Tools[i].Effects = agent.ReadOnly
-		delete(reviewed, tool.Name)
+		delete(cfg.Effects, tool.Name)
 	}
-	if len(reviewed) != 0 {
+	if len(cfg.Effects) != 0 {
 		return nil, errors.New("missing approved tool")
 	}
 	return agent.New(agent.Config{
 		MaxSessions: 1, InitialHistory: cfg.History,
-		Provider: agent.Provider{Endpoint: endpoint, APIKey: key, Model: model, Instructions: cfg.Instructions, Tools: cfg.Tools},
+		Timeout:            time.Duration(h.TimeoutSeconds) * time.Second,
+		MaxIterations:      h.MaxIterations,
+		MaxToolCalls:       h.MaxToolCalls,
+		MaxToolCorrections: h.MaxToolCorrections,
+		Prices:             &agent.Prices{Input: h.Prices.Input, Output: h.Prices.Output, CachedInput: &h.Prices.CachedInput},
+		Provider: agent.Provider{
+			Endpoint: endpoint, APIKey: key, Model: model, Instructions: cfg.Instructions, Tools: cfg.Tools,
+			MaxRetries: h.MaxRetries, MaxOutputRetries: h.MaxOutputRetries, MaxOutputTokens: h.MaxOutputTokens,
+			Tolerant: h.Tolerant, ReasoningEffort: h.ReasoningEffort,
+		},
 	})
 }
 

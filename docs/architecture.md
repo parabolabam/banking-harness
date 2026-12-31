@@ -1,15 +1,15 @@
 # Banking Harness design
 
-This is the target architecture. Phase 4 includes a single-instance Step service, explicit item replay, in-process handlers and external read-only tools. An optional in-memory index provides knowledge search. The evaluation client runs separately. [ADR 0001](decisions/0001-component-boundaries.md) records the planned separation of repositories.
+This is the target architecture. Phase 4 includes a single-instance Step service, explicit item replay, in-process handlers and external tools. An optional in-memory index provides knowledge search. The evaluation client runs separately. [ADR 0001](decisions/0001-component-boundaries.md) records the planned separation of repositories.
 
 ## Execution
 
-A bank builds an image with its in-process tools and configuration. Trusted startup code registers the schemas. A gRPC caller can execute registered external reads and return the corresponding results. Correlate every result with its original call and isolate each conversation. The Go harness owns history. Each execution has immutable bank-defined context and one configured model. Inject typed memory dependencies into components. Adopters define memory operations, persistence, retention and access policy.
+A bank builds an image with its in-process tools and configuration. Trusted startup code registers the schemas. A gRPC caller can execute registered external tools and return the corresponding results. Correlate every result with its original call and isolate each conversation. The Go harness owns history. Each execution has immutable bank-defined context and one configured model. Inject typed memory dependencies into components. Adopters define memory operations, persistence, retention and access policy.
 
 Resolve instructions from a local or remote prompt provider and retain the resolved version for tracing. Send explicit input items to a Responses-compatible endpoint with storage disabled. Preserve required reasoning items, tool calls and results across iterations. Avoid provider conversation IDs. Validate arguments against registered schemas, invoke tools and append results until the model answers or a limit ends the execution.
 
 - Let the model choose when to retrieve knowledge. Banks supply schemas, filters and backends. The default search tool combines BM25 and dense results by reciprocal rank fusion.
-- Default to sequential tools. Require explicit opt-in for safe parallel calls. Reject mutating registrations without adopter-provided idempotency handling. External execution must enforce the same guarantee at its owner. Distinguish unknown outcomes from definite failures.
+- Default to sequential tools. Require explicit opt-in for safe parallel calls. Reject mutating registrations without adopter-provided idempotency handling. An external mutation needs an explicit declaration that its owner applies each call at most once. Distinguish unknown outcomes from definite failures.
 - Leave authorization and required consent with the bank. Keep automatic retries off unless explicitly configured. Return correctable validation errors and sanitized failures.
 - Limit model iterations, total tool calls and elapsed time. Return a structured stop by default. Record usage and cost.
 - Separate read-only observers from middleware that changes behavior. The optional [local Langfuse integration](../deploy/langfuse/README.md) exports metadata asynchronously through OpenTelemetry. Exclude payloads from traces. Trace export failure must not stop execution.

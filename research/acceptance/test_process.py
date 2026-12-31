@@ -10,7 +10,20 @@ from unittest.mock import patch
 
 from harness.v1 import agent_pb2 as pb, agent_pb2_grpc as client
 from adapter import Bridge
+from budget import Budget
 from runner import agent_service
+
+PRICES = dict(input=1, cached_input=.5, output=2)
+HARNESS = dict(timeout_seconds=30, max_iterations=5, max_tool_calls=5, max_tool_corrections=1,
+               max_retries=0, max_output_retries=0, max_output_tokens=100, tolerant=True,
+               reasoning_effort="", prices=PRICES)
+
+
+def _write():
+    pass
+
+
+_write.__mutates_state__ = True
 
 
 class Fixture(BaseHTTPRequestHandler):
@@ -35,7 +48,8 @@ class ProcessTest(unittest.TestCase):
     @patch.dict(os.environ, {}, clear=True)
     def exercise(self, binary):
         tool = Obj(openai_schema=dict(type="function", function=dict(
-            name="lookup", description="Read", parameters=dict(type="object"))))
+            name="lookup", description="Read", parameters=dict(type="object"))), _func=_write)
+        budget = Budget(1, PRICES)
         with HTTPServer(("127.0.0.1", 0), Fixture) as server:
             server.inputs = []
             worker = threading.Thread(target=server.serve_forever, daemon=True)
@@ -43,9 +57,10 @@ class ProcessTest(unittest.TestCase):
             endpoint = f"http://127.0.0.1:{server.server_port}/v1/responses"
             ids = set()
             try:
-                with agent_service(binary, endpoint, "fixture", "fixed", client, ["lookup"]) as start:
+                with agent_service(binary, endpoint, "fixture", "fixed", client,
+                                   {"lookup": "write"}, HARNESS) as start:
                     for question in ("alpha", "beta"):
-                        bridge = Bridge([tool], "policy", start, pb)
+                        bridge = Bridge([tool], "policy", start, pb, budget)
                         state = bridge.begin([Obj(role="assistant", content="hey", tool_calls=None)])
                         call, state = bridge.step(Obj(role="user", content=question, tool_calls=None), state)
                         self.assertEqual(call["tool_calls"][0]["id"], "a")
@@ -57,6 +72,7 @@ class ProcessTest(unittest.TestCase):
                         self.assertEqual(server.inputs[-1][-1]["output"], "example")
                         self.assertEqual([x["content"] for x in server.inputs[-2]], ["hey", question])
                     self.assertEqual(len(ids), 2)
+                    self.assertAlmostEqual(budget.report()["agent_usd"], 4 * 12e-6)
             finally:
                 server.shutdown()
                 worker.join(timeout=5)

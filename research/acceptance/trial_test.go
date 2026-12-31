@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -16,7 +17,10 @@ import (
 const fixture = `{
  "instructions":"fixed policy",
  "tools":[{"name":"lookup","description":"Get value","parameters":{"type":"object","additionalProperties":false}}],
- "read_only_tools":["lookup"],
+ "effects":{"lookup":"write"},
+ "harness":{"timeout_seconds":60,"max_iterations":5,"max_tool_calls":5,"max_tool_corrections":1,"max_retries":0,
+  "max_output_retries":1,"max_output_tokens":100,"tolerant":true,"reasoning_effort":"low",
+  "prices":{"input":1,"cached_input":0.5,"output":2}},
  "history":[{"role":"assistant","content":"welcome"}]
 }`
 
@@ -31,7 +35,9 @@ func writeConfig(t *testing.T, data string) string {
 
 func TestToolBoundary(t *testing.T) {
 	for _, raw := range []string{
-		strings.Replace(fixture, `["lookup"]`, `[]`, 1),
+		strings.Replace(fixture, `{"lookup":"write"}`, `{}`, 1),
+		strings.Replace(fixture, `{"lookup":"write"}`, `{"lookup":"write","extra":"read"}`, 1),
+		strings.Replace(fixture, `{"lookup":"write"}`, `{"lookup":"generic"}`, 1),
 		strings.Replace(fixture, `"name":"lookup"`, `"name":"deposit"`, 1),
 		strings.Replace(fixture, `"name":"lookup"`, `"name":"lookup","effects":"read"`, 1),
 	} {
@@ -41,10 +47,32 @@ func TestToolBoundary(t *testing.T) {
 	}
 }
 
+func TestExplicitSettings(t *testing.T) {
+	for old, replacement := range map[string]string{
+		`"timeout_seconds":60,`:   ``,
+		`"max_iterations":5`:      `"max_iterations":0`,
+		`"max_tool_calls":5`:      `"max_tool_calls":-1`,
+		`"max_output_tokens":100`: `"max_output_tokens":0`,
+		`"max_retries":0`:         `"max_retries":-1`,
+		`"cached_input":0.5`:      `"cached_input":3`,
+		`"tolerant":true`:         `"lenient":true`,
+	} {
+		if !strings.Contains(fixture, old) {
+			t.Fatal(old)
+		}
+		raw := strings.Replace(fixture, old, replacement, 1)
+		if _, err := trial(writeConfig(t, raw), "https://example.invalid/v1/responses", "synthetic", ""); err == nil {
+			t.Errorf("accepted %s", replacement)
+		}
+	}
+}
+
 func TestTrial(t *testing.T) {
 	endpoint := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var request struct {
 			Model, Instructions string
+			MaxOutputTokens     int `json:"max_output_tokens"`
+			Reasoning           struct{ Effort string }
 			Tools               []struct{ Name string }
 			Input               []struct{ Role, Content, Output string }
 		}
@@ -52,12 +80,12 @@ func TestTrial(t *testing.T) {
 			t.Error(err)
 			return
 		}
-		if request.Model != "synthetic" || request.Instructions != "fixed policy" || len(request.Tools) != 1 || request.Tools[0].Name != "lookup" || len(request.Input) < 2 || request.Input[0].Content != "welcome" || request.Input[1].Content != "question" {
+		if request.Model != "synthetic" || request.MaxOutputTokens != 100 || request.Reasoning.Effort != "low" || request.Instructions != "fixed policy" || len(request.Tools) != 1 || request.Tools[0].Name != "lookup" || len(request.Input) < 2 || request.Input[0].Content != "welcome" || request.Input[1].Content != "question" {
 			t.Error("missing trial inputs")
 			return
 		}
 		if len(request.Input) == 2 {
-			fmt.Fprint(w, `{"output":[{"type":"function_call","call_id":"k","name":"lookup","arguments":"{}"}]}`)
+			fmt.Fprint(w, `{"output":[{"type":"function_call","call_id":"k","name":"lookup","arguments":"{}"}],"usage":{"input_tokens":1000,"output_tokens":100,"input_tokens_details":{"cached_tokens":400}}}`)
 			return
 		}
 		if len(request.Input) != 4 || request.Input[3].Output != "value" {
@@ -74,6 +102,10 @@ func TestTrial(t *testing.T) {
 	first, err := svc.Step(t.Context(), &v1.StepRequest{Input: &v1.StepRequest_Message{Message: "question"}})
 	if err != nil || first.GetCall().GetCallId() != "k" {
 		t.Fatal(first, err)
+	}
+	// 600 fresh, 400 cached and 100 output tokens.
+	if cost := first.GetUsage().GetCostUsd(); math.Abs(cost-0.001) > 1e-12 {
+		t.Fatal("cost", cost)
 	}
 	last, err := svc.Step(t.Context(), &v1.StepRequest{ConversationId: first.ConversationId, ExecutionId: first.ExecutionId, Input: &v1.StepRequest_Result{Result: &v1.ToolResult{CallId: "k", Output: "value"}}})
 	if err != nil || last.GetAnswer() != "answer" {

@@ -44,7 +44,7 @@ message StepResponse {
 message ToolCall {
   string call_id = 1;
   string name = 2;
-  // Validated JSON object for the named read-only tool.
+  // Validated JSON object for the named external tool.
   string arguments = 3;
 }
 
