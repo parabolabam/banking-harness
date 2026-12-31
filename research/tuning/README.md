@@ -12,6 +12,9 @@ requires. A task passes when the final database equals the one after its expecte
 - [`compare.py`](compare.py) runs candidate models with one harness and reports solved tasks and
   cost per solved task. Broken dialogs count as failures.
 - [`probe.json`](probe.json) is the first plan: 3 tasks for each of 2 models.
+- [`comparison.json`](comparison.json) is the full comparison: all 20 tuning tasks, 3 trials each.
+- [`probe_strict.py`](probe_strict.py) asks each model to break a strict schema and shows whether
+  its provider enforces strict mode. It makes a few small paid requests.
 - [`probe.sh`](probe.sh) installs an isolated workspace, runs the free checks and, only with
   `--execute`, the paid plan. It needs `git`, `go` and `uv`.
 

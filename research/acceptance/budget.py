@@ -20,6 +20,7 @@ class Budget:
         self.agent = 0.0
         self.user = 0.0
         self.estimated = 0  # Agent replies without an exact price.
+        self.rejected = 0  # Calls whose inner arguments broke the declared parameters.
         self.reason = None
         self._lock = threading.Lock()
 
@@ -47,7 +48,12 @@ class Budget:
             with self._lock:
                 self.user += cost
 
+    def note_rejected(self):
+        with self._lock:
+            self.rejected += 1
+
     def report(self):
         with self._lock:
             return dict(limit_usd=self.limit, agent_usd=self.agent, user_usd=self.user,
-                        estimated_replies=self.estimated)
+                        estimated_replies=self.estimated,
+                        rejected_inner_calls=self.rejected)

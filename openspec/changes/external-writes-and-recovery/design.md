@@ -12,6 +12,8 @@ Provider retries repeat an identical request before anything is dispatched, so t
 
 A reply with several calls keeps only the first one when the registry is serial. The model sees the first result and can ask for the rest. Text before a call counts as commentary if the provider omits the phase. A final answer after a call is still rejected.
 
+Every tool goes out with `strict: true`. Registration rejects an open object, an optional property and keywords that strict mode does not support, so nobody relies on a schema that the provider would ignore. Optional values are nullable. Some providers treat strict mode as a hint, so local validation stays. The benchmark passes the arguments of many bank operations as a JSON string, which no schema covers. The adapter checks that string against the parameters declared when the tool was unlocked and returns the errors to the model before the environment sees the call.
+
 Every trial limit is explicit in the frozen plan. Each worker thread owns one process. The budget stops new trials and leaves running ones to finish, because ending a dialog halfway would waste its cost. A run that hits the budget or drifts from the plan yields no score.
 
 An infrastructure error counts as a failed trial. The upstream metrics exclude it, which would reward an agent that crashes on hard cases.

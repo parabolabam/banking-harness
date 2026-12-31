@@ -64,6 +64,7 @@ def summarize(simulations, expected, spent):
                 broken=broken, agent_usd=round(spent["agent_usd"], 4),
                 user_usd=round(spent["user_usd"], 4),
                 estimated_replies=spent["estimated_replies"],
+                rejected_inner_calls=spent["rejected_inner_calls"],
                 usd_per_dialog=round(total / max(1, len(simulations)), 4),
                 agent_usd_per_solved=round(spent["agent_usd"] / solved, 4) if solved else None)
 

@@ -38,7 +38,7 @@ func TestProviderWire(t *testing.T) {
 			Strict     *bool
 			Parameters json.RawMessage
 		}
-		if json.Unmarshal(body["tools"], &tools) != nil || len(tools) != 1 || tools[0].Strict == nil || *tools[0].Strict || tools[0].Name != "echo" || tools[0].Type != "function" || string(tools[0].Parameters) != `{"type":"object"}` {
+		if json.Unmarshal(body["tools"], &tools) != nil || len(tools) != 1 || tools[0].Strict == nil || !*tools[0].Strict || tools[0].Name != "echo" || tools[0].Type != "function" || string(tools[0].Parameters) != `{"type":"object","additionalProperties":false}` {
 			t.Error("unexpected tool schema")
 		}
 		fmt.Fprintf(w, `{"status":"completed","output":[%s,%s],"usage":{"input_tokens":12,"output_tokens":4}}`, reasoning, call)
@@ -47,7 +47,7 @@ func TestProviderWire(t *testing.T) {
 	p := Provider{
 		Endpoint: s.URL + "/v1/responses", Model: "test",
 		Instructions: "fixture", APIKey: "fixture",
-		Tools: []Tool{{Name: "echo", Parameters: json.RawMessage(`{"type":"object"}`)}},
+		Tools: []Tool{{Name: "echo", Parameters: json.RawMessage(`{"type":"object","additionalProperties":false}`)}},
 	}
 	got, err := p.Generate(context.Background(), []json.RawMessage{json.RawMessage(reasoning)})
 	if err != nil || len(got.Calls) != 1 || got.Calls[0] != (FunctionCall{"call1", "echo", "{}"}) ||
@@ -98,7 +98,7 @@ func TestProviderCallBatches(t *testing.T) {
 	const second = `{"type":"function_call","name":"echo","call_id":"a","arguments":"{}"}`
 	const message = `{"type":"message","role":"assistant","content":[{"type":"output_text","text":"secret"}]}`
 	const batch = reasoning + "," + first + "," + second
-	local := Tool{Name: "echo", Parameters: json.RawMessage(`{"type":"object"}`), Parallel: true, Effects: ReadOnly,
+	local := Tool{Name: "echo", Parameters: json.RawMessage(`{"type":"object","additionalProperties":false}`), Parallel: true, Effects: ReadOnly,
 		Handler: func(context.Context, Execution, json.RawMessage) (string, error) { return "", nil }}
 	external := Tool{Name: "other", Effects: ReadOnly, Parameters: local.Parameters}
 	serial := local
@@ -131,7 +131,7 @@ func TestProviderCallBatches(t *testing.T) {
 					t.Error("unexpected provider request")
 				}
 				for _, tool := range body.Tools {
-					if len(tool) != 4 || string(tool["strict"]) != "false" || tool["name"] == nil || tool["type"] == nil || tool["parameters"] == nil {
+					if len(tool) != 4 || string(tool["strict"]) != "true" || tool["name"] == nil || tool["type"] == nil || tool["parameters"] == nil {
 						t.Error("unexpected tool metadata")
 					}
 				}

@@ -38,7 +38,7 @@ func TestBankTools(t *testing.T) {
 		tool       agent.Tool
 		args, want string
 	}{
-		{search, `{"query":"fees"}`, "Card fees; Loan fees"},
+		{search, `{"query":"fees","filters":null}`, "Card fees; Loan fees"},
 		{search, `{"query":"fees","filters":{"product":"loan"}}`, "Loan fees"},
 		{lookup, `{"article":7}`, "Plazos"},
 	} {
@@ -55,11 +55,11 @@ var search = agent.Tool{
 	Description: "Search policy titles by text and optional product.",
 	Effects:     agent.ReadOnly,
 	Parameters: json.RawMessage(`{
-        "type":"object", "required":["query"], "additionalProperties":false,
+        "type":"object", "required":["query","filters"], "additionalProperties":false,
         "properties":{
             "query":{"type":"string","minLength":1},
-            "filters":{"type":"object","additionalProperties":false,
-                "properties":{"product":{"type":"string","enum":["card","loan"]}}}
+            "filters":{"type":["object","null"],"additionalProperties":false,"required":["product"],
+                "properties":{"product":{"type":["string","null"],"enum":["card","loan",null]}}}
         }
     }`),
 	Handler: func(_ context.Context, _ agent.Execution, raw json.RawMessage) (string, error) {

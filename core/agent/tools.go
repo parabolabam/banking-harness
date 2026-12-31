@@ -83,6 +83,9 @@ func register(tools []Tool) (map[string]registered, error) {
 		if err != nil || !ok || obj["type"] != "object" || !json.Valid(t.Parameters) {
 			return nil, fmt.Errorf("%s: expected an object schema", t.Name)
 		}
+		if err := checkStrict(obj, t.Name); err != nil {
+			return nil, err
+		}
 		compiler := jsonschema.NewCompiler()
 		compiler.UseLoader(offlineOnly{})
 		const uri = "https://schemas.invalid/tool.json"

@@ -1,4 +1,5 @@
 """Synthetic tests only. Generate harness.v1.agent_pb2 first."""
+import json
 import sys
 import unittest
 from types import SimpleNamespace as Obj
@@ -6,11 +7,17 @@ from unittest.mock import Mock, patch
 
 from harness.v1 import agent_pb2 as pb
 
-from adapter import Bridge, State, history_items, register
+from adapter import (INNER, UNLOCK, Bridge, State, argument_errors, history_items, parameters,
+                     register, strict_schema)
 from budget import Budget, RunAborted
 
 
-SCHEMA = dict(name="echo", description="Repeat", parameters={"type": "object"})
+SCHEMA = dict(name="echo", description="Repeat", parameters={
+    "type": "object", "title": "parameters", "required": ["n"], "properties": {
+        "n": {"type": "integer"}, "tag": {"type": "string", "enum": ["x"], "default": "x"}}})
+STRICT = dict(SCHEMA, parameters={
+    "type": "object", "required": ["n", "tag"], "additionalProperties": False, "properties": {
+        "n": {"type": "integer"}, "tag": {"type": ["string", "null"], "enum": ["x", None]}}})
 PRICES = dict(input=1, cached_input=.1, output=2)
 
 
@@ -41,7 +48,7 @@ class AdapterTest(unittest.TestCase):
         }
         rpc = Mock(side_effect=[
             pb.StepResponse(conversation_id="c", execution_id="e",
-                            call=pb.ToolCall(call_id="key", name="echo", arguments='{"n":1}')),
+                            call=pb.ToolCall(call_id="key", name="echo", arguments='{"n":1,"tag":null}')),
             pb.StepResponse(conversation_id="c", execution_id="e", answer="ok"),
         ])
         start = Mock(return_value=rpc)
@@ -51,7 +58,7 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual(name, "banking_harness")
         agent = factory([TOOL], "policy", llm="unused")
         state = agent.get_init_state([USER])
-        start.assert_called_once_with(dict(tools=[SCHEMA], effects={"echo": "write"},
+        start.assert_called_once_with(dict(tools=[STRICT], effects={"echo": "write"},
                                            instructions="policy",
                                            history=[dict(role="user", content="hi")]))
         call, state = agent.generate_next_message(USER, state)
@@ -79,6 +86,58 @@ class AdapterTest(unittest.TestCase):
         for invalid in [[OUTPUT], [assistant], [assistant, USER]]:
             with self.assertRaises(ValueError):
                 history_items(invalid)
+
+    def test_strict_schema(self):
+        nested = strict_schema({"type": "object", "properties": {
+            "title": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+            "rows": {"type": "array", "items": {"type": "object"}}}, "required": ["rows"]})
+        self.assertEqual(nested["required"], ["title", "rows"])
+        self.assertIs(nested["properties"]["rows"]["items"]["additionalProperties"], False)
+        with self.assertRaises(ValueError):
+            strict_schema({"type": "object", "additionalProperties": True})
+
+    def test_inner_arguments(self):
+        text = ("Tool unlocked: pay\n\nTool: pay\nParameters:\n  - card: string (required) - Card\n"
+                "  - amount: number (required) - Sum\n  - rush: boolean (optional) - Speed\n\nDone")
+        declared = parameters(text)
+        for good in ('{"card":"a","amount":1}', '{"card":"a","amount":1.5,"rush":true}',
+                     '{"card":"a","amount":1,"rush":null}'):
+            self.assertEqual(argument_errors(good, declared), [])
+        for bad in ("no", "[]", '{"card":"a"}', '{"card":"a","amount":"1"}',
+                    '{"card":"a","amount":true}', '{"card":"a","amount":1,"rush":1}',
+                    '{"card":"a","amount":1,"more":1}'):
+            self.assertEqual(len(argument_errors(bad, declared)), 1, bad)
+        self.assertEqual(parameters("Parameters:\n"), None)
+        self.assertEqual(parameters("Tool: x\nParameters:\n  (no parameters)"), {})
+
+    def test_rejects_inner_call_before_the_environment(self):
+        def call(id, name, **args):
+            return pb.StepResponse(
+                conversation_id="c", execution_id="e", usage=pb.Usage(
+                    input_tokens=10 * int(id), output_tokens=int(id), cost_usd=.01 * int(id)),
+                call=pb.ToolCall(call_id=id, name=name, arguments=json.dumps(args)))
+        properties = {"agent_tool_name": {"type": "string"}, "arguments": {"type": "string"}}
+        tools = [Obj(_func=_write, openai_schema=dict(type="function", function=dict(
+            name=name, description="", parameters=dict(type="object", properties=properties))))
+            for name in (UNLOCK, INNER)]
+        rpc = Mock(side_effect=[
+            call("1", UNLOCK, agent_tool_name="pay", arguments=None),
+            call("2", INNER, agent_tool_name="pay", arguments='{"sum":1}'),
+            call("3", INNER, agent_tool_name="pay", arguments='{"amount":1}')])
+        bridge = Bridge(tools, "policy", lambda config: rpc, pb, self.budget)
+        first, state = bridge.step(USER, bridge.begin())
+        self.assertEqual(first["tool_calls"][0]["arguments"], {"agent_tool_name": "pay"})
+        opened = Obj(**{**vars(OUTPUT), "id": "1",
+                        "content": "Tool: pay\nParameters:\n  - amount: number (required) - Sum"})
+        second, state = bridge.step(opened, state)
+        self.assertEqual(second["tool_calls"][0]["id"], "3")
+        self.assertEqual(second["usage"]["prompt_tokens"], 20)
+        self.assertAlmostEqual(second["cost"], .02)
+        sent = rpc.call_args.args[0].result
+        self.assertEqual(sent.call_id, "2")
+        self.assertIn("unknown argument sum", sent.output)
+        self.assertEqual(self.budget.report()["rejected_inner_calls"], 1)
+        self.assertAlmostEqual(self.budget.report()["agent_usd"], .03)
 
     def test_stop_and_mismatch(self):
         rpc = Mock(return_value=pb.StepResponse(conversation_id="c", execution_id="e",

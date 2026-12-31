@@ -7,7 +7,9 @@
 - [x] 1.5 Freeze effects, limits and prices in the trial service.
 - [x] 1.6 Isolate concurrent workers and enforce the budget.
 - [x] 1.7 Count failed trials and report pass^1.
+- [x] 1.8 Send every tool in strict mode and check nested arguments in the adapter.
 
 ## 2. Before a live run
 
-- [ ] 2.1 Verify the chosen provider's Responses endpoint with a small paid trial after approval.
+- [x] 2.1 Verify the chosen provider's Responses endpoint with a small paid trial after approval.
+- [ ] 2.2 Check whether the chosen providers enforce strict mode.

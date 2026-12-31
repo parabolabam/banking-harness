@@ -85,7 +85,7 @@ func (p Provider) Generate(ctx context.Context, input []json.RawMessage) (Reply,
 	}
 	type function struct {
 		Type   string `json:"type"`
-		Strict bool   `json:"strict"` // Keep optional fields optional. Validate in the harness.
+		Strict bool   `json:"strict"` // Registration checks the schema. The harness validates again.
 		Tool
 	}
 	tools := make([]function, 0, len(p.Tools))
@@ -94,7 +94,7 @@ func (p Provider) Generate(ctx context.Context, input []json.RawMessage) (Reply,
 	for _, t := range p.Tools {
 		allLocal = allLocal && t.Handler != nil
 		anyParallel = anyParallel || t.Parallel
-		tools = append(tools, function{Type: "function", Strict: false, Tool: t})
+		tools = append(tools, function{Type: "function", Strict: true, Tool: t})
 	}
 	parallel := allLocal && anyParallel
 	body := map[string]any{

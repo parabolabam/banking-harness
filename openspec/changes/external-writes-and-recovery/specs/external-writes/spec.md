@@ -17,3 +17,10 @@ The system MUST return feedback on an unknown tool or invalid external arguments
 #### Scenario: Unknown tool
 - **WHEN** the model names an unregistered tool and corrections remain
 - **THEN** it receives `unknown_tool` and no call leaves the harness
+
+### Requirement: Enforce strict schemas
+The system MUST send every tool in strict mode and reject a schema that strict mode cannot enforce.
+
+#### Scenario: Optional property
+- **WHEN** a schema omits a property from its required list
+- **THEN** service construction fails before inference

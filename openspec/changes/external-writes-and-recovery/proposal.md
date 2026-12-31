@@ -11,6 +11,7 @@ The acceptance domain needs tools that change state, but external mutations are 
 - Retry transient provider failures and ask again after unusable output
 - Accept reply shapes of open-weight providers by opt-in
 - Price cached input tokens
+- Send every tool with `strict: true` and reject schemas that strict mode cannot enforce
 - Freeze tool effects, limits, prices, concurrency and budget of the acceptance run
 - Count failed trials and report pass^1 next to pass^4
 
@@ -24,7 +25,7 @@ The acceptance domain needs tools that change state, but external mutations are 
 
 ### Modified Capabilities
 
-None archived. This replaces the rejection of external mutations described in the pluggable-tools change.
+None archived. This replaces the rejection of external mutations and the disabled strict mode described in the pluggable-tools change.
 
 ## Impact
 

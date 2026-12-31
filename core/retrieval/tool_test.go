@@ -46,7 +46,7 @@ func TestSearchStep(t *testing.T) {
 		}
 		switch len(req.Input) {
 		case 1:
-			fmt.Fprint(w, `{"output":[{"type":"function_call","name":"search_knowledge","call_id":"q1","arguments":"{\"query\":\"harvest\"}"}]}`)
+			fmt.Fprint(w, `{"output":[{"type":"function_call","name":"search_knowledge","call_id":"q1","arguments":"{\"query\":\"harvest\",\"limit\":null}"}]}`)
 		case 3:
 			item := req.Input[2]
 			var hits []Hit
@@ -99,7 +99,7 @@ func TestSearchLimits(t *testing.T) {
 		args   string
 		want   int
 	}{
-		{2, `{"query":"fruit"}`, 2},
+		{2, `{"query":"fruit","limit":null}`, 2},
 		{12, `{"query":"fruit"}`, 5},
 		{12, `{"query":"fruit","limit":10}`, 10},
 		{12, `{"query":"fruit","limit":11}`, 0},
